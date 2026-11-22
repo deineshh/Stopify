@@ -229,6 +229,46 @@ Additional (maybe will be added in the future):
     - ExternalId: Guid?
 - PlayedAtUtc: DateTimeOffset
 
+## Ingestion BC
+
+Responsible for importing songs from external sources into the catalog. It owns no music data:
+it asks Catalog and Streaming to do the work (shared module requests, run as the importing user)
+and records what they produced, so an import can stop and continue at any step.
+
+### ImportBatch
+
+Everything one Save of the import form submitted.
+
+- Id: ImportBatchId (Value Object):
+    - Value: Guid
+- RequestedBy: UserId (Value Object [SharedKernel](#shared-kernel))
+- RequestedByRole: String ("admin", "creator")
+- Status: ImportBatchStatus (Smart Enum):
+    - Value: String ("queued", "running", "awaiting_publish", "completed", "cancelled")
+- PublishAnywayRequested: Boolean
+- CompletedAtUtc: DateTimeOffset?
+- Artists: List<ArtistResolution> (Entity, key unique per batch):
+    - Id: ResolutionKey (Value Object): normalized artist name
+    - DisplayName: String
+    - ExistingArtistId: Guid? / NewName: String?
+    - CreatedArtistId: Guid?
+- Albums: List<AlbumResolution> (Entity, key unique per batch):
+    - Id: ResolutionKey (Value Object): normalized album title
+    - DisplayName: String
+    - ExistingAlbumId: Guid? / NewTitle: String? + NewMainArtistKeys: List<String>
+    - WasPublished, NeedsCover, IsCoverLinked, IsUnpublished: Boolean
+    - CoverSourceUrl: String? / CoverImageId: Guid?
+    - CreatedAlbumId: Guid?
+    - Status: AlbumImportStatus (Smart Enum): "pending", "ready", "published", "left_unpublished", "skipped"
+- Items: List<ImportItem> (Entity):
+    - Id: ImportItemId (Value Object): Guid
+    - Position: Integer
+    - Source: ImportSource (Value Object): Provider ("youtube"), ExternalId (video ID)
+    - Title, MainArtistKeys, FeaturedArtistKeys, AlbumKey, IsExplicit, GenreIds, MoodIds
+    - Status: ImportItemStatus (Smart Enum): "queued", "downloaded", "track_created", "converting", "ready", "failed", "skipped"
+    - FailureReason: String?, Attempts: Integer, StatusChangedAt: DateTimeOffset
+    - LocalFilePath: String?, TrackId: Guid?, AudioAssetId: Guid?
+
 ## Search BC
 
 ## Analytics BC
@@ -244,3 +284,5 @@ Additional (maybe will be added in the future):
 - Identity -> Catalog
 - Identity -> Playlists
 - Catalog -> Playlists
+- Catalog -> Ingestion (module requests + integration events)
+- Streaming -> Ingestion (module requests + integration events)

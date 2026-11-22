@@ -21,6 +21,9 @@ using SpotifyClone.Billing.Infrastructure.Persistence.Database;
 using SpotifyClone.Catalog.Infrastructure.DependencyInjection;
 using SpotifyClone.Catalog.Infrastructure.Persistence.Database;
 using SpotifyClone.Catalog.Infrastructure.Persistence.Initialization;
+using SpotifyClone.Ingestion.Infrastructure.DependencyInjection;
+using SpotifyClone.Ingestion.Infrastructure.Notifications;
+using SpotifyClone.Ingestion.Infrastructure.Persistence.Database;
 using SpotifyClone.Playlists.Infrastructure.DependencyInjection;
 using SpotifyClone.Playlists.Infrastructure.Persistence.Database;
 using SpotifyClone.Search.Infrastructure.DependencyInjection;
@@ -43,6 +46,7 @@ builder.Services.AddStreamingModule(builder.Configuration);
 builder.Services.AddPlaylistsModule(builder.Configuration);
 builder.Services.AddBillingModule(builder.Configuration);
 builder.Services.AddSearchModule(builder.Configuration);
+builder.Services.AddIngestionModule(builder.Configuration);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -114,7 +118,7 @@ builder.Services
 
                 // 3. ПЕРЕВІРКА: Ми допомагаємо ТІЛЬКИ SignalR запитам
                 if (!string.IsNullOrEmpty(accessToken) &&
-                    path.StartsWithSegments("/hubs/streaming"))
+                    (path.StartsWithSegments("/hubs/streaming") || path.StartsWithSegments("/hubs/ingestion")))
                 {
                     context.Token = accessToken;
                 }
@@ -216,6 +220,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 
 app.MapHub<StreamingHub>("/hubs/streaming");
+app.MapHub<IngestionHub>("/hubs/ingestion");
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -249,6 +254,9 @@ if (app.Environment.IsDevelopment())
 
         BillingAppDbContext billingDb = services.GetRequiredService<BillingAppDbContext>();
         await billingDb.Database.MigrateAsync();
+
+        IngestionAppDbContext ingestionDb = services.GetRequiredService<IngestionAppDbContext>();
+        await ingestionDb.Database.MigrateAsync();
     }
 
     app.UseHttpsRedirection();
@@ -284,5 +292,6 @@ using (IServiceScope scope = app.Services.CreateScope())
     await app.UseSearchModule();
 }
 app.UseBillingModule();
+app.UseIngestionModule();
 
 await app.RunAsync();

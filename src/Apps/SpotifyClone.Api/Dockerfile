@@ -5,9 +5,24 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 
 USER root
 RUN apt-get update && \
-    apt-get install -y ffmpeg && \
+    apt-get install -y ffmpeg curl ca-certificates && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
+
+# Imports from YouTube (Ingestion module): yt-dlp, plus Deno, the JavaScript runtime
+# yt-dlp needs for YouTube since 2025.11.12 (its challenge solver ships inside the official binary).
+# YouTube changes often break older yt-dlp versions: rebuild without cache to get the newest one,
+# or pin a release with --build-arg YT_DLP_VERSION=<release tag>.
+ARG YT_DLP_VERSION=latest
+ARG TARGETARCH
+RUN case "$TARGETARCH" in arm64) asset=yt-dlp_linux_aarch64 ;; *) asset=yt-dlp_linux ;; esac && \
+    if [ "$YT_DLP_VERSION" = "latest" ]; \
+        then url="https://github.com/yt-dlp/yt-dlp/releases/latest/download/$asset"; \
+        else url="https://github.com/yt-dlp/yt-dlp/releases/download/$YT_DLP_VERSION/$asset"; \
+    fi && \
+    curl -fsSL "$url" -o /usr/local/bin/yt-dlp && \
+    chmod a+rx /usr/local/bin/yt-dlp
+COPY --from=denoland/deno:bin /deno /usr/local/bin/deno
 USER $APP_UID
 
 WORKDIR /app
@@ -44,7 +59,7 @@ WORKDIR /app
 COPY --from=publish /app/publish .
 
 USER root
-RUN mkdir -p /app/wwwroot/audio /app/wwwroot/temp /app/wwwroot/temp/conversion && \
+RUN mkdir -p /app/wwwroot/audio /app/wwwroot/temp /app/wwwroot/temp/conversion /app/wwwroot/temp/ingestion && \
     chmod -R 777 /app/wwwroot
 USER $APP_UID
 

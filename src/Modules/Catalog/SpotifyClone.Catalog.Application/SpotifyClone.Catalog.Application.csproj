@@ -9,6 +9,7 @@
     <ProjectReference Include="..\..\..\Shared\BuildingBlocks\SpotifyClone.Shared.BuildingBlocks.Domain\SpotifyClone.Shared.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="..\..\..\Shared\IntegrationEvents\SpotifyClone.Shared.IntegrationEvents\SpotifyClone.Shared.IntegrationEvents.csproj" />
     <ProjectReference Include="..\..\..\Shared\Kernel\SpotifyClone.Shared.Kernel\SpotifyClone.Shared.Kernel.csproj" />
+    <ProjectReference Include="..\..\..\Shared\ModuleRequests\SpotifyClone.Shared.ModuleRequests\SpotifyClone.Shared.ModuleRequests.csproj" />
     <ProjectReference Include="..\SpotifyClone.Catalog.Domain\SpotifyClone.Catalog.Domain.csproj" />
   </ItemGroup>
 

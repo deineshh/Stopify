@@ -44,7 +44,7 @@ internal sealed class UnpublishAlbumCommandHandler(
         }
 
         album.Unpublish();
-        _albumTrackDomainService.TryMarkAlbumAsReadyToPublish(album);
+        await _albumTrackDomainService.TryMarkAlbumAsReadyToPublishAsync(album, cancellationToken);
 
         return new UnpublishAlbumCommandResult();
     }

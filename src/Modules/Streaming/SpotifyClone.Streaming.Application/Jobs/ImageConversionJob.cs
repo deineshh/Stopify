@@ -20,26 +20,40 @@ public sealed class ImageConversionJob(
     private readonly ILogger<ImageConversionJob> _logger = logger;
 
     public async Task ProcessAsync(
-        string fileName,
         Guid imageId,
         CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Starting background conversion for {ImageId}", imageId);
 
-        string extension = Path.GetExtension(fileName);
+        // Enqueued after the upload transaction commits, so the asset exists unless it was deleted since.
+        ImageAsset? imageAsset = await _unit.ImageAssets.GetByIdAsync(ImageId.From(imageId), cancellationToken);
+        if (imageAsset is null)
+        {
+            _logger.LogWarning("Image asset {ImageId} no longer exists, nothing to convert.", imageId);
+            return;
+        }
+
+        if (imageAsset.IsReady)
+        {
+            _logger.LogInformation("Image asset {ImageId} is already converted.", imageId);
+            return;
+        }
+
         string workDir = imageId.ToString();
         string localTempDir = Path.Combine(_storage.GetLocalConversionRootPath(), workDir);
-        string srcPath = Path.Combine(
-            _storage.GetLocalConversionRootPath(),
-            $"{imageId}/source{extension}");
+        string? srcPath = Directory.Exists(localTempDir)
+            ? Directory.GetFiles(localTempDir, "source.*").FirstOrDefault()
+            : null;
+
+        if (srcPath is null)
+        {
+            _logger.LogError("Source file for image {ImageId} was not found.", imageId);
+            return;
+        }
+
         string relativePath;
         string localConvertedFilePath = string.Empty;
-        Abstractions.Services.Models.ImageMetadata? metadata = null;
-
-        if (!Directory.Exists(localTempDir))
-        {
-            Directory.CreateDirectory(localTempDir);
-        }
+        Abstractions.Services.Models.ImageMetadata metadata;
 
         try
         {
@@ -75,19 +89,6 @@ public sealed class ImageConversionJob(
         finally
         {
             await _storage.DeleteTempDirectoryFromLocal(workDir);
-        }
-
-        if (metadata is null)
-        {
-            _logger.LogError("Failed to get metadata from {ImageId}", imageId);
-            throw new Exception($"Failed to get metadata from {imageId}");
-        }
-
-        ImageAsset? imageAsset = await _unit.ImageAssets.GetByIdAsync(ImageId.From(imageId), cancellationToken);
-        if (imageAsset is null)
-        {
-            _logger.LogError("Image asset not found for {ImageId}", imageId);
-            throw new Exception($"Image asset not found for {imageId}");
         }
 
         imageAsset.MarkAsReady(new(

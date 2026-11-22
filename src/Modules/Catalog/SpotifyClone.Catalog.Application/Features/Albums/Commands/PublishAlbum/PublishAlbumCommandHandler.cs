@@ -44,7 +44,7 @@ internal sealed class PublishAlbumCommandHandler(
         }
 
         album.Publish(request.ReleaseDate);
-        _albumTrackDomainService.ReevaluateAlbumType(album);
+        await _albumTrackDomainService.ReevaluateAlbumTypeAsync(album, cancellationToken);
 
         return new PublishAlbumCommandResult();
     }

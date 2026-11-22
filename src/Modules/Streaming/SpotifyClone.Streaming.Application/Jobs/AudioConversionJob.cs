@@ -1,5 +1,7 @@
+﻿using MediatR;
 using Microsoft.Extensions.Logging;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
+using SpotifyClone.Shared.IntegrationEvents.Streaming.AudioAssets;
 using SpotifyClone.Streaming.Application.Abstractions;
 using SpotifyClone.Streaming.Application.Abstractions.Services;
 using SpotifyClone.Streaming.Application.Abstractions.Services.Models;
@@ -13,33 +15,51 @@ public sealed class AudioConversionJob(
     IStreamingUnitOfWork unit,
     IMediaService mediaService,
     IFileStorage storage,
+    IPublisher publisher,
     ILogger<AudioConversionJob> logger)
 {
     private readonly IStreamingUnitOfWork _unit = unit;
     private readonly IMediaService _mediaService = mediaService;
     private readonly IFileStorage _storage = storage;
+    private readonly IPublisher _publisher = publisher;
     private readonly ILogger<AudioConversionJob> _logger = logger;
 
     public async Task ProcessAsync(
-        string fileName,
         Guid audioId,
         CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Starting background conversion for {AudioId}", audioId);
 
-        string extension = Path.GetExtension(fileName);
+        // Enqueued after the upload transaction commits, so the asset exists unless it was deleted since.
+        AudioAsset? audioAsset = await _unit.AudioAssets.GetByIdAsync(
+            AudioAssetId.From(audioId),
+            cancellationToken);
+        if (audioAsset is null)
+        {
+            _logger.LogWarning("Audio asset {AudioId} no longer exists, nothing to convert.", audioId);
+            return;
+        }
+
+        if (audioAsset.Status.IsUploaded)
+        {
+            _logger.LogInformation("Audio asset {AudioId} is already converted.", audioId);
+            return;
+        }
+
         string workDir = audioId.ToString();
         string localTempDir = Path.Combine(_storage.GetLocalConversionRootPath(), workDir);
-        string srcPath = Path.Combine(
-            _storage.GetLocalConversionRootPath(),
-            $"{audioId}/source{extension}");
-        long totalSizeInBytes = 0;
-        AudioMetadata? metadata = null;
+        string? srcPath = Directory.Exists(localTempDir)
+            ? Directory.GetFiles(localTempDir, "source.*").FirstOrDefault()
+            : null;
 
-        if (!Directory.Exists(localTempDir))
+        if (srcPath is null)
         {
-            Directory.CreateDirectory(localTempDir);
+            await PublishFailureAsync(audioAsset, "The uploaded source file was not found.", cancellationToken);
+            return;
         }
+
+        long totalSizeInBytes = 0;
+        AudioMetadata metadata;
 
         try
         {
@@ -47,7 +67,8 @@ public sealed class AudioConversionJob(
             if (result.IsFailure)
             {
                 _logger.LogError("Conversion failed: {Error}", result.Errors[0].Description);
-                throw new Exception($"Conversion failed: {result.Errors[0].Description}");
+                await PublishFailureAsync(audioAsset, result.Errors[0].Description, cancellationToken);
+                return;
             }
 
             string[] files = Directory.GetFiles(localTempDir, "*", SearchOption.AllDirectories);
@@ -80,39 +101,36 @@ public sealed class AudioConversionJob(
             await _storage.DeleteTempDirectoryFromLocal(workDir);
         }
 
-        if (metadata is null)
-        {
-            _logger.LogError("Failed to get metadata from {AudioId}", audioId);
-            throw new Exception($"Failed to get metadata from {audioId}");
-        }
-
-        AudioMetadata finalMetadata = metadata with { SizeInBytes = totalSizeInBytes };
-        if (finalMetadata is null)
-        {
-            _logger.LogError("Failed to get metadata from {AudioId}", audioId);
-            throw new Exception($"Failed to get metadata from {audioId}");
-        }
-
-        AudioAsset? audioAsset = null;
-        for (int i = 0; audioAsset is null && i < 10; i++)
-        {
-            await Task.Delay(1000, cancellationToken);
-            audioAsset = await _unit.AudioAssets.GetByIdAsync(AudioAssetId.From(audioId), cancellationToken);
-        }
-
-        if (audioAsset is null)
-        {
-            _logger.LogError("Audio asset not found for {AudioId}", audioId);
-            throw new Exception($"Audio asset not found for {audioId}");
-        }
-
         audioAsset.MarkAsUploaded(
             metadata.Duration,
             AudioFormat.From(metadata.Format),
-            metadata.SizeInBytes);
+            totalSizeInBytes);
 
         await _unit.CommitAsync(cancellationToken);
 
         _logger.LogInformation("Job finished successfully for {AudioId}", audioId);
+    }
+
+    private async Task PublishFailureAsync(
+        AudioAsset audioAsset,
+        string reason,
+        CancellationToken cancellationToken)
+    {
+        _logger.LogError(
+            "Audio asset {AudioId} could not be converted: {Reason}",
+            audioAsset.Id.Value,
+            reason);
+
+        if (audioAsset.TrackId is null)
+        {
+            return;
+        }
+
+        await _publisher.Publish(
+            new AudioUploadFailedIntegrationEvent(
+                audioAsset.Id.Value,
+                audioAsset.TrackId.Value,
+                reason),
+            cancellationToken);
     }
 }

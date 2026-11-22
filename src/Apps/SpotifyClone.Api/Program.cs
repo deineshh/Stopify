@@ -25,6 +25,7 @@ using SpotifyClone.Playlists.Infrastructure.DependencyInjection;
 using SpotifyClone.Playlists.Infrastructure.Persistence.Database;
 using SpotifyClone.Search.Infrastructure.DependencyInjection;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
+using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Services;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Shared.BuildingBlocks.Infrastructure.DependencyInjection;
@@ -56,7 +57,26 @@ builder.Services.AddHangfire(config => config
             .UseSimpleAssemblyNameTypeSerializer()
             .UseRecommendedSerializerSettings()
             .UseRedisStorage(builder.Configuration.GetConnectionString("Redis")));
-builder.Services.AddHangfireServer();
+
+// One server per queue: imports and ffmpeg conversions get their own small worker pools,
+// so they never take the workers the outbox processors need.
+builder.Services.AddHangfireServer(options =>
+{
+    options.ServerName = $"{Environment.MachineName}:{BackgroundJobQueues.Default}";
+    options.Queues = [BackgroundJobQueues.Default];
+});
+builder.Services.AddHangfireServer(options =>
+{
+    options.ServerName = $"{Environment.MachineName}:{BackgroundJobQueues.Ingestion}";
+    options.Queues = [BackgroundJobQueues.Ingestion];
+    options.WorkerCount = 2;
+});
+builder.Services.AddHangfireServer(options =>
+{
+    options.ServerName = $"{Environment.MachineName}:{BackgroundJobQueues.Media}";
+    options.Queues = [BackgroundJobQueues.Media];
+    options.WorkerCount = 2;
+});
 
 builder.Services.AddSignalR();
 

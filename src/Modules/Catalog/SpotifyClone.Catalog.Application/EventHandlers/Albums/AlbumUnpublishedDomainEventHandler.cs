@@ -40,7 +40,7 @@ internal sealed class AlbumUnpublishedDomainEventHandler(
             track.Unpublish();
         }
 
-        _albumTrackDomainService.TryMarkAlbumAsReadyToPublish(album);
+        await _albumTrackDomainService.TryMarkAlbumAsReadyToPublishAsync(album, cancellationToken);
 
         var integrationEvent = new AlbumUnpublishedIntegrationEvent(
                 notification.Id.Value);

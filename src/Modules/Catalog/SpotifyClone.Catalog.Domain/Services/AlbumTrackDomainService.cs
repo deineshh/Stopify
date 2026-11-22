@@ -8,9 +8,13 @@ public sealed class AlbumTrackDomainService(ITrackRepository tracks)
 {
     private readonly ITrackRepository _tracks = tracks;
 
-    public bool TryMarkAlbumAsReadyToPublish(Album album)
+    public async Task<bool> TryMarkAlbumAsReadyToPublishAsync(
+        Album album,
+        CancellationToken cancellationToken = default)
     {
-        IEnumerable<Track> tracksInAlbum = _tracks.GetByIdsAsync(album.Tracks.Select(t => t.Id)).Result;
+        IEnumerable<Track> tracksInAlbum = await _tracks.GetByIdsAsync(
+            album.Tracks.Select(t => t.Id),
+            cancellationToken);
 
         int trackCount = tracksInAlbum.Count(t =>
             t.Status == TrackStatus.ReadyToPublish ||
@@ -25,9 +29,13 @@ public sealed class AlbumTrackDomainService(ITrackRepository tracks)
         return false;
     }
 
-    public void ReevaluateAlbumType(Album album)
+    public async Task ReevaluateAlbumTypeAsync(
+        Album album,
+        CancellationToken cancellationToken = default)
     {
-        IEnumerable<Track> tracksInAlbum = _tracks.GetByIdsAsync(album.Tracks.Select(t => t.Id)).Result;
+        IEnumerable<Track> tracksInAlbum = await _tracks.GetByIdsAsync(
+            album.Tracks.Select(t => t.Id),
+            cancellationToken);
 
         int trackCount = tracksInAlbum.Count(t =>
             t.Status == TrackStatus.ReadyToPublish ||

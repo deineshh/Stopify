@@ -1,15 +1,11 @@
 ﻿using System;
-using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-using SpotifyClone.Ingestion.Infrastructure.Persistence.Database;
 
 #nullable disable
 
 namespace SpotifyClone.Ingestion.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-[DbContext(typeof(IngestionAppDbContext))]
-[Migration("20261122120000_Ingestion_Initial")]
 public partial class Ingestion_Initial : Migration
 {
     /// <inheritdoc />
@@ -17,20 +13,6 @@ public partial class Ingestion_Initial : Migration
     {
         migrationBuilder.EnsureSchema(
             name: "ingestion");
-
-        migrationBuilder.CreateTable(
-            name: "outbox_messages",
-            schema: "ingestion",
-            columns: table => new
-            {
-                id = table.Column<Guid>(type: "uuid", nullable: false),
-                type = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
-                content = table.Column<string>(type: "text", nullable: false),
-                occured_on = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
-                processed_on = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
-                error = table.Column<string>(type: "text", nullable: true)
-            },
-            constraints: table => table.PrimaryKey("PK_outbox_messages", x => x.id));
 
         migrationBuilder.CreateTable(
             name: "import_batches",
@@ -48,12 +30,26 @@ public partial class Ingestion_Initial : Migration
             constraints: table => table.PrimaryKey("PK_import_batches", x => x.id));
 
         migrationBuilder.CreateTable(
+            name: "outbox_messages",
+            schema: "ingestion",
+            columns: table => new
+            {
+                id = table.Column<Guid>(type: "uuid", nullable: false),
+                type = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
+                content = table.Column<string>(type: "text", nullable: false),
+                occured_on = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                processed_on = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                error = table.Column<string>(type: "text", nullable: true)
+            },
+            constraints: table => table.PrimaryKey("PK_outbox_messages", x => x.id));
+
+        migrationBuilder.CreateTable(
             name: "import_album_resolutions",
             schema: "ingestion",
             columns: table => new
             {
-                batch_id = table.Column<Guid>(type: "uuid", nullable: false),
                 key = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                batch_id = table.Column<Guid>(type: "uuid", nullable: false),
                 display_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                 existing_album_id = table.Column<Guid>(type: "uuid", nullable: true),
                 new_title = table.Column<string>(type: "character varying(25)", maxLength: 25, nullable: true),
@@ -84,8 +80,8 @@ public partial class Ingestion_Initial : Migration
             schema: "ingestion",
             columns: table => new
             {
-                batch_id = table.Column<Guid>(type: "uuid", nullable: false),
                 key = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                batch_id = table.Column<Guid>(type: "uuid", nullable: false),
                 display_name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                 existing_artist_id = table.Column<Guid>(type: "uuid", nullable: true),
                 new_name = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: true),
@@ -109,7 +105,6 @@ public partial class Ingestion_Initial : Migration
             columns: table => new
             {
                 id = table.Column<Guid>(type: "uuid", nullable: false),
-                batch_id = table.Column<Guid>(type: "uuid", nullable: false),
                 position = table.Column<int>(type: "integer", nullable: false),
                 source_provider = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                 source_external_id = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
@@ -126,7 +121,8 @@ public partial class Ingestion_Initial : Migration
                 local_file_path = table.Column<string>(type: "text", nullable: true),
                 track_id = table.Column<Guid>(type: "uuid", nullable: true),
                 audio_asset_id = table.Column<Guid>(type: "uuid", nullable: true),
-                status_changed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                status_changed_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                batch_id = table.Column<Guid>(type: "uuid", nullable: false)
             },
             constraints: table =>
             {
@@ -141,28 +137,10 @@ public partial class Ingestion_Initial : Migration
             });
 
         migrationBuilder.CreateIndex(
-            name: "IX_outbox_messages_processed_on",
-            schema: "ingestion",
-            table: "outbox_messages",
-            column: "processed_on");
-
-        migrationBuilder.CreateIndex(
             name: "IX_import_batches_requested_by",
             schema: "ingestion",
             table: "import_batches",
             column: "requested_by");
-
-        migrationBuilder.CreateIndex(
-            name: "IX_import_items_batch_id",
-            schema: "ingestion",
-            table: "import_items",
-            column: "batch_id");
-
-        migrationBuilder.CreateIndex(
-            name: "IX_import_items_track_id",
-            schema: "ingestion",
-            table: "import_items",
-            column: "track_id");
 
         migrationBuilder.CreateIndex(
             name: "IX_import_items_audio_asset_id",
@@ -171,19 +149,33 @@ public partial class Ingestion_Initial : Migration
             column: "audio_asset_id");
 
         migrationBuilder.CreateIndex(
+            name: "IX_import_items_batch_id",
+            schema: "ingestion",
+            table: "import_items",
+            column: "batch_id");
+
+        migrationBuilder.CreateIndex(
             name: "IX_import_items_source_provider_source_external_id",
             schema: "ingestion",
             table: "import_items",
-            columns: ["source_provider", "source_external_id"]);
+            columns: new[] { "source_provider", "source_external_id" });
+
+        migrationBuilder.CreateIndex(
+            name: "IX_import_items_track_id",
+            schema: "ingestion",
+            table: "import_items",
+            column: "track_id");
+
+        migrationBuilder.CreateIndex(
+            name: "IX_outbox_messages_processed_on",
+            schema: "ingestion",
+            table: "outbox_messages",
+            column: "processed_on");
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.DropTable(
-            name: "outbox_messages",
-            schema: "ingestion");
-
         migrationBuilder.DropTable(
             name: "import_album_resolutions",
             schema: "ingestion");
@@ -194,6 +186,10 @@ public partial class Ingestion_Initial : Migration
 
         migrationBuilder.DropTable(
             name: "import_items",
+            schema: "ingestion");
+
+        migrationBuilder.DropTable(
+            name: "outbox_messages",
             schema: "ingestion");
 
         migrationBuilder.DropTable(

@@ -3,7 +3,6 @@ using Hangfire;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SpotifyClone.Ingestion.Application;
@@ -50,10 +49,7 @@ public static class IngestionModule
         services.AddDbContext<IngestionAppDbContext>(options => options
             .UseNpgsql(
                 configuration.GetConnectionString("MainDb"),
-                b => b.MigrationsAssembly(typeof(IngestionAppDbContext).Assembly.FullName))
-            // The first migration was written by hand, without a model snapshot. Once it is regenerated
-            // with `dotnet ef migrations add Ingestion_Initial`, this line can go.
-            .ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning)));
+                b => b.MigrationsAssembly(typeof(IngestionAppDbContext).Assembly.FullName)));
 
         services.Configure<IngestionOptions>(configuration.GetSection(IngestionOptions.SectionName));
 

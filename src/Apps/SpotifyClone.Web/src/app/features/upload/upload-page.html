@@ -1,0 +1,126 @@
+@let current = step();
+<header class="upload-page__header">
+  <a routerLink="/" title="Stopify">
+    <img class="upload-page__logo" src="/assets/images/icons/favicon.svg" alt="Stopify" />
+  </a>
+</header>
+
+<main class="upload-page__main" [class.upload-page__main--wide]="current === 'review'">
+  @switch (current) {
+    @case ('source') {
+      <h1 class="upload-page__title">Upload music</h1>
+      <p class="upload-page__subtitle">
+        Paste YouTube links and Stopify fills in the songs' details. You can change everything before the upload starts.
+      </p>
+
+      <form class="upload-page__form" novalidate [attr.aria-busy]="pending()" (submit)="$event.preventDefault(); read()">
+        <label class="upload-page__label" for="upload-links">YouTube links</label>
+        <textarea
+          class="upload-page__textarea"
+          id="upload-links"
+          rows="8"
+          spellcheck="false"
+          placeholder="https://www.youtube.com/watch?v=…&#10;https://youtu.be/…&#10;or one playlist: https://www.youtube.com/playlist?list=…"
+          [class.has-error]="!!error()"
+          [value]="linksText()"
+          (input)="linksText.set($any($event.target).value)"
+        ></textarea>
+        <p class="upload-page__hint">
+          One video per line, or a single playlist link. At most {{ maxSongs }} songs per upload.
+        </p>
+        @if (error(); as message) {
+          <p class="upload-page__error" role="alert">
+            <span class="upload-page__error-icon"><fa-icon [icon]="['fas', 'exclamation']" /></span>
+            {{ message }}
+          </p>
+        }
+        <button class="upload-page__next-btn" type="submit" [disabled]="pending()">
+          {{ pending() ? 'Starting…' : 'Next' }}
+        </button>
+      </form>
+
+      <p class="upload-page__footer">
+        <a routerLink="/uploads">See your uploads</a>
+      </p>
+    }
+
+    @case ('reading') {
+      <div class="upload-page__reading" role="status" aria-live="polite">
+        <span class="upload-page__spinner" aria-hidden="true"></span>
+        <h1 class="upload-page__title">Reading the links…</h1>
+        <p class="upload-page__subtitle">
+          {{ readCount() }} {{ readCount() === 1 ? 'song' : 'songs' }} found so far. Playlists can take a minute.
+        </p>
+        <button class="upload-page__text-btn" type="button" (click)="backToLinks()">Cancel</button>
+      </div>
+    }
+
+    @case ('review') {
+      <div class="upload-page__review-head">
+        <button class="upload-page__back-btn" type="button" title="Back to the links" (click)="backToLinks()">
+          <fa-icon [icon]="['fas', 'less-than']" />
+        </button>
+        <div>
+          <h1 class="upload-page__review-title">Check the details</h1>
+          <p class="upload-page__subtitle">
+            Every artist and album needs to be an existing one or a new one before you can save.
+          </p>
+        </div>
+      </div>
+
+      @if (readErrors().length > 0) {
+        <div class="upload-page__notice" role="alert">
+          <strong>{{ readErrors().length }} {{ readErrors().length === 1 ? 'link' : 'links' }} couldn't be read:</strong>
+          <ul>
+            @for (failed of readErrors(); track failed.url) {
+              <li>{{ failed.url }}: {{ failed.message }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <div class="upload-page__review">
+        <app-import-references class="upload-page__references" />
+        <app-import-song-table class="upload-page__songs" />
+      </div>
+
+      <div class="upload-page__save-bar">
+        @if (error(); as message) {
+          <p class="upload-page__error" role="alert">
+            <span class="upload-page__error-icon"><fa-icon [icon]="['fas', 'exclamation']" /></span>
+            {{ message }}
+          </p>
+        }
+        @if (showProblems() && draft.problems().length > 0) {
+          <ul class="upload-page__problems" aria-label="What's left to do">
+            @for (problem of draft.problems(); track $index) {
+              <li>{{ problem.message }}</li>
+            }
+          </ul>
+        }
+        <div class="upload-page__save-row">
+          <span class="upload-page__save-status">
+            @if (draft.isChecking()) {
+              Looking up names…
+            } @else if (draft.canSave()) {
+              Ready to upload {{ draft.includedSongs().length }}
+              {{ draft.includedSongs().length === 1 ? 'song' : 'songs' }}.
+            } @else {
+              {{ draft.problems().length }} {{ draft.problems().length === 1 ? 'thing' : 'things' }} left to choose
+            }
+          </span>
+          <button
+            class="upload-page__save-btn"
+            type="button"
+            [disabled]="pending() || draft.isChecking()"
+            [attr.aria-disabled]="!draft.canSave()"
+            [class.is-blocked]="!draft.canSave()"
+            (click)="save()"
+          >
+            {{ pending() ? 'Saving…' : 'Save and upload' }}
+          </button>
+        </div>
+      </div>
+    }
+  }
+</main>

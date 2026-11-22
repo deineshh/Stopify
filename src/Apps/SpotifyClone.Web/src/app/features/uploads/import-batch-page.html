@@ -1,0 +1,88 @@
+@if (batch.hasValue()) {
+  @let current = batch.value();
+  <header class="uploads__header">
+    <div>
+      <a class="uploads__back" routerLink="/uploads">
+        <fa-icon [icon]="['fas', 'less-than']" />
+        Your uploads
+      </a>
+      <h1 class="uploads__title">Upload from {{ current.createdAtUtc | date: 'medium' }}</h1>
+      <p class="uploads__subtitle">
+        <span class="uploads__status" [attr.data-status]="current.status">{{ batchLabels[current.status] }}</span>
+        {{ progress().done }} of {{ progress().total }} songs finished
+      </p>
+    </div>
+    @if (isActive()) {
+      <button class="uploads__secondary-btn" type="button" [disabled]="busy() === 'cancel'" (click)="cancel()">
+        Cancel upload
+      </button>
+    }
+  </header>
+
+  <div
+    class="uploads__progress"
+    role="progressbar"
+    aria-label="Upload progress"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-valuenow]="progress().percent"
+  >
+    <div class="uploads__progress-bar" [style.width.%]="progress().percent"></div>
+  </div>
+
+  @if (canPublishAnyway()) {
+    <div class="uploads__decision" role="alert">
+      <p>
+        Some songs failed, so their albums weren't published. Retry the failed songs, or publish the albums without them.
+      </p>
+      <button class="uploads__primary-btn" type="button" [disabled]="busy() === 'publish'" (click)="publishAnyway()">
+        Publish anyway
+      </button>
+    </div>
+  }
+
+  @for (group of groups(); track group.album.key) {
+    <section class="uploads__album" [attr.aria-label]="group.album.title">
+      <div class="uploads__album-head">
+        <h2 class="uploads__album-title">
+          @if (group.album.albumId && group.album.status === 'published') {
+            <a [routerLink]="['/album', group.album.albumId]">{{ group.album.title }}</a>
+          } @else {
+            {{ group.album.title }}
+          }
+          @if (group.album.isNew) {
+            <span class="uploads__tag">New</span>
+          }
+        </h2>
+        <span class="uploads__album-status" [attr.data-status]="group.album.status">{{ albumLabels[group.album.status] }}</span>
+      </div>
+      <ol class="uploads__items">
+        @for (item of group.items; track item.id) {
+          <li class="uploads__item" [attr.data-status]="item.status">
+            <span class="uploads__item-position">{{ item.position }}</span>
+            <span class="uploads__item-main">
+              <span class="uploads__item-title">{{ item.title }}</span>
+              @if (item.failureReason) {
+                <span class="uploads__item-reason">{{ item.failureReason }}</span>
+              }
+            </span>
+            <span class="uploads__item-status">
+              @if (isItemActive(item.status)) {
+                <span class="uploads__dot" aria-hidden="true"></span>
+              }
+              {{ itemLabels[item.status] }}
+            </span>
+            @if (item.status === 'failed') {
+              <button class="uploads__secondary-btn" type="button" [disabled]="busy() === item.id" (click)="retry(item)">
+                <fa-icon [icon]="['fas', 'repeat']" />
+                Retry
+              </button>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  }
+} @else {
+  <app-page-state thing="upload" [loading]="batch.isLoading()" [error]="batch.error()" (retry)="batch.reload()" />
+}

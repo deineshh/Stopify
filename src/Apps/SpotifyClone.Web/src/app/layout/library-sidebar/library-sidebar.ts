@@ -11,9 +11,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { CdkContextMenuTrigger } from '@angular/cdk/menu';
+import { CdkContextMenuTrigger, CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { AuthStore } from '@core/auth/auth.store';
+import { canUploadMusic } from '@core/auth/auth.guards';
 import { LayoutStore } from '@core/layout/layout.store';
 import { LibraryService } from '@data/services/library.service';
 import { LibraryFilter, LibraryItem } from '@data/models/library.models';
@@ -24,7 +26,16 @@ import { PlaylistMenu } from '@shared/ui/menus/playlist-menu';
 /** "Your Library" panel (left sidebar on desktop, the Library tab on phones). */
 @Component({
   selector: 'app-library-sidebar',
-  imports: [RouterLink, RouterLinkActive, FaIconComponent, CdkContextMenuTrigger, PlaylistMenu],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    FaIconComponent,
+    CdkContextMenuTrigger,
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuTrigger,
+    PlaylistMenu,
+  ],
   templateUrl: './library-sidebar.html',
   styleUrl: './library-sidebar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +56,14 @@ export class LibrarySidebar {
     { id: 'artists', label: 'Artists' },
   ];
 
+  /** Creators and admins also get "Upload music" in the Create menu. */
+  protected readonly canUpload = computed(() => canUploadMusic(this.auth.user()));
+  /** The Create menu opens below its button, left-aligned (right-aligned when there's no room). */
+  protected readonly createMenuPosition: ConnectedPosition[] = [
+    { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 4 },
+    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
+  ];
+
   protected readonly searchOpen = signal(false);
   /** The playlist whose menu is open stays highlighted. */
   protected readonly menuItemId = signal<string | null>(null);
@@ -53,7 +72,7 @@ export class LibrarySidebar {
     return item.kind === 'playlist' ? 'Playlist' : 'Artist';
   }
 
-  /** Creates "My Playlist #N" and opens it (guests are sent to log in). */
+  /** Creates "My Playlist #N" and opens it (guests are sent to log in). The empty-library card calls this directly. */
   protected createPlaylist(): void {
     this.editor.create().subscribe();
   }

@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { MainLayout } from '@layout/main-layout/main-layout';
-import { authGuard, guestGuard } from '@core/auth/auth.guards';
+import { authGuard, creatorGuard, guestGuard } from '@core/auth/auth.guards';
 
 const TITLE = 'Stopify - Web Player: Music for everyone';
 
@@ -47,7 +47,26 @@ export const routes: Routes = [
         canActivate: [authGuard],
         loadComponent: () => import('@features/library/library-page').then((m) => m.LibraryPage),
       },
+      {
+        path: 'uploads',
+        title: 'Your uploads - Stopify',
+        canActivate: [creatorGuard],
+        loadComponent: () => import('@features/uploads/uploads-page').then((m) => m.UploadsPage),
+      },
+      {
+        path: 'uploads/:id',
+        title: 'Upload - Stopify',
+        canActivate: [creatorGuard],
+        loadComponent: () => import('@features/uploads/import-batch-page').then((m) => m.ImportBatchPage),
+      },
     ],
+  },
+  {
+    // Full-screen form like sign up, for creators and admins.
+    path: 'upload',
+    title: 'Upload music - Stopify',
+    canActivate: [creatorGuard],
+    loadComponent: () => import('@features/upload/upload-page').then((m) => m.UploadPage),
   },
   {
     path: 'signup',

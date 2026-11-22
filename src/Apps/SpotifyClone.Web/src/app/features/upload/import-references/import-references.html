@@ -1,0 +1,186 @@
+<section class="import-references__group" aria-labelledby="import-artists-title">
+  <h2 class="import-references__title" id="import-artists-title">Artists</h2>
+  <ul class="import-references__list">
+    @for (artist of draft.artists(); track artist.key) {
+      <li class="import-references__row" [attr.data-match]="artist.match" [class.is-chosen]="artist.choice !== null">
+        <div class="import-references__head">
+          <span class="import-references__status" [title]="matchLabel(artist.match)">
+            <fa-icon [icon]="['fas', matchIcon(artist.match)]" />
+            <span class="visually-hidden">{{ matchLabel(artist.match) }}</span>
+          </span>
+          <div class="import-references__name-group">
+            <span class="import-references__name">{{ artist.name }}</span>
+            <span class="import-references__meta">
+              @if (artist.songCount > 0) {
+                {{ artist.songCount }} {{ artist.songCount === 1 ? 'song' : 'songs' }}
+              } @else {
+                Main artist of a new album
+              }
+              ·
+              @switch (artist.choice?.kind) {
+                @case ('existing') {
+                  Uses the existing artist
+                }
+                @case ('new') {
+                  A new artist will be created
+                }
+                @default {
+                  <strong class="import-references__todo">Choose one</strong>
+                }
+              }
+            </span>
+          </div>
+        </div>
+
+        <div class="import-references__options">
+          @for (candidate of artist.candidates; track candidate.id) {
+            <button
+              class="import-references__chip"
+              type="button"
+              [class.is-active]="isChosenArtist(artist, candidate.id)"
+              [attr.aria-pressed]="isChosenArtist(artist, candidate.id)"
+              (click)="pickArtist(artist, artistOption(candidate))"
+            >
+              {{ candidate.name }}
+              @if (!candidate.canUseAsMainArtist) {
+                <span class="import-references__chip-note">featured only</span>
+              }
+            </button>
+          }
+          @if (existingArtist(artist); as existing) {
+            @if (!artist.candidates.length) {
+              <span class="import-references__chip is-active">{{ existing.name }}</span>
+            }
+          }
+          <button
+            class="import-references__chip import-references__chip--new"
+            type="button"
+            [class.is-active]="artist.choice?.kind === 'new'"
+            [attr.aria-pressed]="artist.choice?.kind === 'new'"
+            (click)="draft.chooseArtist(artist.key, { kind: 'new' })"
+          >
+            <fa-icon [icon]="['fas', 'plus']" /> Create new
+          </button>
+        </div>
+        <app-reference-search kind="artist" [label]="'Find another artist for ' + artist.name" (picked)="pickArtist(artist, $event)" />
+      </li>
+    }
+  </ul>
+</section>
+
+<section class="import-references__group" aria-labelledby="import-albums-title">
+  <h2 class="import-references__title" id="import-albums-title">Albums</h2>
+  <ul class="import-references__list">
+    @for (album of draft.albums(); track album.key) {
+      <li class="import-references__row" [attr.data-match]="album.match" [class.is-chosen]="album.choice !== null">
+        <div class="import-references__head">
+          <span class="import-references__status" [title]="matchLabel(album.match)">
+            <fa-icon [icon]="['fas', matchIcon(album.match)]" />
+            <span class="visually-hidden">{{ matchLabel(album.match) }}</span>
+          </span>
+          <div class="import-references__name-group">
+            <span class="import-references__name">{{ album.title }}</span>
+            <span class="import-references__meta">
+              {{ album.songCount }} {{ album.songCount === 1 ? 'song' : 'songs' }} ·
+              @if (existingAlbum(album); as existing) {
+                Adds the songs to the existing album
+                @if (existing.status === 'published') {
+                  (it is unpublished while they upload, then published again)
+                }
+              } @else if (newAlbum(album)) {
+                A new album will be created
+              } @else {
+                <strong class="import-references__todo">Choose one</strong>
+              }
+            </span>
+          </div>
+        </div>
+
+        <div class="import-references__options">
+          @for (candidate of album.candidates; track candidate.id) {
+            <button
+              class="import-references__chip"
+              type="button"
+              [disabled]="!candidate.canUse"
+              [class.is-active]="isChosenAlbum(album, candidate.id)"
+              [attr.aria-pressed]="isChosenAlbum(album, candidate.id)"
+              (click)="pickAlbum(album, albumOption(candidate))"
+            >
+              {{ candidate.title }}
+              <span class="import-references__chip-note">{{ albumOption(candidate).detail }}</span>
+            </button>
+          }
+          @if (existingAlbum(album); as existing) {
+            @if (!album.candidates.length) {
+              <span class="import-references__chip is-active">{{ existing.title }}</span>
+            }
+          }
+          <button
+            class="import-references__chip import-references__chip--new"
+            type="button"
+            [class.is-active]="album.choice?.kind === 'new'"
+            [attr.aria-pressed]="album.choice?.kind === 'new'"
+            (click)="draft.createAlbum(album.key)"
+          >
+            <fa-icon [icon]="['fas', 'plus']" /> Create new
+          </button>
+        </div>
+        <app-reference-search kind="album" [label]="'Find another album for ' + album.title" (picked)="pickAlbum(album, $event)" />
+
+        @if (newAlbum(album); as created) {
+          <div class="import-references__new-album">
+            <label class="import-references__label" [for]="'album-artists-' + $index">Main artists of the album</label>
+            <input
+              class="import-references__input"
+              type="text"
+              placeholder="Artist, another artist"
+              [id]="'album-artists-' + $index"
+              [value]="created.mainArtists.join(', ')"
+              (change)="setAlbumArtists(album, $any($event.target).value)"
+            />
+
+            <span class="import-references__label">Cover</span>
+            <div class="import-references__covers" role="radiogroup" [attr.aria-label]="'Cover of ' + album.title">
+              @for (thumbnail of album.thumbnails; track thumbnail) {
+                <button
+                  class="import-references__cover"
+                  type="button"
+                  role="radio"
+                  [class.is-active]="usesThumbnail(created, thumbnail)"
+                  [attr.aria-checked]="usesThumbnail(created, thumbnail)"
+                  (click)="useThumbnail(album, thumbnail)"
+                >
+                  <img [src]="thumbnail" alt="Video thumbnail" loading="lazy" />
+                </button>
+              }
+              @if (uploadedCover(created); as imageId) {
+                <span class="import-references__cover is-active" role="radio" aria-checked="true">
+                  <img [src]="imageUrl(imageId)" alt="Uploaded cover" />
+                </span>
+              }
+              <label class="import-references__cover import-references__cover--upload">
+                @if (uploadingCover() === album.key) {
+                  <span>Uploading…</span>
+                } @else {
+                  <fa-icon [icon]="['fas', 'upload']" />
+                  <span>From device</span>
+                }
+                <input
+                  class="visually-hidden"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  [disabled]="uploadingCover() === album.key"
+                  (change)="uploadCover(album, $event)"
+                />
+              </label>
+            </div>
+            <p class="import-references__hint">Thumbnails are cropped to a square.</p>
+            @if (coverError()?.key === album.key) {
+              <p class="import-references__error" role="alert">{{ coverError()?.message }}</p>
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+</section>

@@ -7,7 +7,8 @@ import { DEVICE_ID } from './device-id';
 
 /** The part of a SignalR `HubConnection` this app uses. */
 export interface HubConnectionLike {
-  on(method: string, handler: () => void): void;
+  /** Server-sent arguments arrive untyped; handlers narrow them themselves. */
+  on(method: string, handler: (...args: unknown[]) => void): void;
   start(): Promise<void>;
   stop(): Promise<void>;
 }

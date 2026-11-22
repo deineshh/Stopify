@@ -2,7 +2,7 @@ import { HUB_CONNECTION_FACTORY, HubConnectionLike } from '@core/playback/playba
 
 /** A SignalR connection that never touches the network; `emit` plays the server's part. */
 export class FakeHubConnection implements HubConnectionLike {
-  readonly handlers = new Map<string, () => void>();
+  readonly handlers = new Map<string, (...args: unknown[]) => void>();
   started = false;
   stopped = false;
 
@@ -11,7 +11,7 @@ export class FakeHubConnection implements HubConnectionLike {
     readonly accessToken: () => string,
   ) {}
 
-  on(method: string, handler: () => void): void {
+  on(method: string, handler: (...args: unknown[]) => void): void {
     this.handlers.set(method, handler);
   }
 
@@ -23,8 +23,8 @@ export class FakeHubConnection implements HubConnectionLike {
     this.stopped = true;
   }
 
-  emit(method: string): void {
-    this.handlers.get(method)?.();
+  emit(method: string, ...args: unknown[]): void {
+    this.handlers.get(method)?.(...args);
   }
 }
 

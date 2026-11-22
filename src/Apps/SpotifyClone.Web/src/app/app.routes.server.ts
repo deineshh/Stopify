@@ -6,6 +6,9 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'login', renderMode: RenderMode.Prerender },
   // Signed-in only: the session exists in the browser, so render there.
   { path: 'collection', renderMode: RenderMode.Client },
+  { path: 'upload', renderMode: RenderMode.Client },
+  { path: 'uploads', renderMode: RenderMode.Client },
+  { path: 'uploads/:id', renderMode: RenderMode.Client },
   // Reads browser cookies — nothing to render on the server.
   { path: 'auth-success', renderMode: RenderMode.Client },
   // Everything else shows live catalog data: render per request.

@@ -1,0 +1,111 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { Observable, filter, interval, merge } from 'rxjs';
+import { toApiError } from '@core/api/api-error';
+import { IngestionSignals } from '@core/ingestion/ingestion-signals';
+import { ToastService } from '@core/notifications/toast.service';
+import { IngestionApi } from '@data/api/ingestion-api';
+import { ImportBatchAlbumSummaryDto, ImportBatchItemSummaryDto } from '@data/api/ingestion.dtos';
+import { PageState } from '@shared/ui/page-state/page-state';
+import { ALBUM_STATUS_LABELS, BATCH_STATUS_LABELS, ITEM_STATUS_LABELS, isBatchActive, isItemActive } from './import-status';
+
+/** Fallback while the ingestion hub is unreachable. */
+const POLL_INTERVAL_MS = 5_000;
+
+interface AlbumGroup {
+  album: ImportBatchAlbumSummaryDto;
+  items: ImportBatchItemSummaryDto[];
+}
+
+/**
+ * One upload's progress, live: every song's status, failed songs can be retried, and albums left
+ * unpublished because of failed songs can be published anyway.
+ */
+@Component({
+  selector: 'app-import-batch-page',
+  imports: [DatePipe, RouterLink, FaIconComponent, PageState],
+  templateUrl: './import-batch-page.html',
+  styleUrl: './uploads.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'uploads-page' },
+})
+export class ImportBatchPage {
+  readonly id = input.required<string>();
+
+  private readonly api = inject(IngestionApi);
+  private readonly signals = inject(IngestionSignals);
+  private readonly toasts = inject(ToastService);
+
+  protected readonly batch = rxResource({
+    params: () => this.id(),
+    stream: ({ params }) => this.api.batch(params),
+  });
+
+  protected readonly batchLabels = BATCH_STATUS_LABELS;
+  protected readonly itemLabels = ITEM_STATUS_LABELS;
+  protected readonly albumLabels = ALBUM_STATUS_LABELS;
+  protected readonly isItemActive = isItemActive;
+  /** Id of the song or action being sent, so its button can wait. */
+  protected readonly busy = signal<string | null>(null);
+
+  protected readonly groups = computed<AlbumGroup[]>(() => {
+    const batch = this.batch.hasValue() ? this.batch.value() : undefined;
+    if (!batch) {
+      return [];
+    }
+    return batch.albums.map((album) => ({
+      album,
+      items: batch.items.filter((item) => item.albumKey === album.key).sort((a, b) => a.position - b.position),
+    }));
+  });
+
+  protected readonly progress = computed(() => {
+    const items = this.batch.hasValue() ? this.batch.value().items : [];
+    const done = items.filter((item) => !isItemActive(item.status)).length;
+    return { done, total: items.length, percent: items.length ? Math.round((done / items.length) * 100) : 0 };
+  });
+
+  protected readonly isActive = computed(() => this.batch.hasValue() && isBatchActive(this.batch.value().status));
+  protected readonly canPublishAnyway = computed(
+    () => this.batch.hasValue() && this.batch.value().status === 'awaiting_publish' && !this.batch.value().publishAnywayRequested,
+  );
+
+  constructor() {
+    merge(
+      this.signals.batchUpdated.pipe(filter((id) => id === this.id())),
+      interval(POLL_INTERVAL_MS).pipe(filter(() => this.isActive() && !this.signals.isConnected)),
+    )
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.batch.reload());
+  }
+
+  protected retry(item: ImportBatchItemSummaryDto): void {
+    this.run(item.id, this.api.retryItem(this.id(), item.id), 'Trying that song again.');
+  }
+
+  protected publishAnyway(): void {
+    this.run('publish', this.api.publishAnyway(this.id()), 'Publishing the albums without the failed songs.');
+  }
+
+  protected cancel(): void {
+    this.run('cancel', this.api.cancel(this.id()), 'Upload cancelled.');
+  }
+
+  private run(key: string, request: Observable<void>, done: string): void {
+    this.busy.set(key);
+    request.subscribe({
+      next: () => {
+        this.busy.set(null);
+        this.toasts.show(done);
+        this.batch.reload();
+      },
+      error: (error: unknown) => {
+        this.busy.set(null);
+        this.toasts.show(toApiError(error).message);
+      },
+    });
+  }
+}

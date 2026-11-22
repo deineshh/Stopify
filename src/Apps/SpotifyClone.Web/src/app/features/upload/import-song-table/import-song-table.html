@@ -1,0 +1,119 @@
+<div class="import-songs__toolbar">
+  <h2 class="import-songs__title">Songs <span class="import-songs__count">{{ includedCount() }} of {{ draft.songs().length }} ticked</span></h2>
+  <label class="import-songs__check-all">
+    <input type="checkbox" [checked]="allIncluded()" (change)="toggleAll($any($event.target).checked)" />
+    Tick all
+  </label>
+</div>
+
+<form class="import-songs__bulk" aria-label="Edit every ticked song" (submit)="$event.preventDefault(); applyBulk()">
+  <input
+    class="import-songs__input"
+    type="text"
+    aria-label="Main artists for every ticked song"
+    placeholder="Main artists for every ticked song"
+    [value]="bulkArtists()"
+    (input)="bulkArtists.set($any($event.target).value)"
+  />
+  <input
+    class="import-songs__input"
+    type="text"
+    aria-label="Album for every ticked song"
+    placeholder="Album for every ticked song"
+    [value]="bulkAlbum()"
+    (input)="bulkAlbum.set($any($event.target).value)"
+  />
+  <button class="import-songs__btn" type="submit" [disabled]="!bulkArtists().trim() && !bulkAlbum().trim()">Apply</button>
+</form>
+
+<ol class="import-songs__list">
+  @for (song of draft.songs(); track song.externalId; let first = $first; let last = $last) {
+    <li class="import-songs__row" [class.is-excluded]="!song.included">
+      <div class="import-songs__side">
+        <input
+          type="checkbox"
+          [checked]="song.included"
+          [attr.aria-label]="'Import ' + (song.title || 'this song')"
+          (change)="draft.updateSong(song.externalId, { included: $any($event.target).checked })"
+        />
+        <span class="import-songs__position">{{ $index + 1 }}</span>
+        <div class="import-songs__move">
+          <button type="button" title="Move up" [disabled]="first" (click)="draft.moveSong(song.externalId, -1)">
+            <fa-icon [icon]="['fas', 'arrow-up']" />
+          </button>
+          <button type="button" title="Move down" [disabled]="last" (click)="draft.moveSong(song.externalId, 1)">
+            <fa-icon [icon]="['fas', 'arrow-down']" />
+          </button>
+        </div>
+      </div>
+
+      <a class="import-songs__thumb" [href]="song.url" target="_blank" rel="noopener" [title]="'Open ' + song.url">
+        @if (song.thumbnailUrl) {
+          <img [src]="song.thumbnailUrl" alt="" loading="lazy" />
+        } @else {
+          <fa-icon [icon]="['fas', 'music']" />
+        }
+        @if (song.durationSeconds !== null) {
+          <span class="import-songs__duration">{{ duration(song.durationSeconds) }}</span>
+        }
+      </a>
+
+      <div class="import-songs__fields">
+        <label class="import-songs__field import-songs__field--wide">
+          <span class="import-songs__label">Title</span>
+          <input
+            class="import-songs__input"
+            type="text"
+            [attr.maxlength]="titleMaxLength"
+            [value]="song.title"
+            (change)="setTitle(song, $any($event.target).value)"
+          />
+        </label>
+        <label class="import-songs__field">
+          <span class="import-songs__label">Main artists</span>
+          <input
+            class="import-songs__input"
+            type="text"
+            placeholder="Artist, another artist"
+            [value]="names(song.mainArtists)"
+            (change)="setMainArtists(song, $any($event.target).value)"
+          />
+        </label>
+        <label class="import-songs__field">
+          <span class="import-songs__label">Featuring</span>
+          <input
+            class="import-songs__input"
+            type="text"
+            placeholder="Nobody"
+            [value]="names(song.featuredArtists)"
+            (change)="setFeaturedArtists(song, $any($event.target).value)"
+          />
+        </label>
+        <label class="import-songs__field">
+          <span class="import-songs__label">Album</span>
+          <input
+            class="import-songs__input"
+            type="text"
+            [value]="song.albumTitle"
+            (change)="setAlbum(song, $any($event.target).value)"
+          />
+        </label>
+        <label class="import-songs__explicit">
+          <input
+            type="checkbox"
+            [checked]="song.isExplicit"
+            (change)="draft.updateSong(song.externalId, { isExplicit: $any($event.target).checked })"
+          />
+          Explicit
+        </label>
+      </div>
+
+      @if (song.previousImport; as previous) {
+        <p class="import-songs__duplicate">
+          <fa-icon [icon]="['fas', 'exclamation']" />
+          Already imported on {{ previous.importedAtUtc | date: 'mediumDate' }}. Tick it to import it again.
+        </p>
+      }
+    </li>
+  }
+</ol>

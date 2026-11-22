@@ -1,0 +1,38 @@
+<header class="uploads__header">
+  <h1 class="uploads__title">Your uploads</h1>
+  <a class="uploads__primary-btn" routerLink="/upload">
+    <fa-icon [icon]="['fas', 'upload']" />
+    Upload music
+  </a>
+</header>
+
+@if (batches.hasValue()) {
+  @let page = batches.value();
+  @if (page.items.length === 0) {
+    <div class="uploads__empty">
+      <h2>Nothing uploaded yet</h2>
+      <p>Paste a few YouTube links and Stopify does the rest.</p>
+    </div>
+  } @else {
+    <ul class="uploads__list">
+      @for (batch of page.items; track batch.id) {
+        <li>
+          <a class="uploads__batch" [routerLink]="['/uploads', batch.id]">
+            <span class="uploads__batch-main">
+              <span class="uploads__batch-title">{{ batch.albumTitles.join(', ') || 'Upload' }}</span>
+              <span class="uploads__batch-meta">
+                {{ batch.createdAtUtc | date: 'medium' }} · {{ batch.readyCount }} of {{ batch.songCount }} songs ready
+                @if (batch.failedCount > 0) {
+                  · <span class="uploads__failed">{{ batch.failedCount }} failed</span>
+                }
+              </span>
+            </span>
+            <span class="uploads__status" [attr.data-status]="batch.status">{{ statusLabels[batch.status] }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <app-page-state thing="upload" [loading]="batches.isLoading()" [error]="batches.error()" (retry)="batches.reload()" />
+}

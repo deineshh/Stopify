@@ -96,6 +96,22 @@ public sealed class ImportBatch : AggregateRoot<ImportBatchId, Guid>
             Status = ImportBatchStatus.Running;
             MarkProgressed();
         }
+
+        ReopenAlbumsWithSongsInProgress();
+    }
+
+    /// <summary>
+    /// An album can't stay "left unpublished" while songs of it are in progress. It happens when a
+    /// retry reopens the album while a run that loaded the batch earlier still holds the old state:
+    /// that run's save puts the album back, and its songs would wait forever for it to open.
+    /// </summary>
+    private void ReopenAlbumsWithSongsInProgress()
+    {
+        foreach (AlbumResolution album in _albums.Where(a => a.Status.IsLeftUnpublished && ItemsOf(a).Any(i => i.IsActive)))
+        {
+            album.Reopen();
+            MarkProgressed();
+        }
     }
 
     public void MarkArtistCreated(string key, Guid artistId)

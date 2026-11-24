@@ -77,6 +77,8 @@ internal sealed class YouTubeProvider(
             "--format", "bestaudio[ext=m4a]/bestaudio",
             "--extract-audio",
             "--audio-format", "m4a",
+            // A file left from an earlier try is downloaded again, never reused half-finished.
+            "--force-overwrites",
             "--no-playlist",
             "--no-warnings",
             "--no-progress",

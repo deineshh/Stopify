@@ -79,6 +79,11 @@ namespace SpotifyClone.Ingestion.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(25)")
                         .HasColumnName("new_title");
 
+                    b.Property<string>("PublishErrors")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("publish_errors");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(30)

@@ -24,6 +24,7 @@ export const ALBUM_STATUS_LABELS: Record<AlbumImportStatus, string> = {
   ready: 'Ready to publish',
   published: 'Published',
   left_unpublished: 'Not published: some songs failed',
+  publish_failed: "Couldn't publish",
   skipped: 'Skipped',
 };
 

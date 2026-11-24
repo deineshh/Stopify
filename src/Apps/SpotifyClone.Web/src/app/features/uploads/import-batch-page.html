@@ -44,11 +44,9 @@
 
   @if (canPublishAnyway()) {
     <div class="uploads__decision" role="alert">
-      <p>
-        Some songs failed, so their albums weren't published. Retry the failed songs, or publish the albums without them.
-      </p>
+      <p>{{ decisionText() }}</p>
       <button class="uploads__primary-btn" type="button" [disabled]="busy() === 'publish'" (click)="publishAnyway()">
-        Publish anyway
+        {{ decisionAction() }}
       </button>
     </div>
   }
@@ -68,6 +66,23 @@
         </h2>
         <span class="uploads__album-status" [attr.data-status]="group.album.status">{{ albumLabels[group.album.status] }}</span>
       </div>
+      @if (group.album.status === 'publish_failed') {
+        <div class="uploads__failure uploads__failure--album" role="region" [attr.aria-label]="'Why ' + group.album.title + ' was not published'">
+          <p class="uploads__failure-hint">
+            Stopify refused to publish this album. Try again; if it keeps failing, the reason below says what to fix.
+          </p>
+          @if (group.album.publishErrors.length > 0) {
+            <ul class="uploads__failure-errors" aria-label="Errors">
+              @for (error of group.album.publishErrors; track $index) {
+                <li>
+                  <span class="uploads__failure-message">{{ error.message }}</span>
+                  <code class="uploads__failure-code">{{ error.code }}</code>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
       <ol class="uploads__items">
         @for (item of group.items; track item.id; let i = $index) {
           @let open = expanded().has(item.id);

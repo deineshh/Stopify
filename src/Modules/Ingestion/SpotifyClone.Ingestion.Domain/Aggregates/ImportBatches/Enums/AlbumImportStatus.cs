@@ -11,12 +11,14 @@ public sealed record AlbumImportStatus : ValueObject
     public static readonly AlbumImportStatus Ready = new("ready");
     public static readonly AlbumImportStatus Published = new("published");
     public static readonly AlbumImportStatus LeftUnpublished = new("left_unpublished");
+    public static readonly AlbumImportStatus PublishFailed = new("publish_failed");
     public static readonly AlbumImportStatus Skipped = new("skipped");
 
     public bool IsPending => this == Pending;
     public bool IsReady => this == Ready;
     public bool IsPublished => this == Published;
     public bool IsLeftUnpublished => this == LeftUnpublished;
+    public bool IsPublishFailed => this == PublishFailed;
     public bool IsSkipped => this == Skipped;
 
     public string Value { get; }
@@ -31,6 +33,7 @@ public sealed record AlbumImportStatus : ValueObject
             "ready" => Ready,
             "published" => Published,
             "leftunpublished" => LeftUnpublished,
+            "publishfailed" => PublishFailed,
             "skipped" => Skipped,
             _ => throw new InvalidImportStatusDomainException($"Invalid AlbumImportStatus value: {value}")
         };

@@ -26,6 +26,9 @@ public sealed class AlbumResolution : Entity<ResolutionKey, string>
     public Guid? CreatedAlbumId { get; private set; }
     public AlbumImportStatus Status { get; private set; } = null!;
 
+    /// <summary>Why Catalog refused to publish the album, when it did.</summary>
+    public ImportFailureError[] PublishErrors { get; private set; } = [];
+
     public Guid? AlbumId
         => ExistingAlbumId ?? CreatedAlbumId;
 
@@ -37,7 +40,7 @@ public sealed class AlbumResolution : Entity<ResolutionKey, string>
         => !NeedsCreation && (!WasPublished || IsUnpublished) && (!NeedsCover || IsCoverLinked);
 
     public bool IsDecided
-        => Status.IsPublished || Status.IsSkipped || Status.IsLeftUnpublished;
+        => Status.IsPublished || Status.IsSkipped || Status.IsLeftUnpublished || Status.IsPublishFailed;
 
     public static AlbumResolution ForExisting(
         ResolutionKey key,
@@ -100,14 +103,24 @@ public sealed class AlbumResolution : Entity<ResolutionKey, string>
 
     internal void Reopen()
     {
-        if (Status.IsLeftUnpublished)
+        if (Status.IsLeftUnpublished || Status.IsPublishFailed)
         {
             Status = IsPrepared ? AlbumImportStatus.Ready : AlbumImportStatus.Pending;
+            PublishErrors = [];
         }
     }
 
     internal void MarkPublished()
-        => Status = AlbumImportStatus.Published;
+    {
+        Status = AlbumImportStatus.Published;
+        PublishErrors = [];
+    }
+
+    internal void MarkPublishFailed(IEnumerable<ImportFailureError> errors)
+    {
+        Status = AlbumImportStatus.PublishFailed;
+        PublishErrors = [.. errors.Take(ImportBatchRules.MaxFailureErrors)];
+    }
 
     internal void MarkLeftUnpublished()
         => Status = AlbumImportStatus.LeftUnpublished;

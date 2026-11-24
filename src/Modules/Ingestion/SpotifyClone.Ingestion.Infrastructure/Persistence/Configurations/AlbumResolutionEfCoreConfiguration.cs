@@ -80,6 +80,14 @@ internal sealed class AlbumResolutionEfCoreConfiguration
             .HasMaxLength(30)
             .IsRequired();
 
+        builder.Property(x => x.PublishErrors)
+            .HasColumnName("publish_errors")
+            .HasColumnType("jsonb")
+            .HasConversion(
+                IngestionEfCoreValueConverters.ImportFailureErrorsConverter,
+                IngestionEfCoreValueConverters.ImportFailureErrorsComparer)
+            .IsRequired();
+
         builder.Ignore(x => x.AlbumId);
         builder.Ignore(x => x.NeedsCreation);
         builder.Ignore(x => x.IsPrepared);

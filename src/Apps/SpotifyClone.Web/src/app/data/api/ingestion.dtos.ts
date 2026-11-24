@@ -30,7 +30,7 @@ export type ImportFailureStage =
   | 'conversion'
   | 'unexpected';
 
-export type AlbumImportStatus = 'pending' | 'ready' | 'published' | 'left_unpublished' | 'skipped';
+export type AlbumImportStatus = 'pending' | 'ready' | 'published' | 'left_unpublished' | 'publish_failed' | 'skipped';
 
 export interface StartImportPreviewResponse {
   previewId: string;
@@ -161,6 +161,8 @@ export interface ImportBatchAlbumSummaryDto {
   albumId: string | null;
   isNew: boolean;
   status: AlbumImportStatus;
+  /** Why Catalog refused to publish the album, when status is `publish_failed`. */
+  publishErrors: ImportFailureErrorDto[];
 }
 
 export interface ImportBatchItemSummaryDto {

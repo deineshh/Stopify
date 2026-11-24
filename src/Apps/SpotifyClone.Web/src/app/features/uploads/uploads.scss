@@ -105,7 +105,8 @@
   --status-color: #ffa42b;
 }
 
-[data-status='failed'] {
+[data-status='failed'],
+[data-status='publish_failed'] {
   --status-color: var(--primary-error-color);
 }
 
@@ -303,6 +304,11 @@
 
 .uploads__link-btn:hover {
   color: var(--button-green-color);
+}
+
+// Under the album's heading, before its songs.
+.uploads__failure--album {
+  margin-bottom: 8px;
 }
 
 // Spans the row under the title, aligned with it.

@@ -360,7 +360,9 @@ public sealed class ImportCatalogStep(
             album.AlbumId,
             batch.Id.Value,
             Describe(published));
-        batch.MarkAlbumLeftUnpublished(album.Id.Value);
+        batch.MarkAlbumPublishFailed(
+            album.Id.Value,
+            published.Errors.Select(e => new ImportFailureError(e.Code, e.Description)));
     }
 
     private async Task RemoveFailedSongsAsync(

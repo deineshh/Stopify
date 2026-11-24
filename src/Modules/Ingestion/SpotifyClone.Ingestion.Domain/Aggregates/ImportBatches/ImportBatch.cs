@@ -101,13 +101,16 @@ public sealed class ImportBatch : AggregateRoot<ImportBatchId, Guid>
     }
 
     /// <summary>
-    /// An album can't stay "left unpublished" while songs of it are in progress. It happens when a
-    /// retry reopens the album while a run that loaded the batch earlier still holds the old state:
-    /// that run's save puts the album back, and its songs would wait forever for it to open.
+    /// An album is "left unpublished" only because of failed songs, and only while none of its songs
+    /// are in progress. Otherwise the state is stale: a retry reopened the album while a run that
+    /// loaded the batch earlier still held the old state, and that run's save put it back. Its songs
+    /// would wait forever for the album to open, or it would wait for a decision about nothing.
     /// </summary>
     private void ReopenAlbumsWithSongsInProgress()
     {
-        foreach (AlbumResolution album in _albums.Where(a => a.Status.IsLeftUnpublished && ItemsOf(a).Any(i => i.IsActive)))
+        foreach (AlbumResolution album in _albums.Where(a =>
+            a.Status.IsLeftUnpublished &&
+            (ItemsOf(a).Any(i => i.IsActive) || !ItemsOf(a).Any(i => i.Status.IsFailed))))
         {
             album.Reopen();
             MarkProgressed();
@@ -297,6 +300,13 @@ public sealed class ImportBatch : AggregateRoot<ImportBatchId, Guid>
         MarkProgressed();
     }
 
+    /// <summary>Every song is ready but Catalog refused to publish the album; the user can try again.</summary>
+    public void MarkAlbumPublishFailed(string key, IEnumerable<ImportFailureError> errors)
+    {
+        GetAlbum(key).MarkPublishFailed(errors);
+        MarkProgressed();
+    }
+
     public void MarkAlbumLeftUnpublished(string key)
     {
         GetAlbum(key).MarkLeftUnpublished();
@@ -325,7 +335,7 @@ public sealed class ImportBatch : AggregateRoot<ImportBatchId, Guid>
             return;
         }
 
-        bool waitingForUser = _albums.Exists(a => a.Status.IsLeftUnpublished)
+        bool waitingForUser = _albums.Exists(a => a.Status.IsLeftUnpublished || a.Status.IsPublishFailed)
             && !_items.Exists(i => i.IsActive);
         if (waitingForUser && !Status.IsAwaitingPublish)
         {

@@ -126,4 +126,24 @@ describe('ImportBatchPage', () => {
     await render();
     expect([...el.querySelectorAll('.uploads__item-position')].map((p) => p.textContent?.trim())).toEqual(['1', '2']);
   });
+
+  it("says when Catalog refused to publish, shows why, and offers another try", async () => {
+    const { el, http, render } = setup();
+    const details = batchDetails({ status: 'awaiting_publish' });
+    details.items = details.items.map((item) => ({ ...item, status: 'ready' }));
+    details.albums[0] = {
+      ...details.albums[0],
+      status: 'publish_failed',
+      publishErrors: [{ code: 'Album.CannotPublish', message: 'Album is not ready to publish.' }],
+    };
+    http.expectOne('/api/v1/imports/batch-1').flush(details);
+    await render();
+
+    expect(el.querySelector('.uploads__decision p')?.textContent).toContain("couldn't publish the album");
+    expect(el.querySelector('.uploads__decision button')?.textContent).toContain('Try publishing again');
+    const albumError = el.querySelector('.uploads__failure--album')!;
+    expect(albumError.textContent).toContain('Album is not ready to publish.');
+    expect(albumError.querySelector('code')?.textContent).toBe('Album.CannotPublish');
+    expect(el.querySelector('.uploads__album-status')?.textContent).toContain("Couldn't publish");
+  });
 });

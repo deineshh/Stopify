@@ -106,7 +106,8 @@ internal sealed class ImportBatchEfCoreReadService(
                 a.DisplayName,
                 a.AlbumId,
                 a.ExistingAlbumId is null,
-                a.Status.Value))],
+                a.Status.Value,
+                [.. a.PublishErrors.Select(e => new ImportFailureErrorSummary(e.Code, e.Message))]))],
             [.. batch.Items.OrderBy(i => i.Position).Select(i => new ImportBatchItemSummary(
                 i.Id.Value,
                 i.Position,

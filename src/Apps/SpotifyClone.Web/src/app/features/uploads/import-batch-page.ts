@@ -88,6 +88,27 @@ export class ImportBatchPage {
   });
 
   protected readonly isActive = computed(() => this.batch.hasValue() && isBatchActive(this.batch.value().status));
+  protected readonly publishFailedAlbums = computed(() =>
+    this.batch.hasValue() ? this.batch.value().albums.filter((album) => album.status === 'publish_failed') : [],
+  );
+  /** Failed songs mean "publish without them"; an album Catalog refused only needs another try. */
+  protected readonly decisionText = computed(() => {
+    const failedSongs = this.failedItems().length > 0;
+    const refused = this.publishFailedAlbums().length;
+    if (failedSongs && refused > 0) {
+      return "Some songs failed and Stopify couldn't publish some albums. Retry the failed songs, or publish the albums without them.";
+    }
+    if (refused > 0) {
+      return refused === 1
+        ? "Every song is ready, but Stopify couldn't publish the album. The reason is below."
+        : "Every song is ready, but Stopify couldn't publish some albums. The reasons are below.";
+    }
+    return "Some songs failed, so their albums weren't published. Retry the failed songs, or publish the albums without them.";
+  });
+  protected readonly decisionAction = computed(() =>
+    this.failedItems().length === 0 && this.publishFailedAlbums().length > 0 ? 'Try publishing again' : 'Publish anyway',
+  );
+
   protected readonly canPublishAnyway = computed(
     () => this.batch.hasValue() && this.batch.value().status === 'awaiting_publish' && !this.batch.value().publishAnywayRequested,
   );

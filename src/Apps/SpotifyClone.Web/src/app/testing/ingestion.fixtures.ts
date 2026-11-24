@@ -60,7 +60,9 @@ export function batchDetails(overrides: Partial<ImportBatchDetailsDto> = {}): Im
     publishAnywayRequested: false,
     createdAtUtc: '2026-11-22T10:00:00Z',
     completedAtUtc: null,
-    albums: [{ key: 'album-1', title: 'Aquarium', albumId: 'album-aquarium', isNew: true, status: 'pending' }],
+    albums: [
+      { key: 'album-1', title: 'Aquarium', albumId: 'album-aquarium', isNew: true, status: 'pending', publishErrors: [] },
+    ],
     items: [
       {
         id: 'item-1',

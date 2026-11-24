@@ -5,4 +5,5 @@ public sealed record ImportBatchAlbumSummary(
     string Title,
     Guid? AlbumId,
     bool IsNew,
-    string Status);
+    string Status,
+    IReadOnlyList<ImportFailureErrorSummary> PublishErrors);

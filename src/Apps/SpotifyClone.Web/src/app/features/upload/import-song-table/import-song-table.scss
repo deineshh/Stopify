@@ -42,6 +42,12 @@
   padding: 12px;
 }
 
+.import-songs__bulk-title {
+  font-size: .85rem;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .import-songs__bulk-field {
   display: flex;
   flex-direction: column;
@@ -55,7 +61,8 @@
   gap: 8px;
 }
 
-.import-songs__bulk-row app-artist-picker {
+.import-songs__bulk-row app-artist-picker,
+.import-songs__bulk-row app-tag-picker {
   flex: 1;
   min-width: 0;
 }
@@ -191,6 +198,8 @@
   background-color: #2a2a2a;
   border: 1px solid #4d4d4d;
   border-radius: 4px;
+  box-sizing: border-box;
+  min-height: 36px;
   color: var(--primary-fg-color);
   font-size: .875rem;
   min-width: 0;
@@ -201,6 +210,10 @@
 .import-songs__input:focus {
   border-color: var(--primary-fg-color);
   outline: none;
+}
+
+.import-songs__input.is-invalid {
+  border-color: var(--primary-error-color);
 }
 
 .import-songs__duplicate {

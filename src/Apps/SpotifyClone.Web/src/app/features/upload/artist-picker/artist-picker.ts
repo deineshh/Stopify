@@ -52,6 +52,8 @@ export class ArtistPicker {
   readonly placeholder = input('Add an artist');
   /** Main artists must be the user's own; featured ones may be anyone's. */
   readonly role = input<'main' | 'featured'>('main');
+  /** Required but empty, once Save was tried. */
+  readonly invalid = input(false);
   readonly valueChange = output<string[]>();
 
   private readonly inputRef = viewChild.required<ElementRef<HTMLInputElement>>('field');
@@ -116,8 +118,10 @@ export class ArtistPicker {
     this.activeIndex.set(-1);
   }
 
+  /** Typed text that wasn't picked is dropped, so it never looks like a value. */
   protected close(): void {
     this.isOpen.set(false);
+    this.query.set('');
     this.resolving.set(null);
     this.activeIndex.set(-1);
   }

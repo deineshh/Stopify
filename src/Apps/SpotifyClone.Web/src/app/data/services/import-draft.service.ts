@@ -24,6 +24,7 @@ import {
   DraftProblem,
   DraftSong,
   DraftSongChange,
+  TagOption,
   cleanName,
   referenceKey,
 } from '@data/models/ingestion.models';
@@ -44,9 +45,16 @@ export class ImportDraft {
   private readonly _songs = signal<DraftSong[]>([]);
   private readonly _artists = signal(new Map<string, DraftArtist>());
   private readonly _albums = signal(new Map<string, DraftAlbum>());
+  private readonly _genres = signal<TagOption[]>([]);
+  private readonly _moods = signal<TagOption[]>([]);
   private nextId = 1;
 
   readonly songs = this._songs.asReadonly();
+  /** Stopify's genres and moods, loaded by the page. */
+  readonly genres = this._genres.asReadonly();
+  readonly moods = this._moods.asReadonly();
+  /** Set once Save was pressed with problems left: fields then show what's missing. */
+  readonly showErrors = signal(false);
   readonly includedSongs = computed(() => this._songs().filter((song) => song.included));
 
   /** Albums that ticked songs are on, in the order their first song appears. */
@@ -115,6 +123,14 @@ export class ImportDraft {
     for (const song of songs) {
       problems.push(...songProblems(song));
     }
+    const noGenre = songs.filter((song) => song.genreIds.length === 0).length;
+    if (noGenre > 0) {
+      problems.push({ target: 'genres', message: `${countSongs(noGenre)} ${noGenre === 1 ? 'needs' : 'need'} a genre.` });
+    }
+    const noMood = songs.filter((song) => song.moodIds.length === 0).length;
+    if (noMood > 0) {
+      problems.push({ target: 'moods', message: `${countSongs(noMood)} ${noMood === 1 ? 'needs' : 'need'} a mood.` });
+    }
     const main = this.mainArtistIds();
     for (const artist of this.artists()) {
       problems.push(...artistProblems(artist, main.has(artist.id)));
@@ -143,9 +159,16 @@ export class ImportDraft {
     return id ? this._albums().get(id) : undefined;
   }
 
+  setTagOptions(genres: readonly TagOption[], moods: readonly TagOption[]): void {
+    const byName = (a: TagOption, b: TagOption) => a.name.localeCompare(b.name);
+    this._genres.set([...genres].sort(byName));
+    this._moods.set([...moods].sort(byName));
+  }
+
   /** Starts the form from what the links contained, matching YouTube's names once. */
   load(preview: ImportPreviewDto): void {
     this.nextId = 1;
+    this.showErrors.set(false);
     const artists = new Map<string, DraftArtist>();
     const albums = new Map<string, DraftAlbum>();
     const artistByName = new Map<string, string>();
@@ -203,6 +226,8 @@ export class ImportDraft {
         mainArtistIds,
         featuredArtistIds,
         albumId,
+        genreIds: [],
+        moodIds: [],
         isExplicit: false,
         included: item.previousImport === null,
         previousImport: item.previousImport,
@@ -394,8 +419,8 @@ export class ImportDraft {
         featuredArtistKeys: keysOf(song.featuredArtistIds).filter((key) => !mainArtistKeys.includes(key)),
         albumKey: (song.albumId && albumKeys.get(song.albumId)) || '',
         isExplicit: song.isExplicit,
-        genreIds: [],
-        moodIds: [],
+        genreIds: [...song.genreIds],
+        moodIds: [...song.moodIds],
       };
     });
 
@@ -522,6 +547,10 @@ function setCover(request: ImportAlbumRequest, cover: AlbumCover | null): void {
   } else if (cover?.kind === 'thumbnail') {
     request.coverSourceUrl = cover.url;
   }
+}
+
+function countSongs(count: number): string {
+  return count === 1 ? '1 song' : `${count} songs`;
 }
 
 function unique<T>(values: readonly T[]): T[] {

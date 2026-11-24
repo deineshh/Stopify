@@ -1,10 +1,33 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import { Subscription, catchError, filter, interval, merge, of, switchMap, takeWhile, throwError } from 'rxjs';
+import {
+  Subscription,
+  catchError,
+  filter,
+  forkJoin,
+  interval,
+  merge,
+  of,
+  switchMap,
+  takeWhile,
+  throwError,
+} from 'rxjs';
 import { toApiError } from '@core/api/api-error';
+import { fetchAllPages } from '@core/api/pagination';
 import { IngestionSignals } from '@core/ingestion/ingestion-signals';
+import { CatalogApi } from '@data/api/catalog-api';
 import { IMPORT_MAX_SONGS, IngestionApi } from '@data/api/ingestion-api';
 import { ImportPreviewDto, ImportPreviewErrorDto } from '@data/api/ingestion.dtos';
 import { ImportDraft } from '@data/services/import-draft.service';
@@ -41,6 +64,9 @@ export class UploadPage {
   private readonly signals = inject(IngestionSignals);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly catalog = inject(CatalogApi);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly draft = inject(ImportDraft);
 
   protected readonly step = signal<UploadStep>('source');
@@ -50,8 +76,8 @@ export class UploadPage {
   /** Songs read so far while reading. */
   protected readonly readCount = signal(0);
   protected readonly readErrors = signal<ImportPreviewErrorDto[]>([]);
-  /** Shown under Save once the user tried to save with problems left. */
-  protected readonly showProblems = signal(false);
+  /** Genres and moods couldn't be loaded: every song needs one of each, so Save can't work. */
+  protected readonly tagsFailed = signal(false);
 
   protected readonly links = computed(() =>
     this.linksText()
@@ -65,6 +91,24 @@ export class UploadPage {
   protected readonly newAlbumTitles = computed(() => this.draft.newAlbums().map((album) => album.title).join(', '));
 
   private reading?: Subscription;
+
+  constructor() {
+    this.loadTags();
+  }
+
+  /** Stopify's genres and moods, for the lookups. Loaded once, while the links are read. */
+  protected loadTags(): void {
+    this.tagsFailed.set(false);
+    forkJoin([
+      fetchAllPages((page) => this.catalog.genres(page)),
+      fetchAllPages((page) => this.catalog.moods(page)),
+    ])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ([genres, moods]) => this.draft.setTagOptions(genres, moods),
+        error: () => this.tagsFailed.set(true),
+      });
+  }
 
   protected read(): void {
     const links = this.links();
@@ -96,14 +140,15 @@ export class UploadPage {
   /** Back to the links; whatever was read is thrown away. */
   protected backToLinks(): void {
     this.reading?.unsubscribe();
-    this.showProblems.set(false);
+    this.draft.showErrors.set(false);
     this.error.set(null);
     this.step.set('source');
   }
 
   protected save(): void {
     if (!this.draft.canSave()) {
-      this.showProblems.set(true);
+      this.draft.showErrors.set(true);
+      this.revealFirstProblem();
       return;
     }
     this.error.set(null);
@@ -158,7 +203,19 @@ export class UploadPage {
       return;
     }
     this.draft.load(preview);
-    this.showProblems.set(false);
     this.step.set('review');
+  }
+
+  /** Scrolls to the first field marked red or yellow, once they're rendered. */
+  private revealFirstProblem(): void {
+    afterNextRender(
+      () => {
+        const first = this.host.nativeElement.querySelector<HTMLElement>(
+          '.is-invalid, .lookup-chip[data-state="unsure"], .import-albums__card[data-state="unsure"]',
+        );
+        first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
+      { injector: this.injector },
+    );
   }
 }

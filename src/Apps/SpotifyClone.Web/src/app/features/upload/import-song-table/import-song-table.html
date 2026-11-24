@@ -6,9 +6,10 @@
   </label>
 </div>
 
-<section class="import-songs__bulk" aria-label="Change every ticked song">
+<section class="import-songs__bulk" aria-labelledby="bulk-title">
+  <h3 class="import-songs__bulk-title" id="bulk-title">Set for every ticked song</h3>
   <div class="import-songs__bulk-field">
-    <span class="import-songs__label">Main artists of every ticked song</span>
+    <span class="import-songs__label">Main artists</span>
     <div class="import-songs__bulk-row">
       <app-artist-picker
         label="Main artists of every ticked song"
@@ -22,8 +23,40 @@
     </div>
   </div>
   <div class="import-songs__bulk-field">
-    <span class="import-songs__label">Move every ticked song to album</span>
-    <app-album-picker label="Move every ticked song to album" placeholder="Choose an album" (valueChange)="moveAllToAlbum($event)" />
+    <span class="import-songs__label">Album</span>
+    <app-album-picker label="Album of every ticked song" placeholder="Move them to an album" (valueChange)="moveAllToAlbum($event)" />
+  </div>
+  <div class="import-songs__bulk-field">
+    <span class="import-songs__label">Genres</span>
+    <div class="import-songs__bulk-row">
+      <app-tag-picker
+        label="Genres of every ticked song"
+        noun="genres"
+        placeholder="Choose genres, then Apply"
+        [options]="draft.genres()"
+        [value]="bulkGenreIds()"
+        (valueChange)="bulkGenreIds.set($event)"
+      />
+      <button class="import-songs__btn" type="button" [disabled]="bulkGenreIds().length === 0" (click)="applyBulkGenres()">
+        Apply
+      </button>
+    </div>
+  </div>
+  <div class="import-songs__bulk-field">
+    <span class="import-songs__label">Moods</span>
+    <div class="import-songs__bulk-row">
+      <app-tag-picker
+        label="Moods of every ticked song"
+        noun="moods"
+        placeholder="Choose moods, then Apply"
+        [options]="draft.moods()"
+        [value]="bulkMoodIds()"
+        (valueChange)="bulkMoodIds.set($event)"
+      />
+      <button class="import-songs__btn" type="button" [disabled]="bulkMoodIds().length === 0" (click)="applyBulkMoods()">
+        Apply
+      </button>
+    </div>
   </div>
 </section>
 
@@ -66,6 +99,7 @@
           <input
             class="import-songs__input"
             type="text"
+            [class.is-invalid]="missing(song, !song.title.trim())"
             [attr.maxlength]="titleMaxLength"
             [value]="song.title"
             (change)="setTitle(song, $any($event.target).value)"
@@ -84,6 +118,7 @@
           <span class="import-songs__label">Main artists</span>
           <app-artist-picker
             [label]="'Main artists of ' + song.title"
+            [invalid]="missing(song, song.mainArtistIds.length === 0)"
             [value]="song.mainArtistIds"
             (valueChange)="draft.updateSong(song.externalId, { mainArtistIds: $event })"
           />
@@ -102,9 +137,34 @@
           <span class="import-songs__label">Album</span>
           <app-album-picker
             [label]="'Album of ' + song.title"
+            [invalid]="missing(song, !song.albumId)"
             [value]="song.albumId"
             [seedSong]="song"
             (valueChange)="draft.updateSong(song.externalId, { albumId: $event })"
+          />
+        </div>
+        <div class="import-songs__field">
+          <span class="import-songs__label">Genres</span>
+          <app-tag-picker
+            noun="genres"
+            placeholder="Choose genres"
+            [label]="'Genres of ' + song.title"
+            [invalid]="missing(song, song.genreIds.length === 0)"
+            [options]="draft.genres()"
+            [value]="song.genreIds"
+            (valueChange)="draft.updateSong(song.externalId, { genreIds: $event })"
+          />
+        </div>
+        <div class="import-songs__field">
+          <span class="import-songs__label">Moods</span>
+          <app-tag-picker
+            noun="moods"
+            placeholder="Choose moods"
+            [label]="'Moods of ' + song.title"
+            [invalid]="missing(song, song.moodIds.length === 0)"
+            [options]="draft.moods()"
+            [value]="song.moodIds"
+            (valueChange)="draft.updateSong(song.externalId, { moodIds: $event })"
           />
         </div>
       </div>

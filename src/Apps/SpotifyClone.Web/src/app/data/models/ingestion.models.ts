@@ -47,6 +47,9 @@ export interface DraftSong {
   mainArtistIds: string[];
   featuredArtistIds: string[];
   albumId: string | null;
+  /** Catalog genre and mood ids: every track needs at least one of each. */
+  genreIds: string[];
+  moodIds: string[];
   isExplicit: boolean;
   /** Unticked songs are left out of the import. Songs imported before start unticked. */
   included: boolean;
@@ -54,7 +57,10 @@ export interface DraftSong {
 }
 
 export type DraftSongChange = Partial<
-  Pick<DraftSong, 'title' | 'mainArtistIds' | 'featuredArtistIds' | 'albumId' | 'isExplicit' | 'included'>
+  Pick<
+    DraftSong,
+    'title' | 'mainArtistIds' | 'featuredArtistIds' | 'albumId' | 'genreIds' | 'moodIds' | 'isExplicit' | 'included'
+  >
 >;
 
 export type DraftAlbumChange = Partial<Pick<DraftAlbum, 'title' | 'mainArtistIds' | 'cover'>>;
@@ -67,9 +73,15 @@ export interface AlbumInUse {
   thumbnails: string[];
 }
 
+/** A genre or mood to choose from (Stopify's own lists; nothing new is created by an upload). */
+export interface TagOption {
+  id: string;
+  name: string;
+}
+
 /** Why Save is disabled, in words the form shows next to the button. */
 export interface DraftProblem {
-  /** `artist:<id>`, `album:<id>`, `song:<externalId>` or `draft`. */
+  /** `artist:<id>`, `album:<id>`, `song:<externalId>`, `genres`, `moods` or `draft`. */
   target: string;
   message: string;
 }

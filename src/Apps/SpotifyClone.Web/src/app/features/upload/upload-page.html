@@ -92,7 +92,14 @@
             {{ message }}
           </p>
         }
-        @if (showProblems() && draft.problems().length > 0) {
+        @if (tagsFailed()) {
+          <p class="upload-page__error" role="alert">
+            <span class="upload-page__error-icon"><fa-icon [icon]="['fas', 'exclamation']" /></span>
+            Genres and moods couldn't be loaded, and every song needs one of each.
+            <button class="upload-page__text-btn" type="button" (click)="loadTags()">Try again</button>
+          </p>
+        }
+        @if (draft.showErrors() && draft.problems().length > 0) {
           <ul class="upload-page__problems" aria-label="What's left to do">
             @for (problem of draft.problems(); track $index) {
               <li>{{ problem.message }}</li>
@@ -110,7 +117,7 @@
           </p>
         }
         <div class="upload-page__save-row">
-          <span class="upload-page__save-status">
+          <span class="upload-page__save-status" id="upload-save-status">
             @if (draft.canSave()) {
               Ready to upload {{ draft.includedSongs().length }}
               {{ draft.includedSongs().length === 1 ? 'song' : 'songs' }}.
@@ -121,8 +128,8 @@
           <button
             class="upload-page__save-btn"
             type="button"
+            aria-describedby="upload-save-status"
             [disabled]="pending()"
-            [attr.aria-disabled]="!draft.canSave()"
             [class.is-blocked]="!draft.canSave()"
             (click)="save()"
           >

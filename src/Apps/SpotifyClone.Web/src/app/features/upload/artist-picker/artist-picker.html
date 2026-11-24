@@ -1,4 +1,4 @@
-<div class="lookup" cdkOverlayOrigin #origin="cdkOverlayOrigin" (click)="field.focus()">
+<div class="lookup" cdkOverlayOrigin #origin="cdkOverlayOrigin" [class.is-invalid]="invalid()" (click)="field.focus()">
   @for (artist of selected(); track artist.id) {
     <span class="lookup-chip" [attr.data-state]="artist.state" [class.is-warning]="isNotOwn(artist)">
       <button
@@ -30,6 +30,7 @@
     aria-autocomplete="list"
     [attr.aria-label]="label()"
     [attr.aria-expanded]="isOpen()"
+    [attr.aria-invalid]="invalid() || null"
     [placeholder]="selected().length ? '' : placeholder()"
     [value]="query()"
     (input)="onInput($any($event.target).value)"

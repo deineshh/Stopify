@@ -140,6 +140,11 @@
   font-weight: bold;
 }
 
+.import-albums__label.is-invalid,
+.import-albums__required {
+  color: var(--primary-error-color);
+}
+
 .import-albums__covers {
   display: flex;
   flex-wrap: wrap;

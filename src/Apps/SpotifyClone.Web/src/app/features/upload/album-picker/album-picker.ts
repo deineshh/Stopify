@@ -53,6 +53,8 @@ export class AlbumPicker {
   readonly stopifyOnly = input(false);
   /** A new album created here starts with this song's main artist and thumbnail. */
   readonly seedSong = input<DraftSong | undefined>(undefined);
+  /** Required but empty, once Save was tried. */
+  readonly invalid = input(false);
   readonly valueChange = output<string>();
 
   protected readonly positions = PANEL_POSITIONS;

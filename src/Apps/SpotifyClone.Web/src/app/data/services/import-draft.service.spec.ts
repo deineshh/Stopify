@@ -11,9 +11,16 @@ describe('ImportDraft', () => {
   });
 
   const names = () => draft.artists().map((artist) => `${artist.name}:${artist.state}`);
+  /** Every track needs a genre and a mood; most tests aren't about that. */
+  const tagAll = () =>
+    draft.updateSongs(
+      draft.songs().map((song) => song.externalId),
+      { genreIds: ['g1'], moodIds: ['m1'] },
+    );
 
   it('turns YouTube names into one artist and one album, matched where Stopify had them', () => {
     draft.load(readyPreview());
+    tagAll();
 
     expect(names()).toEqual(['Aqua:existing']);
     const [aqua] = draft.artists();
@@ -33,6 +40,7 @@ describe('ImportDraft', () => {
 
   it('builds the request from the entities', () => {
     draft.load(readyPreview());
+    tagAll();
     expect(draft.toRequest()).toEqual({
       artists: [{ key: 'artist-1', existingArtistId: 'artist-aqua', name: 'Aqua' }],
       albums: [
@@ -44,7 +52,14 @@ describe('ImportDraft', () => {
         },
       ],
       items: [
-        expect.objectContaining({ externalId: 'v1', mainArtistKeys: ['artist-1'], featuredArtistKeys: [], albumKey: 'album-1' }),
+        expect.objectContaining({
+          externalId: 'v1',
+          mainArtistKeys: ['artist-1'],
+          featuredArtistKeys: [],
+          albumKey: 'album-1',
+          genreIds: ['g1'],
+          moodIds: ['m1'],
+        }),
         expect.objectContaining({ externalId: 'v2', title: 'Barbie Girl', albumKey: 'album-1' }),
       ],
     });
@@ -59,6 +74,7 @@ describe('ImportDraft', () => {
         },
       }),
     );
+    tagAll();
     const [aqua] = draft.artists();
     expect(aqua.state).toBe('unsure');
     expect(draft.problems().map((problem) => problem.target)).toEqual([`artist:${aqua.id}`]);
@@ -76,6 +92,7 @@ describe('ImportDraft', () => {
         resolutions: { artists: [{ name: 'René Dif', match: 'missing', candidates: [] }], albums: [] },
       }),
     );
+    tagAll();
     expect(names()).toEqual(['René Dif:new']);
   });
 
@@ -88,6 +105,7 @@ describe('ImportDraft', () => {
         },
       }),
     );
+    tagAll();
     const { album } = draft.albums()[0];
     expect(album.state).toBe('unsure');
     expect(draft.canSave()).toBe(false);
@@ -98,6 +116,7 @@ describe('ImportDraft', () => {
 
   it('reuses one draft artist for the same Stopify artist or the same new name', () => {
     draft.load(readyPreview());
+    tagAll();
     const aquaId = draft.artists()[0].id;
     expect(draft.useExistingArtist(OWN_ARTIST)).toBe(aquaId);
 
@@ -107,6 +126,7 @@ describe('ImportDraft', () => {
 
   it('renames a new album in one place for all its songs', () => {
     draft.load(readyPreview());
+    tagAll();
     const { album } = draft.albums()[0];
     draft.updateAlbum(album.id, { title: 'Aquarium (Remastered)' });
     expect(draft.toRequest().albums[0].title).toBe('Aquarium (Remastered)');
@@ -115,6 +135,7 @@ describe('ImportDraft', () => {
 
   it('drops an album nobody uses any more and moves songs between albums', () => {
     draft.load(readyPreview());
+    tagAll();
     const first = draft.albums()[0].album.id;
     const second = draft.createAlbum('Singles', draft.songs()[1]);
     draft.updateSong('v2', { albumId: second });
@@ -126,6 +147,7 @@ describe('ImportDraft', () => {
 
   it('lists what keeps Save blocked on a new album', () => {
     draft.load(readyPreview({ items: [previewItem('v1', { thumbnailUrl: null })] }));
+    tagAll();
     const { album } = draft.albums()[0];
     draft.updateAlbum(album.id, { mainArtistIds: [], title: 'A title far too long for an album' });
 
@@ -138,6 +160,7 @@ describe('ImportDraft', () => {
 
   it("won't use someone else's artist as a main artist, but will as a featured one", () => {
     draft.load(readyPreview());
+    tagAll();
     const other = draft.useExistingArtist(OTHER_ARTIST);
     draft.updateSong('v1', { featuredArtistIds: [other] });
     expect(draft.canSave()).toBe(true);
@@ -153,13 +176,36 @@ describe('ImportDraft', () => {
   it('leaves songs imported before unticked and out of the request', () => {
     const previous = { externalId: 'v2', batchId: 'b0', trackId: 't0', importedAtUtc: '2026-11-01T00:00:00Z' };
     draft.load(readyPreview({ items: [previewItem('v1'), previewItem('v2', { previousImport: previous })] }));
+    tagAll();
 
     expect(draft.songs().map((song) => song.included)).toEqual([true, false]);
     expect(draft.toRequest().items.map((item) => item.externalId)).toEqual(['v1']);
   });
 
+  it('needs a genre and a mood on every ticked song, counted together', () => {
+    draft.load(readyPreview());
+    draft.updateSong('v1', { genreIds: ['g1'] });
+
+    expect(draft.problems()).toEqual([
+      { target: 'genres', message: '1 song needs a genre.' },
+      { target: 'moods', message: '2 songs need a mood.' },
+    ]);
+  });
+
+  it('sorts genres and moods by name', () => {
+    draft.setTagOptions(
+      [
+        { id: 'g2', name: 'Rock' },
+        { id: 'g1', name: 'Hip-Hop' },
+      ],
+      [{ id: 'm1', name: 'Chill' }],
+    );
+    expect(draft.genres().map((genre) => genre.name)).toEqual(['Hip-Hop', 'Rock']);
+  });
+
   it('moves songs within bounds', () => {
     draft.load(readyPreview());
+    tagAll();
     draft.moveSong('v2', -1);
     expect(draft.songs().map((song) => song.externalId)).toEqual(['v2', 'v1']);
     draft.moveSong('v2', -1);

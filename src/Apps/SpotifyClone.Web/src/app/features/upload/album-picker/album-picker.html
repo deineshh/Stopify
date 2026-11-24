@@ -1,5 +1,11 @@
 @let album = current();
-<label class="lookup" cdkOverlayOrigin #origin="cdkOverlayOrigin" [attr.data-state]="album?.state">
+<label
+  class="lookup"
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
+  [attr.data-state]="album?.state"
+  [class.is-invalid]="invalid()"
+>
   @if (album && !isOpen()) {
     <span class="lookup__state" [title]="album.state === 'unsure' ? 'Choose it in the album\'s card' : ''">
       <fa-icon [icon]="['fas', stateIcon(album.state)]" />
@@ -16,6 +22,7 @@
     aria-autocomplete="list"
     [attr.aria-label]="label()"
     [attr.aria-expanded]="isOpen()"
+    [attr.aria-invalid]="invalid() || null"
     [placeholder]="album ? album.title : placeholder()"
     [value]="isOpen() ? query() : (album?.title ?? '')"
     (input)="query.set($any($event.target).value)"

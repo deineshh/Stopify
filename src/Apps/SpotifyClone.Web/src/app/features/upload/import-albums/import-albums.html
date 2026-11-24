@@ -70,10 +70,16 @@
           <app-artist-picker
             [value]="album.mainArtistIds"
             [label]="'Main artists of ' + album.title"
+            [invalid]="draft.showErrors() && album.mainArtistIds.length === 0"
             (valueChange)="draft.updateAlbum(album.id, { mainArtistIds: $event })"
           />
 
-          <span class="import-albums__label">Cover</span>
+          <span class="import-albums__label" [class.is-invalid]="draft.showErrors() && !album.cover">
+            Cover
+            @if (draft.showErrors() && !album.cover) {
+              <span class="import-albums__required">· choose one</span>
+            }
+          </span>
           <div class="import-albums__covers" role="radiogroup" [attr.aria-label]="'Cover of ' + album.title">
             @for (thumbnail of entry.thumbnails; track thumbnail) {
               <button

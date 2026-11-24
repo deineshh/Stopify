@@ -62,12 +62,17 @@
   border-color: var(--primary-fg-color);
 }
 
+// A required lookup left empty, once Save was tried.
+.lookup.is-invalid {
+  border-color: var(--primary-error-color);
+}
+
 .lookup__input {
   box-sizing: border-box;
   color: var(--primary-fg-color);
-  flex: 1 1 80px;
+  flex: 1 1 48px;
   font-size: .875rem;
-  min-width: 80px;
+  min-width: 48px;
   padding: 4px 2px;
 }
 

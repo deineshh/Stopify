@@ -44,6 +44,10 @@ public sealed class CreateImportBatchCommandValidator
                 .WithMessage($"Song titles can be at most {ImportBatchRules.TrackTitleMaxLength} characters long.");
             item.RuleFor(i => i.MainArtistKeys).NotEmpty().WithMessage("Every song needs a main artist.");
             item.RuleFor(i => i.AlbumKey).NotEmpty().WithMessage("Every song needs an album.");
+
+            // Catalog's Track.Create rejects a track without a genre or a mood.
+            item.RuleFor(i => i.GenreIds).NotEmpty().WithMessage("Every song needs at least one genre.");
+            item.RuleFor(i => i.MoodIds).NotEmpty().WithMessage("Every song needs at least one mood.");
         });
     }
 

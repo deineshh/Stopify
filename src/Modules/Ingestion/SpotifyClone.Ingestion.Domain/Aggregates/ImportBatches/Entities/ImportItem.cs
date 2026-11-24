@@ -31,6 +31,11 @@ public sealed class ImportItem : Entity<ImportItemId, Guid>
     public bool IsActive
         => Status.IsQueued || Status.IsDownloaded || Status.IsTrackCreated || Status.IsConverting;
 
+    private bool FailedOnAudio
+        => FailureStage == ImportFailureStage.AudioUpload ||
+            FailureStage == ImportFailureStage.AudioLink ||
+            FailureStage == ImportFailureStage.Conversion;
+
     public static ImportItem Create(
         ImportItemId id,
         int position,
@@ -102,11 +107,17 @@ public sealed class ImportItem : Entity<ImportItemId, Guid>
 
     /// <summary>
     /// Starts the song over. A draft track it already created is kept in TrackId,
-    /// so the job deletes it before creating a fresh one.
+    /// so the job deletes it before creating a fresh one. The downloaded file is reused,
+    /// unless the audio itself was the problem: then it is downloaded again.
     /// </summary>
     internal void ResetForRetry()
     {
         EnsureStatus(Status.IsFailed);
+
+        if (FailedOnAudio)
+        {
+            LocalFilePath = null;
+        }
 
         Attempts++;
         FailureStage = null;

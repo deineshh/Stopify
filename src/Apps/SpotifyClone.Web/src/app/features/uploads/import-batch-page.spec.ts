@@ -80,7 +80,7 @@ describe('ImportBatchPage', () => {
     el.querySelector<HTMLButtonElement>('.uploads__decision .uploads__primary-btn')!.click();
     http.expectOne('/api/v1/imports/batch-1/publish').flush(null);
     TestBed.tick();
-    http.expectOne('/api/v1/imports/batch-1').flush({ ...details, publishAnywayRequested: true });
+    http.expectOne('/api/v1/imports/batch-1').flush({ ...details, status: 'running', publishAnywayRequested: true });
     await render();
     expect(el.querySelector('.uploads__decision')).toBeNull();
   });
@@ -129,7 +129,8 @@ describe('ImportBatchPage', () => {
 
   it("says when Catalog refused to publish, shows why, and offers another try", async () => {
     const { el, http, render } = setup();
-    const details = batchDetails({ status: 'awaiting_publish' });
+    // An earlier "publish anyway" already ran, and this upload came back to the decision.
+    const details = { ...batchDetails({ status: 'awaiting_publish' }), publishAnywayRequested: true };
     details.items = details.items.map((item) => ({ ...item, status: 'ready' }));
     details.albums[0] = {
       ...details.albums[0],

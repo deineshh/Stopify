@@ -123,11 +123,9 @@ export class ImportBatchPage {
       : 'Publish anyway',
   );
 
+  // Offered again after an earlier "publish anyway": back here means that attempt didn't publish everything.
   protected readonly canPublishAnyway = computed(
-    () =>
-      this.batch.hasValue() &&
-      this.batch.value().status === 'awaiting_publish' &&
-      !this.batch.value().publishAnywayRequested,
+    () => this.batch.hasValue() && this.batch.value().status === 'awaiting_publish',
   );
 
   constructor() {

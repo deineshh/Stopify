@@ -35,6 +35,8 @@
 }
 
 .home-page__recently-played-item {
+  // The title's link covers the whole tile (::after below); the play button sits above it.
+  position: relative;
   align-items: center;
   background-color: rgba(255, 255, 255, .1);
   border-radius: 4px;
@@ -73,7 +75,15 @@
   font-weight: bold;
 }
 
+.home-page__recently-played-item--title-anchor::after {
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
 .home-page__recently-played-item--play-btn {
+  position: relative;
+  z-index: 1;
   width: 31px;
   font-size: 1rem;
   margin-right: 3px;

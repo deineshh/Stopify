@@ -55,11 +55,22 @@ describe('ImportBatchPage', () => {
     const { el, http, render } = setup();
     const details = batchDetails({ status: 'awaiting_publish' });
     details.albums[0].status = 'left_unpublished';
-    details.items[1] = { ...details.items[1], status: 'failed', failureReason: 'Video unavailable' };
+    details.items[1] = {
+      ...details.items[1],
+      status: 'failed',
+      failureReason: 'The video is private.',
+      failureStage: 'download',
+      failureErrors: [
+        { code: 'AudioSource.Private', message: 'The video is private.' },
+        { code: 'YtDlp.Output', message: '[youtube] v2: Private video. Sign in if you\'ve been granted access' },
+      ],
+      attempts: 1,
+    };
     http.expectOne('/api/v1/imports/batch-1').flush(details);
     await render();
 
-    expect(el.querySelector('.uploads__item-reason')?.textContent).toContain('Video unavailable');
+    expect(el.querySelector('.uploads__item-reason')?.textContent).toContain('The video is private.');
+    expect(el.querySelector('.uploads__failed-bar')?.textContent).toContain('1 song failed.');
     el.querySelector<HTMLButtonElement>('.uploads__item .uploads__secondary-btn')!.click();
     http.expectOne('/api/v1/imports/batch-1/items/item-2/retry').flush(null);
     TestBed.tick();
@@ -72,5 +83,47 @@ describe('ImportBatchPage', () => {
     http.expectOne('/api/v1/imports/batch-1').flush({ ...details, publishAnywayRequested: true });
     await render();
     expect(el.querySelector('.uploads__decision')).toBeNull();
+  });
+
+  it('opens the details of a failed song: the step, what to do and the errors behind it', async () => {
+    const { el, http, render } = setup();
+    const details = batchDetails({ status: 'awaiting_publish' });
+    details.items[0] = {
+      ...details.items[0],
+      status: 'failed',
+      failureReason: 'Couldn\'t attach the audio to the song.',
+      failureStage: 'audio_link',
+      failureErrors: [{ code: 'Track.InvalidDuration', message: 'Duration must be greater that zero.' }],
+      attempts: 0,
+    };
+    http.expectOne('/api/v1/imports/batch-1').flush(details);
+    await render();
+
+    const toggle = el.querySelector<HTMLButtonElement>('.uploads__item-reason .uploads__link-btn')!;
+    expect(toggle.textContent).toContain('See details');
+    expect(el.querySelector('.uploads__failure')).toBeNull();
+
+    toggle.click();
+    await render();
+    const panel = el.querySelector('.uploads__failure')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.textContent).toContain('Attaching the audio to the song');
+    expect(panel.textContent).toContain('Duration must be greater that zero.');
+    expect(panel.querySelector('code')?.textContent).toBe('Track.InvalidDuration');
+    // A first try doesn't show a count.
+    expect(panel.textContent).not.toContain('Tries');
+
+    el.querySelector<HTMLButtonElement>('.uploads__failed-bar .uploads__link-btn')!.click();
+    await render();
+    expect(el.querySelector('.uploads__failure')).toBeNull();
+  });
+
+  it('numbers songs from 1 within their album', async () => {
+    const { el, http, render } = setup();
+    const details = batchDetails();
+    details.items = details.items.map((item, index) => ({ ...item, position: index }));
+    http.expectOne('/api/v1/imports/batch-1').flush(details);
+    await render();
+    expect([...el.querySelectorAll('.uploads__item-position')].map((p) => p.textContent?.trim())).toEqual(['1', '2']);
   });
 });

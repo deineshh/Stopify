@@ -7,6 +7,18 @@ public static class ImportBatchErrors
     public static readonly Error NotFound = CommonErrors.NotFound(
         "ImportBatch", "Import");
 
+    public static readonly Error AudioMissing = new(
+        "ImportBatch.AudioMissing",
+        "The downloaded audio file was deleted before it was handed to Streaming.");
+
+    public static readonly Error CoverMissing = new(
+        "ImportBatch.CoverMissing",
+        "No cover image was prepared for the album.");
+
+    public static readonly Error ConversionTimedOut = new(
+        "ImportBatch.ConversionTimedOut",
+        "Streaming didn't report back about the audio conversion in time.");
+
     public static readonly Error NotOwned = new(
         "ImportBatch.NotOwned",
         "This import was started by another user.");

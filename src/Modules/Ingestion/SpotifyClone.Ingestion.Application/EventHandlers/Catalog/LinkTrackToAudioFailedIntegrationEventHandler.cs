@@ -2,7 +2,10 @@
 using Microsoft.Extensions.Logging;
 using SpotifyClone.Ingestion.Application.Abstractions;
 using SpotifyClone.Ingestion.Application.Jobs;
+using SpotifyClone.Ingestion.Application.Services;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches;
+using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.Enums;
+using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.ValueObjects;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Services;
 using SpotifyClone.Shared.IntegrationEvents.Catalog.Tracks;
 
@@ -27,7 +30,11 @@ internal sealed class LinkTrackToAudioFailedIntegrationEventHandler(
         try
         {
             ImportBatch? batch = await _unit.ImportBatches.GetByAudioAssetIdAsync(notification.AudioId, cancellationToken);
-            if (batch is null || !batch.MarkItemFailedByAudio(notification.AudioId, "Catalog could not link the audio to the song."))
+            ImportFailure failure = ImportFailures.From(
+                ImportFailureStage.AudioLink,
+                "Couldn't attach the audio to the song.",
+                [.. notification.Errors]);
+            if (batch is null || !batch.MarkItemFailedByAudio(notification.AudioId, failure))
             {
                 return;
             }

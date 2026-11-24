@@ -30,6 +30,18 @@
     <div class="uploads__progress-bar" [style.width.%]="progress().percent"></div>
   </div>
 
+  @if (failedItems().length > 0) {
+    <div class="uploads__failed-bar">
+      <span>
+        <fa-icon [icon]="['fas', 'exclamation']" />
+        {{ failedItems().length }} {{ failedItems().length === 1 ? 'song' : 'songs' }} failed.
+      </span>
+      <button class="uploads__link-btn" type="button" (click)="toggleAllDetails()">
+        {{ allExpanded() ? 'Hide all details' : 'Show all details' }}
+      </button>
+    </div>
+  }
+
   @if (canPublishAnyway()) {
     <div class="uploads__decision" role="alert">
       <p>
@@ -57,13 +69,28 @@
         <span class="uploads__album-status" [attr.data-status]="group.album.status">{{ albumLabels[group.album.status] }}</span>
       </div>
       <ol class="uploads__items">
-        @for (item of group.items; track item.id) {
+        @for (item of group.items; track item.id; let i = $index) {
+          @let open = expanded().has(item.id);
           <li class="uploads__item" [attr.data-status]="item.status">
-            <span class="uploads__item-position">{{ item.position }}</span>
+            <span class="uploads__item-position">{{ i + 1 }}</span>
             <span class="uploads__item-main">
               <span class="uploads__item-title">{{ item.title }}</span>
-              @if (item.failureReason) {
-                <span class="uploads__item-reason">{{ item.failureReason }}</span>
+              @if (item.status === 'failed' && item.failureReason) {
+                <span class="uploads__item-reason">
+                  {{ item.failureReason }}
+                  @if (hasDetails(item)) {
+                    <button
+                      class="uploads__link-btn"
+                      type="button"
+                      [attr.aria-expanded]="open"
+                      [attr.aria-controls]="'failure-' + item.id"
+                      (click)="toggleDetails(item.id)"
+                    >
+                      {{ open ? 'Hide details' : 'See details' }}
+                      <fa-icon [icon]="['fas', open ? 'chevron-up' : 'chevron-down']" />
+                    </button>
+                  }
+                </span>
               }
             </span>
             <span class="uploads__item-status">
@@ -77,6 +104,31 @@
                 <fa-icon [icon]="['fas', 'repeat']" />
                 Retry
               </button>
+            }
+            @if (open && item.status === 'failed') {
+              <div class="uploads__failure" [id]="'failure-' + item.id" role="region" [attr.aria-label]="'Why ' + item.title + ' failed'">
+                @if (item.failureStage; as stage) {
+                  <dl class="uploads__failure-facts">
+                    <dt>Failed while</dt>
+                    <dd>{{ failureStages[stage].label }}</dd>
+                    @if (item.attempts > 0) {
+                      <dt>Tries</dt>
+                      <dd>{{ item.attempts + 1 }}</dd>
+                    }
+                  </dl>
+                  <p class="uploads__failure-hint">{{ failureStages[stage].hint }}</p>
+                }
+                @if (item.failureErrors.length > 0) {
+                  <ul class="uploads__failure-errors" aria-label="Errors">
+                    @for (error of item.failureErrors; track $index) {
+                      <li>
+                        <span class="uploads__failure-message">{{ error.message }}</span>
+                        <code class="uploads__failure-code">{{ error.code }}</code>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
             }
           </li>
         }

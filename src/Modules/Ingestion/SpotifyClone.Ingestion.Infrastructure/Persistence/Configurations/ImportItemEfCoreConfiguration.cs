@@ -82,10 +82,24 @@ internal sealed class ImportItemEfCoreConfiguration
             .HasMaxLength(30)
             .IsRequired();
 
+        builder.Property(x => x.FailureStage)
+            .HasColumnName("failure_stage")
+            .HasConversion(IngestionEfCoreValueConverters.ImportFailureStageNullableConverter)
+            .HasMaxLength(30)
+            .IsRequired(false);
+
         builder.Property(x => x.FailureReason)
             .HasColumnName("failure_reason")
             .HasMaxLength(ImportBatchRules.FailureReasonMaxLength)
             .IsRequired(false);
+
+        builder.Property(x => x.FailureErrors)
+            .HasColumnName("failure_errors")
+            .HasColumnType("jsonb")
+            .HasConversion(
+                IngestionEfCoreValueConverters.ImportFailureErrorsConverter,
+                IngestionEfCoreValueConverters.ImportFailureErrorsComparer)
+            .IsRequired();
 
         builder.Property(x => x.Attempts)
             .HasColumnName("attempts")

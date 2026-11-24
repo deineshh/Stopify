@@ -1,10 +1,13 @@
 ﻿using Microsoft.Extensions.Logging;
 using SpotifyClone.Ingestion.Application.Abstractions;
 using SpotifyClone.Ingestion.Application.Abstractions.Clients;
+using SpotifyClone.Ingestion.Application.Errors;
+using SpotifyClone.Ingestion.Application.Services;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.Entities;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.Enums;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.Exceptions;
+using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.ValueObjects;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Shared.ModuleRequests.Streaming.Media;
 
@@ -41,7 +44,10 @@ public sealed class ImportCatalogStep(
             }
             else
             {
-                FailItemsUsingArtist(batch, artist, $"Artist \"{artist.DisplayName}\" could not be created: {Describe(created)}");
+                FailItemsUsingArtist(batch, artist, ImportFailures.From(
+                    ImportFailureStage.Artist,
+                    $"Couldn't create the artist \"{artist.DisplayName}\".",
+                    created));
             }
 
             await _unit.CommitAsync(cancellationToken);
@@ -96,7 +102,10 @@ public sealed class ImportCatalogStep(
         {
             if (item.LocalFilePath is null || !File.Exists(item.LocalFilePath))
             {
-                batch.MarkItemFailed(item.Id, "The downloaded audio is gone. Retry the song to download it again.");
+                batch.MarkItemFailed(item.Id, ImportFailures.From(
+                    ImportFailureStage.AudioUpload,
+                    "The downloaded audio was missing. Retry to download it again.",
+                    ImportBatchErrors.AudioMissing));
             }
             else
             {
@@ -107,7 +116,10 @@ public sealed class ImportCatalogStep(
                 }
                 else
                 {
-                    batch.MarkItemFailed(item.Id, $"The audio could not be handed to Streaming: {Describe(audio)}");
+                    batch.MarkItemFailed(item.Id, ImportFailures.From(
+                        ImportFailureStage.AudioUpload,
+                        "Couldn't store the audio.",
+                        audio));
                 }
             }
 
@@ -182,14 +194,20 @@ public sealed class ImportCatalogStep(
         }
         catch (UnresolvedImportReferenceDomainException ex)
         {
-            ImportDownloadStep.FailActiveItems(batch, album, ex.Message);
+            ImportDownloadStep.FailActiveItems(batch, album, ImportFailures.From(
+                ImportFailureStage.Album,
+                $"A main artist of \"{album.DisplayName}\" couldn't be created.",
+                ex));
             return false;
         }
 
         Result<Guid> created = await _catalog.CreateAlbumAsync(album.NewTitle!, mainArtistIds, cancellationToken);
         if (created.IsFailure)
         {
-            ImportDownloadStep.FailActiveItems(batch, album, $"Album \"{album.DisplayName}\" could not be created: {Describe(created)}");
+            ImportDownloadStep.FailActiveItems(batch, album, ImportFailures.From(
+                ImportFailureStage.Album,
+                $"Couldn't create the album \"{album.DisplayName}\".",
+                created));
             return false;
         }
 
@@ -205,7 +223,10 @@ public sealed class ImportCatalogStep(
         Result unpublished = await _catalog.UnpublishAlbumAsync(album.AlbumId!.Value, cancellationToken);
         if (unpublished.IsFailure)
         {
-            ImportDownloadStep.FailActiveItems(batch, album, $"Album \"{album.DisplayName}\" could not be opened for new songs: {Describe(unpublished)}");
+            ImportDownloadStep.FailActiveItems(batch, album, ImportFailures.From(
+                ImportFailureStage.Album,
+                $"Couldn't open the album \"{album.DisplayName}\" for new songs.",
+                unpublished));
             return false;
         }
 
@@ -220,7 +241,10 @@ public sealed class ImportCatalogStep(
     {
         if (album.CoverImageId is not Guid imageId)
         {
-            ImportDownloadStep.FailActiveItems(batch, album, $"Album \"{album.DisplayName}\" has no cover.");
+            ImportDownloadStep.FailActiveItems(batch, album, ImportFailures.From(
+                ImportFailureStage.Album,
+                $"The album \"{album.DisplayName}\" has no cover.",
+                ImportBatchErrors.CoverMissing));
             return CoverState.Failed;
         }
 
@@ -238,7 +262,10 @@ public sealed class ImportCatalogStep(
                 cancellationToken);
         if (linked.IsFailure)
         {
-            ImportDownloadStep.FailActiveItems(batch, album, $"The cover of \"{album.DisplayName}\" could not be set: {Describe(linked)}");
+            ImportDownloadStep.FailActiveItems(batch, album, ImportFailures.From(
+                ImportFailureStage.Album,
+                $"Couldn't set the cover of \"{album.DisplayName}\".",
+                linked));
             return CoverState.Failed;
         }
 
@@ -289,7 +316,10 @@ public sealed class ImportCatalogStep(
         }
         catch (UnresolvedImportReferenceDomainException ex)
         {
-            batch.MarkItemFailed(item.Id, ex.Message);
+            batch.MarkItemFailed(item.Id, ImportFailures.From(
+                ImportFailureStage.Track,
+                "An artist of the song couldn't be created.",
+                ex));
             return;
         }
 
@@ -300,7 +330,10 @@ public sealed class ImportCatalogStep(
         }
         else
         {
-            batch.MarkItemFailed(item.Id, $"The song could not be created: {Describe(created)}");
+            batch.MarkItemFailed(item.Id, ImportFailures.From(
+                ImportFailureStage.Track,
+                "Stopify didn't accept the song's details.",
+                created));
         }
     }
 
@@ -355,7 +388,7 @@ public sealed class ImportCatalogStep(
         return fromItems.Concat(fromAlbums);
     }
 
-    private static void FailItemsUsingArtist(ImportBatch batch, ArtistResolution artist, string reason)
+    private static void FailItemsUsingArtist(ImportBatch batch, ArtistResolution artist, ImportFailure failure)
     {
         string key = artist.Id.Value;
         List<ImportItem> affected = [.. batch.Items.Where(i =>
@@ -366,7 +399,7 @@ public sealed class ImportCatalogStep(
 
         foreach (ImportItem item in affected)
         {
-            batch.MarkItemFailed(item.Id, reason);
+            batch.MarkItemFailed(item.Id, failure);
         }
     }
 

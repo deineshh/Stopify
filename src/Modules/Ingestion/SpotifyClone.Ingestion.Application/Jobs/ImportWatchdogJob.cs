@@ -1,7 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
 using SpotifyClone.Ingestion.Application.Abstractions;
+using SpotifyClone.Ingestion.Application.Errors;
+using SpotifyClone.Ingestion.Application.Services;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.Entities;
+using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.Enums;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Services;
 
 namespace SpotifyClone.Ingestion.Application.Jobs;
@@ -35,7 +38,10 @@ public sealed class ImportWatchdogJob(
             List<ImportItem> stuck = [.. batch.Items.Where(i => i.Status.IsConverting && i.StatusChangedAt < cutoff)];
             foreach (ImportItem item in stuck)
             {
-                batch.MarkItemFailed(item.Id, "The audio conversion timed out.");
+                batch.MarkItemFailed(item.Id, ImportFailures.From(
+                    ImportFailureStage.Conversion,
+                    "Converting the audio took too long.",
+                    ImportBatchErrors.ConversionTimedOut));
             }
 
             await _unit.CommitAsync(cancellationToken);

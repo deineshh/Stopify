@@ -5,8 +5,10 @@ using SpotifyClone.Ingestion.Application.Abstractions.Clients;
 using SpotifyClone.Ingestion.Application.Abstractions.Providers;
 using SpotifyClone.Ingestion.Application.Abstractions.Services;
 using SpotifyClone.Ingestion.Application.Errors;
+using SpotifyClone.Ingestion.Application.Services;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.Entities;
+using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.Enums;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.ValueObjects;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 
@@ -73,7 +75,7 @@ public sealed class ImportDownloadStep(
             }
             else
             {
-                batch.MarkItemFailed(item.Id, outcome.Error ?? "The download failed.");
+                batch.MarkItemFailed(item.Id, outcome.Failure!);
             }
         }
 
@@ -91,28 +93,33 @@ public sealed class ImportDownloadStep(
             return new DownloadOutcome(item.LocalFilePath, null);
         }
 
+        const string Reason = "Couldn't download the song.";
+
         IAudioSourceProvider? provider = _audioProviders
             .FirstOrDefault(p => p.Provider == item.Source.Provider);
         if (provider is null)
         {
-            return new DownloadOutcome(null, $"No downloader is set up for {item.Source.Provider}.");
+            return new DownloadOutcome(null, ImportFailures.From(ImportFailureStage.Download, Reason, AudioSourceErrors.NoProvider));
         }
 
         try
         {
-            string path = await provider.DownloadAudioAsync(
+            Result<string> path = await provider.DownloadAudioAsync(
                 item.Source.ExternalId,
                 directory,
                 item.Id.Value.ToString(),
                 cancellationToken);
 
-            return new DownloadOutcome(path, null);
+            // The first error says why in the uploader's words; the rest are the downloader's own.
+            return path.IsSuccess
+                ? new DownloadOutcome(path.Value, null)
+                : new DownloadOutcome(null, ImportFailures.From(ImportFailureStage.Download, path.Errors[0].Description, path));
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _logger.LogWarning(ex, "Downloading {ExternalId} failed.", item.Source.ExternalId);
 
-            return new DownloadOutcome(null, "The audio could not be downloaded. The video may be private, removed or blocked.");
+            return new DownloadOutcome(null, ImportFailures.From(ImportFailureStage.Download, Reason, ex));
         }
     }
 
@@ -136,7 +143,10 @@ public sealed class ImportDownloadStep(
             }
             else
             {
-                FailActiveItems(batch, album, $"No cover could be made for \"{album.DisplayName}\".");
+                FailActiveItems(batch, album, ImportFailures.From(
+                    ImportFailureStage.Album,
+                    $"Couldn't make a cover for \"{album.DisplayName}\" from the video thumbnail.",
+                    imageId));
             }
 
             await _unit.CommitAsync(cancellationToken);
@@ -162,11 +172,11 @@ public sealed class ImportDownloadStep(
         }
     }
 
-    internal static void FailActiveItems(ImportBatch batch, AlbumResolution album, string reason)
+    internal static void FailActiveItems(ImportBatch batch, AlbumResolution album, ImportFailure failure)
     {
         foreach (ImportItem item in batch.ItemsOf(album).Where(i => i.IsActive).ToList())
         {
-            batch.MarkItemFailed(item.Id, reason);
+            batch.MarkItemFailed(item.Id, failure);
         }
     }
 
@@ -176,5 +186,5 @@ public sealed class ImportDownloadStep(
 
     private sealed record DownloadOutcome(
         string? FilePath,
-        string? Error);
+        ImportFailure? Failure);
 }

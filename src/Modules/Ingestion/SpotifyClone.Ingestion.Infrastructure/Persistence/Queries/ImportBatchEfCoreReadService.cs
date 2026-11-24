@@ -116,6 +116,9 @@ internal sealed class ImportBatchEfCoreReadService(
                 i.Source.ExternalId,
                 i.Status.Value,
                 i.FailureReason,
+                i.FailureStage?.Value,
+                [.. i.FailureErrors.Select(e => new ImportFailureErrorSummary(e.Code, e.Message))],
+                i.Attempts,
                 i.TrackId))]);
 
     private static ImportBatchSummary ToSummary(ImportBatch batch)

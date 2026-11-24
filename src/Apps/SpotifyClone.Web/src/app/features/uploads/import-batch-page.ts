@@ -10,7 +10,14 @@ import { ToastService } from '@core/notifications/toast.service';
 import { IngestionApi } from '@data/api/ingestion-api';
 import { ImportBatchAlbumSummaryDto, ImportBatchItemSummaryDto } from '@data/api/ingestion.dtos';
 import { PageState } from '@shared/ui/page-state/page-state';
-import { ALBUM_STATUS_LABELS, BATCH_STATUS_LABELS, ITEM_STATUS_LABELS, isBatchActive, isItemActive } from './import-status';
+import {
+  ALBUM_STATUS_LABELS,
+  BATCH_STATUS_LABELS,
+  FAILURE_STAGES,
+  ITEM_STATUS_LABELS,
+  isBatchActive,
+  isItemActive,
+} from './import-status';
 
 /** Fallback while the ingestion hub is unreachable. */
 const POLL_INTERVAL_MS = 5_000;
@@ -22,7 +29,8 @@ interface AlbumGroup {
 
 /**
  * One upload's progress, live: every song's status, failed songs can be retried, and albums left
- * unpublished because of failed songs can be published anyway.
+ * unpublished because of failed songs can be published anyway. A failed song says why in one
+ * sentence; "See details" shows the step it failed at, what to do, and the errors behind it.
  */
 @Component({
   selector: 'app-import-batch-page',
@@ -48,6 +56,17 @@ export class ImportBatchPage {
   protected readonly itemLabels = ITEM_STATUS_LABELS;
   protected readonly albumLabels = ALBUM_STATUS_LABELS;
   protected readonly isItemActive = isItemActive;
+  protected readonly failureStages = FAILURE_STAGES;
+  /** Failed songs whose details are open. */
+  protected readonly expanded = signal<ReadonlySet<string>>(new Set());
+
+  protected readonly failedItems = computed(() =>
+    this.batch.hasValue() ? this.batch.value().items.filter((item) => item.status === 'failed') : [],
+  );
+  protected readonly allExpanded = computed(() => {
+    const failed = this.failedItems().filter((item) => this.hasDetails(item));
+    return failed.length > 0 && failed.every((item) => this.expanded().has(item.id));
+  });
   /** Id of the song or action being sent, so its button can wait. */
   protected readonly busy = signal<string | null>(null);
 
@@ -80,6 +99,26 @@ export class ImportBatchPage {
     )
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.batch.reload());
+  }
+
+  protected hasDetails(item: ImportBatchItemSummaryDto): boolean {
+    return item.failureStage !== null || item.failureErrors.length > 0;
+  }
+
+  protected toggleDetails(id: string): void {
+    this.expanded.update((open) => {
+      const next = new Set(open);
+      if (!next.delete(id)) {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  protected toggleAllDetails(): void {
+    this.expanded.set(
+      this.allExpanded() ? new Set() : new Set(this.failedItems().filter((item) => this.hasDetails(item)).map((item) => item.id)),
+    );
   }
 
   protected retry(item: ImportBatchItemSummaryDto): void {

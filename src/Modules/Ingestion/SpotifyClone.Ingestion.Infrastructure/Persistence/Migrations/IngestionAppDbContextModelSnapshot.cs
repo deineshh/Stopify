@@ -153,10 +153,20 @@ namespace SpotifyClone.Ingestion.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("batch_id");
 
+                    b.Property<string>("FailureErrors")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("failure_errors");
+
                     b.Property<string>("FailureReason")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("failure_reason");
+
+                    b.Property<string>("FailureStage")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("failure_stage");
 
                     b.PrimitiveCollection<string[]>("FeaturedArtistKeys")
                         .IsRequired()

@@ -13,6 +13,7 @@ public static class ImportBatchRules
     public const short AlbumTitleMaxLength = 25;
     public const short ArtistNameMaxLength = 30;
     public const short FailureReasonMaxLength = 500;
+    public const int MaxFailureErrors = 10;
 
     public static void ValidateText(string value, short maxLength, string what)
     {

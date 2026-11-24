@@ -4,9 +4,11 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SpotifyClone.Ingestion.Application.Abstractions.Providers;
 using SpotifyClone.Ingestion.Application.Abstractions.Providers.Models;
+using SpotifyClone.Ingestion.Application.Errors;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.ValueObjects;
 using SpotifyClone.Ingestion.Infrastructure.Configuration;
 using SpotifyClone.Ingestion.Infrastructure.Processes;
+using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 
 namespace SpotifyClone.Ingestion.Infrastructure.Providers.YouTube;
 
@@ -60,7 +62,7 @@ internal sealed class YouTubeProvider(
         return YouTubeTitleParser.Parse(video, entry.ExternalId);
     }
 
-    public async Task<string> DownloadAudioAsync(
+    public async Task<Result<string>> DownloadAudioAsync(
         string externalId,
         string targetDirectory,
         string fileNameWithoutExtension,
@@ -81,17 +83,38 @@ internal sealed class YouTubeProvider(
             YouTubeUrls.Watch(externalId),
         ];
 
-        ProcessResult result = await RunAsync(arguments, cancellationToken);
+        ProcessResult result;
+        try
+        {
+            result = await _processRunner.RunAsync(
+                _options.YtDlpPath,
+                arguments,
+                TimeSpan.FromMinutes(_options.ProcessTimeoutMinutes),
+                cancellationToken);
+        }
+        catch (TimeoutException ex)
+        {
+            _logger.LogWarning(ex, "yt-dlp timed out downloading {ExternalId}.", externalId);
+            return Result.Failure<string>(AudioSourceErrors.TimedOut);
+        }
+
+        if (!result.Succeeded)
+        {
+            _logger.LogWarning(
+                "yt-dlp exited with {ExitCode} downloading {ExternalId}: {Error}",
+                result.ExitCode,
+                externalId,
+                result.StandardError);
+            return Result.Failure<string>(YtDlpErrors.FromOutput(result.StandardError));
+        }
 
         string? path = result.StandardOutput
             .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .LastOrDefault();
-        if (path is null || !File.Exists(path))
-        {
-            throw new InvalidOperationException($"yt-dlp did not produce a file for {externalId}.");
-        }
 
-        return path;
+        return path is not null && File.Exists(path)
+            ? path
+            : Result.Failure<string>(AudioSourceErrors.NoFile);
     }
 
     private async Task<YtDlpInfo> DumpAsync(

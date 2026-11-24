@@ -155,7 +155,7 @@ public sealed class ImportBatch : AggregateRoot<ImportBatchId, Guid>
         MarkProgressed();
     }
 
-    public void MarkItemFailed(ImportItemId itemId, string reason)
+    public void MarkItemFailed(ImportItemId itemId, ImportFailure failure)
     {
         ImportItem item = GetItem(itemId);
         if (!item.IsActive)
@@ -163,7 +163,7 @@ public sealed class ImportBatch : AggregateRoot<ImportBatchId, Guid>
             return;
         }
 
-        item.MarkFailed(reason);
+        item.MarkFailed(failure);
         MarkProgressed();
     }
 
@@ -182,7 +182,7 @@ public sealed class ImportBatch : AggregateRoot<ImportBatchId, Guid>
         return true;
     }
 
-    public bool MarkItemFailedByTrack(Guid trackId, string reason)
+    public bool MarkItemFailedByTrack(Guid trackId, ImportFailure failure)
     {
         ImportItem? item = _items.SingleOrDefault(i => i.TrackId == trackId);
         if (item is null || !item.IsActive)
@@ -190,13 +190,13 @@ public sealed class ImportBatch : AggregateRoot<ImportBatchId, Guid>
             return false;
         }
 
-        item.MarkFailed(reason);
+        item.MarkFailed(failure);
         MarkProgressed();
 
         return true;
     }
 
-    public bool MarkItemFailedByAudio(Guid audioAssetId, string reason)
+    public bool MarkItemFailedByAudio(Guid audioAssetId, ImportFailure failure)
     {
         ImportItem? item = _items.SingleOrDefault(i => i.AudioAssetId == audioAssetId);
         if (item is null || !item.IsActive)
@@ -204,7 +204,7 @@ public sealed class ImportBatch : AggregateRoot<ImportBatchId, Guid>
             return false;
         }
 
-        item.MarkFailed(reason);
+        item.MarkFailed(failure);
         MarkProgressed();
 
         return true;

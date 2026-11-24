@@ -19,6 +19,17 @@ export type ImportItemStatus =
   | 'failed'
   | 'skipped';
 
+/** Where in the upload a song failed (`ImportFailureStage` on the API). */
+export type ImportFailureStage =
+  | 'download'
+  | 'artist'
+  | 'album'
+  | 'track'
+  | 'audio_upload'
+  | 'audio_link'
+  | 'conversion'
+  | 'unexpected';
+
 export type AlbumImportStatus = 'pending' | 'ready' | 'published' | 'left_unpublished' | 'skipped';
 
 export interface StartImportPreviewResponse {
@@ -160,8 +171,20 @@ export interface ImportBatchItemSummaryDto {
   provider: string;
   externalId: string;
   status: ImportItemStatus;
+  /** One sentence for the user. */
   failureReason: string | null;
+  /** Null for songs that failed before stages were recorded. */
+  failureStage: ImportFailureStage | null;
+  /** The errors behind the failure, as the module that refused reported them. */
+  failureErrors: ImportFailureErrorDto[];
+  /** How many times the song was retried. */
+  attempts: number;
   trackId: string | null;
+}
+
+export interface ImportFailureErrorDto {
+  code: string;
+  message: string;
 }
 
 export interface ImportBatchDetailsDto {

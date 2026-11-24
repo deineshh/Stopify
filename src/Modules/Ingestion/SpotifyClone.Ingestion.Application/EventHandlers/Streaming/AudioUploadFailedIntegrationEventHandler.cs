@@ -2,7 +2,11 @@
 using Microsoft.Extensions.Logging;
 using SpotifyClone.Ingestion.Application.Abstractions;
 using SpotifyClone.Ingestion.Application.Jobs;
+using SpotifyClone.Ingestion.Application.Services;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches;
+using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.Enums;
+using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.ValueObjects;
+using SpotifyClone.Shared.BuildingBlocks.Application.Errors;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Services;
 using SpotifyClone.Shared.IntegrationEvents.Streaming.AudioAssets;
 
@@ -27,7 +31,11 @@ internal sealed class AudioUploadFailedIntegrationEventHandler(
         try
         {
             ImportBatch? batch = await _unit.ImportBatches.GetByTrackIdAsync(notification.TrackId, cancellationToken);
-            if (batch is null || !batch.MarkItemFailedByTrack(notification.TrackId, $"The audio could not be converted: {notification.Reason}"))
+            ImportFailure failure = ImportFailures.From(
+                ImportFailureStage.Conversion,
+                "Couldn't convert the audio for streaming.",
+                new Error("Streaming.ConversionFailed", notification.Reason));
+            if (batch is null || !batch.MarkItemFailedByTrack(notification.TrackId, failure))
             {
                 return;
             }

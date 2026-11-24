@@ -36,7 +36,7 @@ public sealed class LinkTrackToAudioFileJob(
                 "LinkTrackToAudioFileJob failed for Track {TrackId}. Rolling back...", trackId);
 
             await _publisher.Publish(
-                new LinkTrackToAudioFailedIntegrationEvent(audioFileId),
+                new LinkTrackToAudioFailedIntegrationEvent(audioFileId, result.Errors),
                 cancellationToken);
 
             throw new InvalidOperationException(

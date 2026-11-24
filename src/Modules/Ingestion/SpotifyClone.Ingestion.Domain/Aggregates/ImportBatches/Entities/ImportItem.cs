@@ -19,7 +19,9 @@ public sealed class ImportItem : Entity<ImportItemId, Guid>
     public Guid[] GenreIds { get; private set; } = [];
     public Guid[] MoodIds { get; private set; } = [];
     public ImportItemStatus Status { get; private set; } = null!;
+    public ImportFailureStage? FailureStage { get; private set; }
     public string? FailureReason { get; private set; }
+    public ImportFailureError[] FailureErrors { get; private set; } = [];
     public int Attempts { get; private set; }
     public string? LocalFilePath { get; private set; }
     public Guid? TrackId { get; private set; }
@@ -87,11 +89,14 @@ public sealed class ImportItem : Entity<ImportItemId, Guid>
         ChangeStatus(ImportItemStatus.Ready);
     }
 
-    internal void MarkFailed(string reason)
+    internal void MarkFailed(ImportFailure failure)
     {
+        ArgumentNullException.ThrowIfNull(failure);
         EnsureStatus(IsActive);
 
-        FailureReason = ImportBatchRules.TrimReason(reason);
+        FailureStage = failure.Stage;
+        FailureReason = failure.Reason;
+        FailureErrors = [.. failure.Errors];
         ChangeStatus(ImportItemStatus.Failed);
     }
 
@@ -104,7 +109,9 @@ public sealed class ImportItem : Entity<ImportItemId, Guid>
         EnsureStatus(Status.IsFailed);
 
         Attempts++;
+        FailureStage = null;
         FailureReason = null;
+        FailureErrors = [];
         AudioAssetId = null;
         ChangeStatus(ImportItemStatus.Queued);
     }

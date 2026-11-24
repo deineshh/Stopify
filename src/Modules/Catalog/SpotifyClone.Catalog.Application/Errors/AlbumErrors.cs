@@ -44,6 +44,10 @@ public static class AlbumErrors
         "Album.CannotPublish",
         "The album cannot be published.");
 
+    public static readonly Error HasUnfinishedTracks = new(
+        "Album.HasUnfinishedTracks",
+        "Some songs on the album aren't finished yet (they have no audio). Finish or remove them, then publish.");
+
     public static readonly Error NotPublished = new(
         "Album.NotPublished",
         "The album is not published.");

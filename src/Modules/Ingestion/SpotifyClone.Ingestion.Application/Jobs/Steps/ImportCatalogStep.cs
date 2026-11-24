@@ -9,6 +9,7 @@ using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.Enums;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.Exceptions;
 using SpotifyClone.Ingestion.Domain.Aggregates.ImportBatches.ValueObjects;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
+using SpotifyClone.Shared.ModuleRequests.Catalog.Albums;
 using SpotifyClone.Shared.ModuleRequests.Streaming.Media;
 
 namespace SpotifyClone.Ingestion.Application.Jobs.Steps;
@@ -347,6 +348,8 @@ public sealed class ImportCatalogStep(
             await RemoveFailedSongsAsync(batch, album, cancellationToken);
         }
 
+        await RemoveLeftoverTracksAsync(batch, album, cancellationToken);
+
         // Catalog only accepts a release date from now on, so imported albums are released at import time.
         Result published = await _catalog.PublishAlbumAsync(album.AlbumId!.Value, DateTimeOffset.UtcNow, cancellationToken);
         if (published.IsSuccess)
@@ -374,6 +377,50 @@ public sealed class ImportCatalogStep(
         {
             await DeleteEarlierTrackAsync(batch, item, cancellationToken);
             batch.MarkItemSkipped(item.Id);
+        }
+    }
+
+    /// <summary>
+    /// Earlier attempts can leave draft tracks behind (a retry whose clean-up didn't go through). On an album
+    /// the import created every track is its own, so any track no song of the import holds is such a leftover.
+    /// Albums that already existed are left alone: their other tracks belong to the artist.
+    /// </summary>
+    private async Task RemoveLeftoverTracksAsync(
+        ImportBatch batch,
+        AlbumResolution album,
+        CancellationToken cancellationToken)
+    {
+        if (album.ExistingAlbumId is not null)
+        {
+            return;
+        }
+
+        Result<CatalogAlbumModuleDto> current = await _catalog.GetAlbumAsync(album.AlbumId!.Value, cancellationToken);
+        if (current.IsFailure)
+        {
+            _logger.LogWarning(
+                "The tracks of album {AlbumId} of import {BatchId} could not be read: {Error}",
+                album.AlbumId,
+                batch.Id.Value,
+                Describe(current));
+            return;
+        }
+
+        var ownTracks = batch.ItemsOf(album)
+            .Where(i => i.TrackId is not null)
+            .Select(i => i.TrackId!.Value)
+            .ToHashSet();
+        foreach (Guid leftover in current.Value.TrackIds.Where(id => !ownTracks.Contains(id)))
+        {
+            Result deleted = await _catalog.DeleteTrackAsync(leftover, cancellationToken);
+            if (deleted.IsFailure)
+            {
+                _logger.LogWarning(
+                    "The leftover track {TrackId} of album {AlbumId} could not be deleted: {Error}",
+                    leftover,
+                    album.AlbumId,
+                    Describe(deleted));
+            }
         }
     }
 

@@ -3,6 +3,7 @@ using SpotifyClone.Catalog.Application.Errors;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums.ValueObjects;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists;
+using SpotifyClone.Catalog.Domain.Aggregates.Tracks;
 using SpotifyClone.Catalog.Domain.Services;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Commands;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
@@ -41,6 +42,16 @@ internal sealed class PublishAlbumCommandHandler(
             !_currentUser.IsInRole(UserRoles.Admin))
         {
             return Result.Failure<PublishAlbumCommandResult>(AlbumErrors.NotOwned);
+        }
+
+        // Publishing the album publishes every song on it, which only works for finished songs. Checked
+        // here, before anything is saved, so the album is never left published with its songs half done.
+        IEnumerable<Track> tracks = await _unit.Tracks.GetByIdsAsync(
+            album.Tracks.Select(t => t.Id),
+            cancellationToken);
+        if (tracks.Any(t => !t.Status.IsReadyToPublish && !t.Status.IsPublished))
+        {
+            return Result.Failure<PublishAlbumCommandResult>(AlbumErrors.HasUnfinishedTracks);
         }
 
         album.Publish(request.ReleaseDate);

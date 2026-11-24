@@ -234,7 +234,7 @@
   margin-top: 24px;
 }
 
-.upload-page__references {
+.upload-page__albums {
   position: sticky;
   top: 0;
 }
@@ -246,6 +246,32 @@
   margin-top: 24px;
   padding: 12px 0 16px;
   position: sticky;
+}
+
+.upload-page__creates {
+  color: var(--light-gray-fg-color);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: .85rem;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+}
+
+.upload-page__creates strong {
+  color: var(--primary-fg-color);
+}
+
+.upload-page__legend {
+  border: 1px solid var(--state-color);
+  border-radius: 50%;
+  color: var(--state-color);
+  display: inline-flex;
+  font-size: .7rem;
+  font-weight: bold;
+  height: 16px;
+  justify-content: center;
+  line-height: 14px;
+  width: 16px;
 }
 
 .upload-page__problems {
@@ -278,7 +304,7 @@
     grid-template-columns: 1fr;
   }
 
-  .upload-page__references {
+  .upload-page__albums {
     position: static;
   }
 }

@@ -6,7 +6,7 @@ import { provideTestDefaults } from '../../testing/test-providers';
 import { mockAuthStore } from '../../testing/auth-store.mock';
 import { TEST_USER } from '../../testing/auth.fixtures';
 import { fakeHub } from '../../testing/hub.fake';
-import { readyPreview } from '../../testing/ingestion.fixtures';
+import { OWN_ARTIST, readyPreview } from '../../testing/ingestion.fixtures';
 
 describe('UploadPage', () => {
   function setup() {
@@ -60,12 +60,12 @@ describe('UploadPage', () => {
     await render();
 
     expect(el.querySelectorAll('.import-songs__row').length).toBe(2);
-    const rows = [...el.querySelectorAll('.import-references__row')];
-    expect(rows.map((row) => row.getAttribute('data-match'))).toEqual(['matched', 'missing']);
-    expect(el.querySelector('.upload-page__save-status')?.textContent).toContain('1 thing left to choose');
+    expect(el.querySelector('.import-albums__title-input')).toBeTruthy();
+    expect(el.querySelector('.upload-page__creates')?.textContent).toContain('New albums: Aquarium');
+    expect(el.querySelector('.upload-page__save-status')?.textContent).toContain('Ready to upload 2 songs');
   });
 
-  it('saves once the album is created and opens the upload', async () => {
+  it('saves and opens the upload', async () => {
     const { el, http, render, type, submit, navigate } = setup();
     type('https://www.youtube.com/playlist?list=PL1');
     submit();
@@ -73,11 +73,6 @@ describe('UploadPage', () => {
     await render();
     http.expectOne('/api/v1/imports/previews/preview-1').flush(readyPreview());
     await render();
-
-    const albumRow = el.querySelectorAll('.import-references__row')[1];
-    albumRow.querySelector<HTMLButtonElement>('.import-references__chip--new')!.click();
-    await render();
-    expect(el.querySelector('.upload-page__save-status')?.textContent).toContain('Ready to upload 2 songs');
 
     el.querySelector<HTMLButtonElement>('.upload-page__save-btn')!.click();
     const save = http.expectOne((req) => req.method === 'POST' && req.url === '/api/v1/imports');
@@ -92,11 +87,21 @@ describe('UploadPage', () => {
     submit();
     http.expectOne('/api/v1/imports/previews').flush({ previewId: 'preview-1' });
     await render();
-    http.expectOne('/api/v1/imports/previews/preview-1').flush(readyPreview());
+    http.expectOne('/api/v1/imports/previews/preview-1').flush(
+      readyPreview({
+        resolutions: {
+          artists: [{ name: 'Aqua', match: 'close', candidates: [OWN_ARTIST] }],
+          albums: [{ title: 'Aquarium', match: 'missing', candidates: [] }],
+        },
+      }),
+    );
     await render();
 
+    expect(el.querySelector('.lookup-chip')?.getAttribute('data-state')).toBe('unsure');
     el.querySelector<HTMLButtonElement>('.upload-page__save-btn')!.click();
     await render();
-    expect(el.querySelector('.upload-page__problems')?.textContent).toContain('Choose an existing album or create "Aquarium".');
+    expect(el.querySelector('.upload-page__problems')?.textContent).toContain(
+      'Choose who "Aqua" is: an artist on Stopify or a new one.',
+    );
   });
 });

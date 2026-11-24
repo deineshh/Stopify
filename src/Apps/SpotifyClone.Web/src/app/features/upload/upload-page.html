@@ -63,7 +63,8 @@
         <div>
           <h1 class="upload-page__review-title">Check the details</h1>
           <p class="upload-page__subtitle">
-            Every artist and album needs to be an existing one or a new one before you can save.
+            Artists and albums marked <span class="upload-page__legend" data-state="unsure">!</span> only looked like
+            something on Stopify: choose what they are before you save.
           </p>
         </div>
       </div>
@@ -80,7 +81,7 @@
       }
 
       <div class="upload-page__review">
-        <app-import-references class="upload-page__references" />
+        <app-import-albums class="upload-page__albums" />
         <app-import-song-table class="upload-page__songs" />
       </div>
 
@@ -98,21 +99,29 @@
             }
           </ul>
         }
+        @if (newArtistNames() || newAlbumTitles()) {
+          <p class="upload-page__creates">
+            @if (newArtistNames()) {
+              <span><strong>New artists:</strong> {{ newArtistNames() }}</span>
+            }
+            @if (newAlbumTitles()) {
+              <span><strong>New albums:</strong> {{ newAlbumTitles() }}</span>
+            }
+          </p>
+        }
         <div class="upload-page__save-row">
           <span class="upload-page__save-status">
-            @if (draft.isChecking()) {
-              Looking up names…
-            } @else if (draft.canSave()) {
+            @if (draft.canSave()) {
               Ready to upload {{ draft.includedSongs().length }}
               {{ draft.includedSongs().length === 1 ? 'song' : 'songs' }}.
             } @else {
-              {{ draft.problems().length }} {{ draft.problems().length === 1 ? 'thing' : 'things' }} left to choose
+              {{ draft.problems().length }} {{ draft.problems().length === 1 ? 'thing' : 'things' }} left to fix
             }
           </span>
           <button
             class="upload-page__save-btn"
             type="button"
-            [disabled]="pending() || draft.isChecking()"
+            [disabled]="pending()"
             [attr.aria-disabled]="!draft.canSave()"
             [class.is-blocked]="!draft.canSave()"
             (click)="save()"

@@ -1,204 +1,237 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, map, of, tap } from 'rxjs';
+import { Injectable, computed, signal } from '@angular/core';
 import {
   IMPORT_ALBUM_TITLE_MAX_LENGTH,
   IMPORT_ARTIST_NAME_MAX_LENGTH,
   IMPORT_MAX_SONGS,
   IMPORT_TRACK_TITLE_MAX_LENGTH,
-  IngestionApi,
 } from '@data/api/ingestion-api';
 import {
   CreateImportBatchRequest,
   ImportAlbumOptionDto,
   ImportAlbumRequest,
+  ImportAlbumTitleResolutionDto,
+  ImportArtistNameResolutionDto,
   ImportArtistOptionDto,
   ImportArtistRequest,
-  ImportNameMatch,
   ImportPreviewDto,
-  ImportReferenceResolutionsDto,
 } from '@data/api/ingestion.dtos';
 import {
-  AlbumChoice,
-  AlbumReference,
-  ArtistChoice,
-  ArtistReference,
+  AlbumCover,
+  AlbumInUse,
+  DraftAlbum,
+  DraftAlbumChange,
+  DraftArtist,
   DraftProblem,
   DraftSong,
   DraftSongChange,
-  NewAlbumDetails,
+  cleanName,
   referenceKey,
 } from '@data/models/ingestion.models';
 
-interface Match<T> {
-  match: ImportNameMatch;
-  candidates: T[];
-}
-
 /**
- * The import form's state between reading the links and saving: the songs, every artist name and
- * album title they use, and what each of those was matched to or chosen as.
+ * The import form's state between reading the links and saving.
  *
- * Save stays blocked ({@link problems}) until every artist and album is either an existing one or
- * a new one, mirroring the checks `CreateImportBatchCommand` runs on the API.
+ * Artists and albums are entities of the draft: songs and albums point at them by id, each is
+ * either an existing one on Stopify, a new one the import creates, or `unsure` (YouTube's name only
+ * looked like something on Stopify). Lookups (`ArtistPicker`, `AlbumPicker`) add and pick them, so a
+ * name is chosen once and used everywhere. Save stays blocked ({@link problems}) until nothing is
+ * unsure and every new album is complete, mirroring `CreateImportBatchCommand`'s checks.
+ *
  * Provided by the upload page, so each visit starts from scratch.
  */
 @Injectable()
 export class ImportDraft {
-  private readonly api = inject(IngestionApi);
-
   private readonly _songs = signal<DraftSong[]>([]);
-  private readonly artistMatches = signal(new Map<string, Match<ImportArtistOptionDto>>());
-  private readonly albumMatches = signal(new Map<string, Match<ImportAlbumOptionDto>>());
-  private readonly artistChoices = signal(new Map<string, ArtistChoice>());
-  private readonly albumChoices = signal(new Map<string, AlbumChoice>());
-  /** Names sent to the API and not answered yet. */
-  private readonly checking = signal(new Set<string>());
+  private readonly _artists = signal(new Map<string, DraftArtist>());
+  private readonly _albums = signal(new Map<string, DraftAlbum>());
+  private nextId = 1;
 
   readonly songs = this._songs.asReadonly();
   readonly includedSongs = computed(() => this._songs().filter((song) => song.included));
 
-  readonly albums = computed<AlbumReference[]>(() => {
-    const byKey = new Map<string, AlbumReference>();
+  /** Albums that ticked songs are on, in the order their first song appears. */
+  readonly albums = computed<AlbumInUse[]>(() => {
+    const byId = new Map<string, AlbumInUse>();
     for (const song of this.includedSongs()) {
-      const key = referenceKey(song.albumTitle);
-      if (!key) {
+      const album = song.albumId ? this._albums().get(song.albumId) : undefined;
+      if (!album) {
         continue;
       }
-      let album = byKey.get(key);
-      if (!album) {
-        const found = this.albumMatches().get(key);
-        album = {
-          key,
-          title: song.albumTitle.trim(),
-          match: found?.match ?? (this.checking().has(`album:${key}`) ? 'checking' : 'missing'),
-          candidates: found?.candidates ?? [],
-          choice: this.albumChoices().get(key) ?? null,
-          songCount: 0,
-          thumbnails: [],
-        };
-        byKey.set(key, album);
+      let entry = byId.get(album.id);
+      if (!entry) {
+        entry = { album, songCount: 0, thumbnails: [] };
+        byId.set(album.id, entry);
       }
-      album.songCount++;
-      if (song.thumbnailUrl && !album.thumbnails.includes(song.thumbnailUrl)) {
-        album.thumbnails.push(song.thumbnailUrl);
+      entry.songCount++;
+      if (song.thumbnailUrl && !entry.thumbnails.includes(song.thumbnailUrl)) {
+        entry.thumbnails.push(song.thumbnailUrl);
       }
     }
-    return [...byKey.values()];
+    return [...byId.values()];
   });
 
-  readonly artists = computed<ArtistReference[]>(() => {
-    const byKey = new Map<string, ArtistReference>();
-    const add = (name: string, asMain: boolean, countSong: boolean) => {
-      const key = referenceKey(name);
-      if (!key) {
-        return;
-      }
-      let artist = byKey.get(key);
-      if (!artist) {
-        const found = this.artistMatches().get(key);
-        artist = {
-          key,
-          name: name.trim(),
-          match: found?.match ?? (this.checking().has(`artist:${key}`) ? 'checking' : 'missing'),
-          candidates: found?.candidates ?? [],
-          choice: this.artistChoices().get(key) ?? null,
-          usedAsMain: false,
-          songCount: 0,
-        };
-        byKey.set(key, artist);
-      }
-      artist.usedAsMain ||= asMain;
-      if (countSong) {
-        artist.songCount++;
-      }
-    };
+  /** Artists that ticked songs or new albums use, in the order they first appear. */
+  readonly artists = computed<DraftArtist[]>(() => {
+    const ids = new Set<string>();
     for (const song of this.includedSongs()) {
-      const main = new Set(song.mainArtists.map(referenceKey));
-      song.mainArtists.forEach((name) => add(name, true, true));
-      song.featuredArtists.filter((name) => !main.has(referenceKey(name))).forEach((name) => add(name, false, true));
+      song.mainArtistIds.forEach((id) => ids.add(id));
+      song.featuredArtistIds.forEach((id) => ids.add(id));
     }
-    for (const album of this.albums()) {
-      if (album.choice?.kind === 'new') {
-        album.choice.mainArtists.forEach((name) => add(name, true, false));
+    for (const { album } of this.albums()) {
+      if (album.state !== 'existing') {
+        album.mainArtistIds.forEach((id) => ids.add(id));
       }
     }
-    return [...byKey.values()];
+    return [...ids].map((id) => this._artists().get(id)).filter((artist): artist is DraftArtist => !!artist);
   });
+
+  /** Ids of artists used as a main artist (of a song or a new album): those must be the user's own. */
+  private readonly mainArtistIds = computed(() => {
+    const ids = new Set<string>();
+    this.includedSongs().forEach((song) => song.mainArtistIds.forEach((id) => ids.add(id)));
+    this.albums()
+      .filter(({ album }) => album.state !== 'existing')
+      .forEach(({ album }) => album.mainArtistIds.forEach((id) => ids.add(id)));
+    return ids;
+  });
+
+  readonly newArtists = computed(() => this.artists().filter((artist) => artist.state === 'new'));
+  readonly newAlbums = computed(() =>
+    this.albums()
+      .map(({ album }) => album)
+      .filter((album) => album.state === 'new'),
+  );
 
   /** Everything that keeps Save disabled; empty means the import can be saved. */
   readonly problems = computed<DraftProblem[]>(() => {
     const problems: DraftProblem[] = [];
     const songs = this.includedSongs();
     if (songs.length === 0) {
-      problems.push({ target: 'draft', message: 'Tick at least one song to import.' });
+      problems.push({ target: 'draft', message: 'Tick at least one song to upload.' });
     }
     if (songs.length > IMPORT_MAX_SONGS) {
-      problems.push({ target: 'draft', message: `An import can contain at most ${IMPORT_MAX_SONGS} songs.` });
+      problems.push({ target: 'draft', message: `An upload can contain at most ${IMPORT_MAX_SONGS} songs.` });
     }
     for (const song of songs) {
-      const target = `song:${song.externalId}`;
-      if (!song.title.trim()) {
-        problems.push({ target, message: 'Every song needs a title.' });
-      } else if (song.title.trim().length > IMPORT_TRACK_TITLE_MAX_LENGTH) {
-        problems.push({ target, message: `"${song.title}" is longer than ${IMPORT_TRACK_TITLE_MAX_LENGTH} characters.` });
-      }
-      if (song.mainArtists.length === 0) {
-        problems.push({ target, message: `"${song.title || 'A song'}" needs a main artist.` });
-      }
-      if (!song.albumTitle.trim()) {
-        problems.push({ target, message: `"${song.title || 'A song'}" needs an album.` });
-      }
+      problems.push(...songProblems(song));
     }
+    const main = this.mainArtistIds();
     for (const artist of this.artists()) {
-      problems.push(...artistProblems(artist));
+      problems.push(...artistProblems(artist, main.has(artist.id)));
     }
-    for (const album of this.albums()) {
+    const newTitles = new Set<string>();
+    for (const { album } of this.albums()) {
       problems.push(...albumProblems(album));
+      if (album.state === 'new') {
+        const key = referenceKey(album.title);
+        if (key && newTitles.has(key)) {
+          problems.push({ target: `album:${album.id}`, message: `Two new albums are called "${album.title}".` });
+        }
+        newTitles.add(key);
+      }
     }
     return problems;
   });
 
-  /** Names still being matched block Save too, but aren't the user's problem to fix. */
-  readonly isChecking = computed(() => this.checking().size > 0);
-  readonly canSave = computed(() => this.problems().length === 0 && !this.isChecking());
+  readonly canSave = computed(() => this.problems().length === 0);
 
-  /** Starts the form from what the links contained. Songs imported before start unticked. */
+  artist(id: string): DraftArtist | undefined {
+    return this._artists().get(id);
+  }
+
+  album(id: string | null): DraftAlbum | undefined {
+    return id ? this._albums().get(id) : undefined;
+  }
+
+  /** Starts the form from what the links contained, matching YouTube's names once. */
   load(preview: ImportPreviewDto): void {
-    this._songs.set(
-      [...preview.items]
-        .sort((a, b) => a.order - b.order)
-        .map((item) => ({
-          provider: item.provider,
-          externalId: item.externalId,
-          url: item.url,
-          thumbnailUrl: item.thumbnailUrl,
-          durationSeconds: item.durationSeconds,
-          title: item.title,
-          mainArtists: [...item.mainArtists],
-          featuredArtists: [...item.featuredArtists],
-          albumTitle: item.albumTitle,
-          isExplicit: false,
-          included: item.previousImport === null,
-          previousImport: item.previousImport,
-        })),
+    this.nextId = 1;
+    const artists = new Map<string, DraftArtist>();
+    const albums = new Map<string, DraftAlbum>();
+    const artistByName = new Map<string, string>();
+    const albumByTitle = new Map<string, string>();
+    const artistResolutions = new Map(
+      (preview.resolutions?.artists ?? []).map((resolution) => [referenceKey(resolution.name), resolution]),
     );
-    this.artistMatches.set(new Map());
-    this.albumMatches.set(new Map());
-    this.artistChoices.set(new Map());
-    this.albumChoices.set(new Map());
-    if (preview.resolutions) {
-      this.applyResolutions(preview.resolutions);
-    }
+    const albumResolutions = new Map(
+      (preview.resolutions?.albums ?? []).map((resolution) => [referenceKey(resolution.title), resolution]),
+    );
+
+    const artistIdFor = (name: string): string => {
+      const key = referenceKey(name);
+      const known = artistByName.get(key);
+      if (known) {
+        return known;
+      }
+      const artist = artistFromResolution(this.newId('artist'), cleanName(name), artistResolutions.get(key));
+      // Two YouTube spellings matched to the same Stopify artist become one.
+      const same = artist.option && [...artists.values()].find((a) => a.option?.id === artist.option?.id);
+      const id = same ? same.id : artist.id;
+      if (!same) {
+        artists.set(id, artist);
+      }
+      artistByName.set(key, id);
+      return id;
+    };
+
+    const items = [...preview.items].sort((a, b) => a.order - b.order);
+    const songs: DraftSong[] = items.map((item) => {
+      const mainArtistIds = unique(item.mainArtists.filter((name) => cleanName(name)).map(artistIdFor));
+      const featuredArtistIds = unique(item.featuredArtists.filter((name) => cleanName(name)).map(artistIdFor)).filter(
+        (id) => !mainArtistIds.includes(id),
+      );
+      let albumId: string | null = null;
+      const titleKey = referenceKey(item.albumTitle);
+      if (titleKey) {
+        albumId = albumByTitle.get(titleKey) ?? null;
+        if (!albumId) {
+          const album = albumFromResolution(this.newId('album'), cleanName(item.albumTitle), albumResolutions.get(titleKey));
+          album.mainArtistIds = mainArtistIds.slice(0, 1);
+          album.cover = item.thumbnailUrl ? { kind: 'thumbnail', url: item.thumbnailUrl } : null;
+          albums.set(album.id, album);
+          albumByTitle.set(titleKey, album.id);
+          albumId = album.id;
+        }
+      }
+      return {
+        provider: item.provider,
+        externalId: item.externalId,
+        url: item.url,
+        thumbnailUrl: item.thumbnailUrl,
+        durationSeconds: item.durationSeconds,
+        title: item.title,
+        mainArtistIds,
+        featuredArtistIds,
+        albumId,
+        isExplicit: false,
+        included: item.previousImport === null,
+        previousImport: item.previousImport,
+      };
+    });
+
+    this._artists.set(artists);
+    this._albums.set(albums);
+    this._songs.set(songs);
   }
 
   updateSong(externalId: string, change: DraftSongChange): void {
     this.updateSongs([externalId], change);
   }
 
-  /** The bulk edit: one change for several songs. */
+  /** One change for several songs (the bulk edit). */
   updateSongs(externalIds: readonly string[], change: DraftSongChange): void {
     const ids = new Set(externalIds);
-    this._songs.update((songs) => songs.map((song) => (ids.has(song.externalId) ? { ...song, ...change } : song)));
+    this._songs.update((songs) =>
+      songs.map((song) => {
+        if (!ids.has(song.externalId)) {
+          return song;
+        }
+        const next = { ...song, ...change };
+        // An artist is either main or featured on a song, not both.
+        next.featuredArtistIds = next.featuredArtistIds.filter((id) => !next.mainArtistIds.includes(id));
+        return next;
+      }),
+    );
   }
 
   /** Moves a song up (-1) or down (+1); the order is the order on its album. */
@@ -215,97 +248,151 @@ export class ImportDraft {
     });
   }
 
-  chooseArtist(key: string, choice: ArtistChoice | null): void {
-    this.artistChoices.update((choices) => withEntry(choices, key, choice));
+  /** An existing Stopify artist for a lookup; the same artist picked twice is one draft artist. */
+  useExistingArtist(option: ImportArtistOptionDto): string {
+    const same = [...this._artists().values()].find((artist) => artist.option?.id === option.id);
+    if (same) {
+      return same.id;
+    }
+    return this.putArtist({ id: this.newId('artist'), name: option.name, state: 'existing', option, candidates: [] });
   }
 
-  chooseAlbum(key: string, choice: AlbumChoice | null): void {
-    this.albumChoices.update((choices) => withEntry(choices, key, choice));
+  /** A new artist for a lookup; creating the same name twice gives the same new artist. */
+  createArtist(name: string): string {
+    const key = referenceKey(name);
+    const same = [...this._artists().values()].find(
+      (artist) => artist.state === 'new' && referenceKey(artist.name) === key,
+    );
+    if (same) {
+      return same.id;
+    }
+    return this.putArtist({ id: this.newId('artist'), name: cleanName(name), state: 'new', option: null, candidates: [] });
   }
 
-  /** "Create new" for an album: its main artist and cover start as its first song's. */
-  createAlbum(key: string): void {
-    const songs = this.includedSongs().filter((song) => referenceKey(song.albumTitle) === key);
-    const thumbnail = songs.find((song) => song.thumbnailUrl)?.thumbnailUrl;
-    this.chooseAlbum(key, {
-      kind: 'new',
-      mainArtists: songs[0]?.mainArtists.slice(0, 1) ?? [],
-      cover: thumbnail ? { kind: 'thumbnail', url: thumbnail } : null,
+  /** Settles an unsure artist (or changes a chosen one): a Stopify artist, or a new one under its name. */
+  resolveArtist(id: string, choice: ImportArtistOptionDto | 'new'): void {
+    const artist = this._artists().get(id);
+    if (!artist) {
+      return;
+    }
+    if (choice === 'new') {
+      const target = this.createArtist(artist.name);
+      if (target !== id) {
+        this.replaceArtist(id, target);
+      }
+      return;
+    }
+    const same = [...this._artists().values()].find((a) => a.id !== id && a.option?.id === choice.id);
+    if (same) {
+      this.replaceArtist(id, same.id);
+      return;
+    }
+    this.putArtist({ ...artist, name: choice.name, state: 'existing', option: choice });
+  }
+
+  /** An existing Stopify album for a lookup; the same album picked twice is one draft album. */
+  useExistingAlbum(option: ImportAlbumOptionDto): string {
+    const same = [...this._albums().values()].find((album) => album.option?.id === option.id);
+    if (same) {
+      return same.id;
+    }
+    return this.putAlbum({
+      id: this.newId('album'),
+      title: option.title,
+      state: 'existing',
+      option,
+      candidates: [],
+      mainArtistIds: [],
+      cover: null,
     });
   }
 
-  updateNewAlbum(key: string, change: Partial<NewAlbumDetails>): void {
-    const current = this.albumChoices().get(key);
-    if (current?.kind === 'new') {
-      this.chooseAlbum(key, { ...current, ...change });
+  /**
+   * A new album for a lookup. Its main artists and cover start as the given song's,
+   * so creating it from a song's Album field needs no more typing in the common case.
+   */
+  createAlbum(title: string, seed?: DraftSong): string {
+    return this.putAlbum({
+      id: this.newId('album'),
+      title: cleanName(title),
+      state: 'new',
+      option: null,
+      candidates: [],
+      mainArtistIds: seed?.mainArtistIds.slice(0, 1) ?? [],
+      cover: seed?.thumbnailUrl ? { kind: 'thumbnail', url: seed.thumbnailUrl } : null,
+    });
+  }
+
+  /** Settles an unsure album, or turns an album into an existing or a new one. */
+  resolveAlbum(id: string, choice: ImportAlbumOptionDto | 'new'): void {
+    const album = this._albums().get(id);
+    if (!album) {
+      return;
+    }
+    if (choice === 'new') {
+      const seed = this.includedSongs().find((song) => song.albumId === id);
+      this.putAlbum({
+        ...album,
+        state: 'new',
+        option: null,
+        mainArtistIds: album.mainArtistIds.length > 0 ? album.mainArtistIds : (seed?.mainArtistIds.slice(0, 1) ?? []),
+        cover: album.cover ?? (seed?.thumbnailUrl ? { kind: 'thumbnail', url: seed.thumbnailUrl } : null),
+      });
+      return;
+    }
+    const same = [...this._albums().values()].find((a) => a.id !== id && a.option?.id === choice.id);
+    if (same) {
+      this.moveSongsToAlbum(id, same.id);
+      return;
+    }
+    this.putAlbum({ ...album, title: choice.title, state: 'existing', option: choice });
+  }
+
+  updateAlbum(id: string, change: DraftAlbumChange): void {
+    const album = this._albums().get(id);
+    if (album) {
+      this.putAlbum({ ...album, ...change });
     }
   }
 
-  /**
-   * Matches the names nobody looked up yet (typed in the song table, or a new album's artist)
-   * against the catalog. Matched names with one clear candidate are picked straight away.
-   */
-  checkNewNames(): Observable<void> {
-    const artistNames = this.artists()
-      .filter((artist) => !this.artistMatches().has(artist.key) && !this.checking().has(`artist:${artist.key}`))
-      .map((artist) => artist.name);
-    const albumTitles = this.albums()
-      .filter((album) => !this.albumMatches().has(album.key) && !this.checking().has(`album:${album.key}`))
-      .map((album) => album.title);
-    if (artistNames.length === 0 && albumTitles.length === 0) {
-      return of(undefined);
-    }
-    const keys = [
-      ...artistNames.map((name) => `artist:${referenceKey(name)}`),
-      ...albumTitles.map((title) => `album:${referenceKey(title)}`),
-    ];
-    this.checking.update((set) => new Set([...set, ...keys]));
-    const done = () => this.checking.update((set) => new Set([...set].filter((key) => !keys.includes(key))));
-    return this.api.resolve(artistNames, albumTitles).pipe(
-      tap({ next: (resolutions) => this.applyResolutions(resolutions), finalize: done }),
-      map(() => undefined),
-    );
+  /** Puts every song of one album onto another (e.g. "use an existing album instead"). */
+  moveSongsToAlbum(fromId: string, toId: string): void {
+    this._songs.update((songs) => songs.map((song) => (song.albumId === fromId ? { ...song, albumId: toId } : song)));
   }
 
   /** The body of `POST /imports`; only valid once {@link canSave}. */
   toRequest(): CreateImportBatchRequest {
-    const artistKeys = new Map(this.artists().map((artist, index) => [artist.key, `artist-${index + 1}`]));
-    const albumKeys = new Map(this.albums().map((album, index) => [album.key, `album-${index + 1}`]));
-    const keysOf = (names: readonly string[]) => [
-      ...new Set(names.map((name) => artistKeys.get(referenceKey(name))).filter((key): key is string => !!key)),
-    ];
+    const artistKeys = new Map(this.artists().map((artist, index) => [artist.id, `artist-${index + 1}`]));
+    const albumKeys = new Map(this.albums().map(({ album }, index) => [album.id, `album-${index + 1}`]));
+    const keysOf = (ids: readonly string[]) =>
+      unique(ids.map((id) => artistKeys.get(id)).filter((key): key is string => !!key));
 
     const artists: ImportArtistRequest[] = this.artists().map((artist) => {
-      const key = artistKeys.get(artist.key) ?? '';
-      return artist.choice?.kind === 'existing'
-        ? { key, existingArtistId: artist.choice.option.id, name: artist.choice.option.name }
+      const key = artistKeys.get(artist.id) ?? '';
+      return artist.state === 'existing' && artist.option
+        ? { key, existingArtistId: artist.option.id, name: artist.option.name }
         : { key, name: artist.name };
     });
 
-    const albums: ImportAlbumRequest[] = this.albums().map((album) => {
-      const key = albumKeys.get(album.key) ?? '';
-      const choice = album.choice;
-      if (choice?.kind === 'existing') {
-        return { key, existingAlbumId: choice.option.id, title: choice.option.title };
+    const albums: ImportAlbumRequest[] = this.albums().map(({ album }) => {
+      const key = albumKeys.get(album.id) ?? '';
+      if (album.state === 'existing' && album.option) {
+        return { key, existingAlbumId: album.option.id, title: album.option.title };
       }
-      const request: ImportAlbumRequest = { key, title: album.title, newMainArtistKeys: keysOf(choice?.mainArtists ?? []) };
-      if (choice?.cover?.kind === 'upload') {
-        request.coverImageId = choice.cover.imageId;
-      } else if (choice?.cover?.kind === 'thumbnail') {
-        request.coverSourceUrl = choice.cover.url;
-      }
+      const request: ImportAlbumRequest = { key, title: album.title, newMainArtistKeys: keysOf(album.mainArtistIds) };
+      setCover(request, album.cover);
       return request;
     });
 
     const items = this.includedSongs().map((song) => {
-      const mainArtistKeys = keysOf(song.mainArtists);
+      const mainArtistKeys = keysOf(song.mainArtistIds);
       return {
         provider: song.provider,
         externalId: song.externalId,
         title: song.title.trim(),
         mainArtistKeys,
-        featuredArtistKeys: keysOf(song.featuredArtists).filter((key) => !mainArtistKeys.includes(key)),
-        albumKey: albumKeys.get(referenceKey(song.albumTitle)) ?? '',
+        featuredArtistKeys: keysOf(song.featuredArtistIds).filter((key) => !mainArtistKeys.includes(key)),
+        albumKey: (song.albumId && albumKeys.get(song.albumId)) || '',
         isExplicit: song.isExplicit,
         genreIds: [],
         moodIds: [],
@@ -315,85 +402,128 @@ export class ImportDraft {
     return { artists, albums, items };
   }
 
-  private applyResolutions(resolutions: ImportReferenceResolutionsDto): void {
-    const artistMatches = new Map(this.artistMatches());
-    const artistChoices = new Map(this.artistChoices());
-    for (const artist of resolutions.artists) {
-      const key = referenceKey(artist.name);
-      artistMatches.set(key, { match: artist.match, candidates: artist.candidates });
-      const [only] = artist.candidates;
-      if (artist.match === 'matched' && artist.candidates.length === 1 && !artistChoices.has(key)) {
-        artistChoices.set(key, { kind: 'existing', option: only });
-      }
-    }
-    const albumMatches = new Map(this.albumMatches());
-    const albumChoices = new Map(this.albumChoices());
-    for (const album of resolutions.albums) {
-      const key = referenceKey(album.title);
-      albumMatches.set(key, { match: album.match, candidates: album.candidates });
-      const [only] = album.candidates;
-      if (album.match === 'matched' && album.candidates.length === 1 && only.canUse && !albumChoices.has(key)) {
-        albumChoices.set(key, { kind: 'existing', option: only });
-      }
-    }
-    this.artistMatches.set(artistMatches);
-    this.artistChoices.set(artistChoices);
-    this.albumMatches.set(albumMatches);
-    this.albumChoices.set(albumChoices);
+  private replaceArtist(fromId: string, toId: string): void {
+    const swap = (ids: readonly string[]) => unique(ids.map((id) => (id === fromId ? toId : id)));
+    this._songs.update((songs) =>
+      songs.map((song) => {
+        const mainArtistIds = swap(song.mainArtistIds);
+        return {
+          ...song,
+          mainArtistIds,
+          featuredArtistIds: swap(song.featuredArtistIds).filter((id) => !mainArtistIds.includes(id)),
+        };
+      }),
+    );
+    this._albums.update(
+      (albums) => new Map([...albums].map(([id, album]) => [id, { ...album, mainArtistIds: swap(album.mainArtistIds) }])),
+    );
+  }
+
+  private putArtist(artist: DraftArtist): string {
+    this._artists.update((artists) => new Map(artists).set(artist.id, artist));
+    return artist.id;
+  }
+
+  private putAlbum(album: DraftAlbum): string {
+    this._albums.update((albums) => new Map(albums).set(album.id, album));
+    return album.id;
+  }
+
+  private newId(prefix: string): string {
+    return `${prefix}-${this.nextId++}`;
   }
 }
 
-function artistProblems(artist: ArtistReference): DraftProblem[] {
-  const target = `artist:${artist.key}`;
-  if (artist.match === 'checking') {
-    return [];
+function artistFromResolution(id: string, name: string, resolution?: ImportArtistNameResolutionDto): DraftArtist {
+  const candidates = resolution?.candidates ?? [];
+  if (resolution?.match === 'matched' && candidates.length === 1) {
+    return { id, name: candidates[0].name, state: 'existing', option: candidates[0], candidates: [] };
   }
-  if (!artist.choice) {
-    return [{ target, message: `Choose an existing artist or create "${artist.name}".` }];
+  if (candidates.length > 0) {
+    return { id, name, state: 'unsure', option: null, candidates };
   }
-  if (artist.choice.kind === 'new' && artist.name.length > IMPORT_ARTIST_NAME_MAX_LENGTH) {
-    return [{ target, message: `Artist names can be at most ${IMPORT_ARTIST_NAME_MAX_LENGTH} characters long.` }];
-  }
-  if (artist.choice.kind === 'existing' && artist.usedAsMain && !artist.choice.option.canUseAsMainArtist) {
-    return [{ target, message: `${artist.choice.option.name} isn't your artist, so it can only be featured.` }];
-  }
-  return [];
+  return { id, name, state: 'new', option: null, candidates: [] };
 }
 
-function albumProblems(album: AlbumReference): DraftProblem[] {
-  const target = `album:${album.key}`;
-  const choice = album.choice;
-  if (album.match === 'checking') {
-    return [];
+function albumFromResolution(id: string, title: string, resolution?: ImportAlbumTitleResolutionDto): DraftAlbum {
+  const candidates = resolution?.candidates ?? [];
+  const usable = candidates.filter((candidate) => candidate.canUse);
+  const base: DraftAlbum = { id, title, state: 'new', option: null, candidates: [], mainArtistIds: [], cover: null };
+  if (resolution?.match === 'matched' && candidates.length === 1 && usable.length === 1) {
+    return { ...base, title: usable[0].title, state: 'existing', option: usable[0] };
   }
-  if (!choice) {
-    return [{ target, message: `Choose an existing album or create "${album.title}".` }];
+  if (usable.length > 0) {
+    return { ...base, state: 'unsure', candidates };
   }
-  if (choice.kind === 'existing') {
-    return choice.option.canUse ? [] : [{ target, message: `You can't add songs to ${choice.option.title}.` }];
-  }
+  return base;
+}
+
+function songProblems(song: DraftSong): DraftProblem[] {
+  const target = `song:${song.externalId}`;
+  const name = song.title.trim() || 'A song';
   const problems: DraftProblem[] = [];
-  if (album.title.length > IMPORT_ALBUM_TITLE_MAX_LENGTH) {
-    problems.push({
-      target,
-      message: `Album titles can be at most ${IMPORT_ALBUM_TITLE_MAX_LENGTH} characters long. Rename "${album.title}" in the songs.`,
-    });
+  if (!song.title.trim()) {
+    problems.push({ target, message: 'Every song needs a title.' });
+  } else if (song.title.trim().length > IMPORT_TRACK_TITLE_MAX_LENGTH) {
+    problems.push({ target, message: `"${name}" is longer than ${IMPORT_TRACK_TITLE_MAX_LENGTH} characters.` });
   }
-  if (choice.mainArtists.length === 0) {
-    problems.push({ target, message: `"${album.title}" needs a main artist.` });
+  if (song.mainArtistIds.length === 0) {
+    problems.push({ target, message: `"${name}" needs a main artist.` });
   }
-  if (!choice.cover) {
-    problems.push({ target, message: `"${album.title}" needs a cover.` });
+  if (!song.albumId) {
+    problems.push({ target, message: `"${name}" needs an album.` });
   }
   return problems;
 }
 
-function withEntry<T>(map: ReadonlyMap<string, T>, key: string, value: T | null): Map<string, T> {
-  const next = new Map(map);
-  if (value === null) {
-    next.delete(key);
-  } else {
-    next.set(key, value);
+function artistProblems(artist: DraftArtist, usedAsMain: boolean): DraftProblem[] {
+  const target = `artist:${artist.id}`;
+  if (artist.state === 'unsure') {
+    return [{ target, message: `Choose who "${artist.name}" is: an artist on Stopify or a new one.` }];
   }
-  return next;
+  if (artist.state === 'new' && artist.name.length > IMPORT_ARTIST_NAME_MAX_LENGTH) {
+    return [{ target, message: `"${artist.name}" is longer than ${IMPORT_ARTIST_NAME_MAX_LENGTH} characters.` }];
+  }
+  if (artist.state === 'existing' && usedAsMain && artist.option && !artist.option.canUseAsMainArtist) {
+    return [{ target, message: `${artist.name} isn't your artist, so it can only be featured.` }];
+  }
+  return [];
+}
+
+function albumProblems(album: DraftAlbum): DraftProblem[] {
+  const target = `album:${album.id}`;
+  if (album.state === 'unsure') {
+    return [{ target, message: `Choose whether "${album.title}" is an album on Stopify or a new one.` }];
+  }
+  if (album.state === 'existing') {
+    return album.option?.canUse === false ? [{ target, message: `You can't add songs to ${album.title}.` }] : [];
+  }
+  const problems: DraftProblem[] = [];
+  if (!album.title.trim()) {
+    problems.push({ target, message: 'Every new album needs a title.' });
+  } else if (album.title.length > IMPORT_ALBUM_TITLE_MAX_LENGTH) {
+    problems.push({
+      target,
+      message: `"${album.title}" is longer than ${IMPORT_ALBUM_TITLE_MAX_LENGTH} characters, the limit for album titles.`,
+    });
+  }
+  if (album.mainArtistIds.length === 0) {
+    problems.push({ target, message: `"${album.title || 'A new album'}" needs a main artist.` });
+  }
+  if (!album.cover) {
+    problems.push({ target, message: `"${album.title || 'A new album'}" needs a cover.` });
+  }
+  return problems;
+}
+
+function setCover(request: ImportAlbumRequest, cover: AlbumCover | null): void {
+  if (cover?.kind === 'upload') {
+    request.coverImageId = cover.imageId;
+  } else if (cover?.kind === 'thumbnail') {
+    request.coverSourceUrl = cover.url;
+  }
+}
+
+function unique<T>(values: readonly T[]): T[] {
+  return [...new Set(values)];
 }

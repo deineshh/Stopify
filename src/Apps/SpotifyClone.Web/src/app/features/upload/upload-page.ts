@@ -1,26 +1,14 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
-import {
-  Subscription,
-  catchError,
-  debounceTime,
-  filter,
-  interval,
-  merge,
-  mergeMap,
-  of,
-  switchMap,
-  takeWhile,
-  throwError,
-} from 'rxjs';
+import { Subscription, catchError, filter, interval, merge, of, switchMap, takeWhile, throwError } from 'rxjs';
 import { toApiError } from '@core/api/api-error';
 import { IngestionSignals } from '@core/ingestion/ingestion-signals';
 import { IMPORT_MAX_SONGS, IngestionApi } from '@data/api/ingestion-api';
 import { ImportPreviewDto, ImportPreviewErrorDto } from '@data/api/ingestion.dtos';
 import { ImportDraft } from '@data/services/import-draft.service';
-import { ImportReferences } from './import-references/import-references';
+import { ImportAlbums } from './import-albums/import-albums';
 import { ImportSongTable } from './import-song-table/import-song-table';
 
 type UploadStep = 'source' | 'reading' | 'review';
@@ -36,12 +24,13 @@ const POLL_INTERVAL_MS = 3_000;
  * 1. **source**: video links one per line, or one playlist link.
  * 2. **reading**: the API reads the links in the background (`ImportPreviewJob`); the page waits
  *    for `ImportPreviewUpdated` on the hub, polling while the hub is down.
- * 3. **review**: every artist and album must be an existing one or a new one, and every song's
- *    details can be changed. Saving queues the import and opens its progress page.
+ * 3. **review**: albums on the left, songs on the right; artists and albums are lookups. Save is
+ *    blocked while an artist or album is unsure or a new album is incomplete. Saving queues the
+ *    import and opens its progress page.
  */
 @Component({
   selector: 'app-upload-page',
-  imports: [RouterLink, FaIconComponent, ImportReferences, ImportSongTable],
+  imports: [RouterLink, FaIconComponent, ImportAlbums, ImportSongTable],
   templateUrl: './upload-page.html',
   styleUrl: './upload-page.scss',
   providers: [ImportDraft],
@@ -72,20 +61,10 @@ export class UploadPage {
   );
   protected readonly invalidLinks = computed(() => this.links().filter((link) => !YOUTUBE_LINK.test(link)));
   protected readonly maxSongs = IMPORT_MAX_SONGS;
+  protected readonly newArtistNames = computed(() => this.draft.newArtists().map((artist) => artist.name).join(', '));
+  protected readonly newAlbumTitles = computed(() => this.draft.newAlbums().map((album) => album.title).join(', '));
 
   private reading?: Subscription;
-
-  constructor() {
-    // Names typed in the song table (or a new album's artists) are matched once typing stops.
-    toObservable(computed(() => [this.draft.artists(), this.draft.albums()]))
-      .pipe(
-        debounceTime(400),
-        filter(() => this.step() === 'review'),
-        mergeMap(() => this.draft.checkNewNames().pipe(catchError(() => of(undefined)))),
-        takeUntilDestroyed(),
-      )
-      .subscribe();
-  }
 
   protected read(): void {
     const links = this.links();

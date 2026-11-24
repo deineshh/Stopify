@@ -1,39 +1,41 @@
 <div class="import-songs__toolbar">
   <h2 class="import-songs__title">Songs <span class="import-songs__count">{{ includedCount() }} of {{ draft.songs().length }} ticked</span></h2>
-  <label class="import-songs__check-all">
-    <input type="checkbox" [checked]="allIncluded()" (change)="toggleAll($any($event.target).checked)" />
+  <label class="import-songs__check">
+    <input class="checkbox" type="checkbox" [checked]="allIncluded()" (change)="toggleAll($any($event.target).checked)" />
     Tick all
   </label>
 </div>
 
-<form class="import-songs__bulk" aria-label="Edit every ticked song" (submit)="$event.preventDefault(); applyBulk()">
-  <input
-    class="import-songs__input"
-    type="text"
-    aria-label="Main artists for every ticked song"
-    placeholder="Main artists for every ticked song"
-    [value]="bulkArtists()"
-    (input)="bulkArtists.set($any($event.target).value)"
-  />
-  <input
-    class="import-songs__input"
-    type="text"
-    aria-label="Album for every ticked song"
-    placeholder="Album for every ticked song"
-    [value]="bulkAlbum()"
-    (input)="bulkAlbum.set($any($event.target).value)"
-  />
-  <button class="import-songs__btn" type="submit" [disabled]="!bulkArtists().trim() && !bulkAlbum().trim()">Apply</button>
-</form>
+<section class="import-songs__bulk" aria-label="Change every ticked song">
+  <div class="import-songs__bulk-field">
+    <span class="import-songs__label">Main artists of every ticked song</span>
+    <div class="import-songs__bulk-row">
+      <app-artist-picker
+        label="Main artists of every ticked song"
+        placeholder="Choose artists, then Apply"
+        [value]="bulkArtistIds()"
+        (valueChange)="bulkArtistIds.set($event)"
+      />
+      <button class="import-songs__btn" type="button" [disabled]="bulkArtistIds().length === 0" (click)="applyBulkArtists()">
+        Apply
+      </button>
+    </div>
+  </div>
+  <div class="import-songs__bulk-field">
+    <span class="import-songs__label">Move every ticked song to album</span>
+    <app-album-picker label="Move every ticked song to album" placeholder="Choose an album" (valueChange)="moveAllToAlbum($event)" />
+  </div>
+</section>
 
 <ol class="import-songs__list">
   @for (song of draft.songs(); track song.externalId; let first = $first; let last = $last) {
     <li class="import-songs__row" [class.is-excluded]="!song.included">
       <div class="import-songs__side">
         <input
+          class="checkbox"
           type="checkbox"
           [checked]="song.included"
-          [attr.aria-label]="'Import ' + (song.title || 'this song')"
+          [attr.aria-label]="'Upload ' + (song.title || 'this song')"
           (change)="draft.updateSong(song.externalId, { included: $any($event.target).checked })"
         />
         <span class="import-songs__position">{{ $index + 1 }}</span>
@@ -59,7 +61,7 @@
       </a>
 
       <div class="import-songs__fields">
-        <label class="import-songs__field import-songs__field--wide">
+        <label class="import-songs__field import-songs__field--title">
           <span class="import-songs__label">Title</span>
           <input
             class="import-songs__input"
@@ -69,49 +71,48 @@
             (change)="setTitle(song, $any($event.target).value)"
           />
         </label>
-        <label class="import-songs__field">
-          <span class="import-songs__label">Main artists</span>
-          <input
-            class="import-songs__input"
-            type="text"
-            placeholder="Artist, another artist"
-            [value]="names(song.mainArtists)"
-            (change)="setMainArtists(song, $any($event.target).value)"
-          />
-        </label>
-        <label class="import-songs__field">
-          <span class="import-songs__label">Featuring</span>
-          <input
-            class="import-songs__input"
-            type="text"
-            placeholder="Nobody"
-            [value]="names(song.featuredArtists)"
-            (change)="setFeaturedArtists(song, $any($event.target).value)"
-          />
-        </label>
-        <label class="import-songs__field">
-          <span class="import-songs__label">Album</span>
-          <input
-            class="import-songs__input"
-            type="text"
-            [value]="song.albumTitle"
-            (change)="setAlbum(song, $any($event.target).value)"
-          />
-        </label>
         <label class="import-songs__explicit">
           <input
+            class="checkbox"
             type="checkbox"
             [checked]="song.isExplicit"
             (change)="draft.updateSong(song.externalId, { isExplicit: $any($event.target).checked })"
           />
           Explicit
         </label>
+        <div class="import-songs__field">
+          <span class="import-songs__label">Main artists</span>
+          <app-artist-picker
+            [label]="'Main artists of ' + song.title"
+            [value]="song.mainArtistIds"
+            (valueChange)="draft.updateSong(song.externalId, { mainArtistIds: $event })"
+          />
+        </div>
+        <div class="import-songs__field">
+          <span class="import-songs__label">Featuring</span>
+          <app-artist-picker
+            role="featured"
+            placeholder="Nobody"
+            [label]="'Featured artists of ' + song.title"
+            [value]="song.featuredArtistIds"
+            (valueChange)="draft.updateSong(song.externalId, { featuredArtistIds: $event })"
+          />
+        </div>
+        <div class="import-songs__field">
+          <span class="import-songs__label">Album</span>
+          <app-album-picker
+            [label]="'Album of ' + song.title"
+            [value]="song.albumId"
+            [seedSong]="song"
+            (valueChange)="draft.updateSong(song.externalId, { albumId: $event })"
+          />
+        </div>
       </div>
 
       @if (song.previousImport; as previous) {
         <p class="import-songs__duplicate">
           <fa-icon [icon]="['fas', 'exclamation']" />
-          Already imported on {{ previous.importedAtUtc | date: 'mediumDate' }}. Tick it to import it again.
+          Already uploaded on {{ previous.importedAtUtc | date: 'mediumDate' }}. Tick it to upload it again.
         </p>
       }
     </li>

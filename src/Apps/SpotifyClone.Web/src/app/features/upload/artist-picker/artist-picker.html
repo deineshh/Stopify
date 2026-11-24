@@ -1,0 +1,76 @@
+<div class="lookup" cdkOverlayOrigin #origin="cdkOverlayOrigin" (click)="field.focus()">
+  @for (artist of selected(); track artist.id) {
+    <span class="lookup-chip" [attr.data-state]="artist.state" [class.is-warning]="isNotOwn(artist)">
+      <button
+        class="lookup-chip__main"
+        type="button"
+        [title]="chipTitle(artist)"
+        [attr.aria-label]="artist.name + ', ' + chipTitle(artist)"
+        (click)="$event.stopPropagation(); chipClicked(artist)"
+      >
+        <fa-icon [icon]="['fas', isNotOwn(artist) ? 'exclamation' : stateIcon(artist.state)]" />
+        <span class="lookup-chip__name">{{ artist.name }}</span>
+      </button>
+      <button
+        class="lookup-chip__remove"
+        type="button"
+        [attr.aria-label]="'Remove ' + artist.name"
+        (click)="$event.stopPropagation(); remove(artist.id)"
+      >
+        <fa-icon [icon]="['fas', 'xmark']" />
+      </button>
+    </span>
+  }
+  <input
+    #field
+    class="lookup__input"
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    aria-autocomplete="list"
+    [attr.aria-label]="label()"
+    [attr.aria-expanded]="isOpen()"
+    [placeholder]="selected().length ? '' : placeholder()"
+    [value]="query()"
+    (input)="onInput($any($event.target).value)"
+    (focus)="open()"
+    (blur)="close()"
+    (keydown)="onKeydown($event)"
+  />
+</div>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="isOpen() && groups().length > 0"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayWidth]="panelWidth()"
+>
+  <!-- mousedown keeps the focus in the field, so picking doesn't close the panel first -->
+  <div class="lookup-panel" role="listbox" [attr.aria-label]="label()" (mousedown)="$event.preventDefault()">
+    @for (group of groups(); track group.heading) {
+      @if (group.heading) {
+        <div class="lookup-panel__heading">{{ group.heading }}</div>
+      }
+      @for (option of group.options; track option.key) {
+        <button
+          class="lookup-panel__option"
+          type="button"
+          role="option"
+          [class.is-active]="isActive(option)"
+          [attr.aria-selected]="isActive(option)"
+          [disabled]="option.disabled"
+          (click)="option.pick()"
+        >
+          @if (option.key === 'create' || option.key === 'new') {
+            <fa-icon [icon]="['fas', 'plus']" />
+          }
+          <span class="lookup-panel__text">
+            <span class="lookup-panel__label">{{ option.label }}</span>
+            <span class="lookup-panel__detail">{{ option.detail }}</span>
+          </span>
+        </button>
+      }
+    }
+  </div>
+</ng-template>

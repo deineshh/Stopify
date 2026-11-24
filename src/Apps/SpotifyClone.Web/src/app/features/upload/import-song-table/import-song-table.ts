@@ -2,16 +2,18 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { DatePipe } from '@angular/common';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { IMPORT_TRACK_TITLE_MAX_LENGTH } from '@data/api/ingestion-api';
-import { DraftSong, splitNames } from '@data/models/ingestion.models';
+import { DraftSong } from '@data/models/ingestion.models';
 import { ImportDraft } from '@data/services/import-draft.service';
+import { AlbumPicker } from '../album-picker/album-picker';
+import { ArtistPicker } from '../artist-picker/artist-picker';
 
 /**
- * The songs read from the links, every field editable. The order is the order on their albums.
- * Songs imported before start unticked; the bulk edit applies to every ticked song.
+ * The songs read from the links. Title and Explicit are plain fields; artists and album are
+ * lookups. The order is the order on their albums. Songs imported before start unticked.
  */
 @Component({
   selector: 'app-import-song-table',
-  imports: [FaIconComponent, DatePipe],
+  imports: [FaIconComponent, DatePipe, AlbumPicker, ArtistPicker],
   templateUrl: './import-song-table.html',
   styleUrl: './import-song-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -20,14 +22,10 @@ export class ImportSongTable {
   protected readonly draft = inject(ImportDraft);
   protected readonly titleMaxLength = IMPORT_TRACK_TITLE_MAX_LENGTH;
 
-  protected readonly bulkArtists = signal('');
-  protected readonly bulkAlbum = signal('');
+  /** Artists for "Set the main artists of every song", until Apply. */
+  protected readonly bulkArtistIds = signal<string[]>([]);
   protected readonly includedCount = computed(() => this.draft.includedSongs().length);
   protected readonly allIncluded = computed(() => this.draft.songs().every((song) => song.included));
-
-  protected names(names: readonly string[]): string {
-    return names.join(', ');
-  }
 
   protected duration(seconds: number | null): string {
     if (seconds === null) {
@@ -41,18 +39,6 @@ export class ImportSongTable {
     this.draft.updateSong(song.externalId, { title: value.trim() });
   }
 
-  protected setMainArtists(song: DraftSong, value: string): void {
-    this.draft.updateSong(song.externalId, { mainArtists: splitNames(value) });
-  }
-
-  protected setFeaturedArtists(song: DraftSong, value: string): void {
-    this.draft.updateSong(song.externalId, { featuredArtists: splitNames(value) });
-  }
-
-  protected setAlbum(song: DraftSong, value: string): void {
-    this.draft.updateSong(song.externalId, { albumTitle: value.trim().replace(/\s+/g, ' ') });
-  }
-
   protected toggleAll(included: boolean): void {
     this.draft.updateSongs(
       this.draft.songs().map((song) => song.externalId),
@@ -60,18 +46,18 @@ export class ImportSongTable {
     );
   }
 
-  /** Sets the main artists and/or the album of every ticked song. Empty fields are left alone. */
-  protected applyBulk(): void {
-    const ids = this.draft.includedSongs().map((song) => song.externalId);
-    const artists = splitNames(this.bulkArtists());
-    const album = this.bulkAlbum().trim().replace(/\s+/g, ' ');
-    if (artists.length > 0) {
-      this.draft.updateSongs(ids, { mainArtists: artists });
-    }
-    if (album) {
-      this.draft.updateSongs(ids, { albumTitle: album });
-    }
-    this.bulkArtists.set('');
-    this.bulkAlbum.set('');
+  /** Every ticked song gets these main artists. */
+  protected applyBulkArtists(): void {
+    this.draft.updateSongs(this.tickedIds(), { mainArtistIds: this.bulkArtistIds() });
+    this.bulkArtistIds.set([]);
+  }
+
+  /** Every ticked song goes onto this album. */
+  protected moveAllToAlbum(albumId: string): void {
+    this.draft.updateSongs(this.tickedIds(), { albumId });
+  }
+
+  private tickedIds(): string[] {
+    return this.draft.includedSongs().map((song) => song.externalId);
   }
 }

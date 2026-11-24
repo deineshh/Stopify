@@ -1,11 +1,41 @@
-import {
-  ImportAlbumOptionDto,
-  ImportArtistOptionDto,
-  ImportNameMatch,
-  PreviousImportDto,
-} from '@data/api/ingestion.dtos';
+import { ImportAlbumOptionDto, ImportArtistOptionDto, PreviousImportDto } from '@data/api/ingestion.dtos';
 
-/** One song of the import form, editable until the import is saved. */
+/**
+ * How sure the form is about an artist or album:
+ * - `existing`: one on Stopify (✓ chip),
+ * - `new`: will be created by the import (+ chip),
+ * - `unsure`: YouTube's name looked like something on Stopify; the user has to pick (yellow chip).
+ */
+export type DraftState = 'existing' | 'new' | 'unsure';
+
+/** An artist the import refers to. Songs and albums point at it by {@link id}, so it is chosen once. */
+export interface DraftArtist {
+  /** Local to the form, never sent as a Stopify id. */
+  id: string;
+  /** The Stopify name when existing, otherwise the name to create (or YouTube's, while unsure). */
+  name: string;
+  state: DraftState;
+  option: ImportArtistOptionDto | null;
+  /** What Stopify had that looked similar, for an unsure artist. */
+  candidates: ImportArtistOptionDto[];
+}
+
+export type AlbumCover = { kind: 'thumbnail'; url: string } | { kind: 'upload'; imageId: string };
+
+/** An album the import puts songs on. */
+export interface DraftAlbum {
+  id: string;
+  /** The Stopify title when existing, otherwise the title to create. */
+  title: string;
+  state: DraftState;
+  option: ImportAlbumOptionDto | null;
+  candidates: ImportAlbumOptionDto[];
+  /** Main artists of a new album (draft artist ids). */
+  mainArtistIds: string[];
+  cover: AlbumCover | null;
+}
+
+/** One song of the form, editable until the import is saved. */
 export interface DraftSong {
   provider: string;
   /** The YouTube video id; unique within a draft. */
@@ -14,9 +44,9 @@ export interface DraftSong {
   thumbnailUrl: string | null;
   durationSeconds: number | null;
   title: string;
-  mainArtists: string[];
-  featuredArtists: string[];
-  albumTitle: string;
+  mainArtistIds: string[];
+  featuredArtistIds: string[];
+  albumId: string | null;
   isExplicit: boolean;
   /** Unticked songs are left out of the import. Songs imported before start unticked. */
   included: boolean;
@@ -24,44 +54,14 @@ export interface DraftSong {
 }
 
 export type DraftSongChange = Partial<
-  Pick<DraftSong, 'title' | 'mainArtists' | 'featuredArtists' | 'albumTitle' | 'isExplicit' | 'included'>
+  Pick<DraftSong, 'title' | 'mainArtistIds' | 'featuredArtistIds' | 'albumId' | 'isExplicit' | 'included'>
 >;
 
-export type ArtistChoice = { kind: 'existing'; option: ImportArtistOptionDto } | { kind: 'new' };
+export type DraftAlbumChange = Partial<Pick<DraftAlbum, 'title' | 'mainArtistIds' | 'cover'>>;
 
-export type AlbumCover = { kind: 'thumbnail'; url: string } | { kind: 'upload'; imageId: string };
-
-export interface NewAlbumDetails {
-  /** Artist names; each becomes an artist reference of its own that needs resolving too. */
-  mainArtists: string[];
-  cover: AlbumCover | null;
-}
-
-export type AlbumChoice = { kind: 'existing'; option: ImportAlbumOptionDto } | ({ kind: 'new' } & NewAlbumDetails);
-
-/** `checking` while the API is matching a name nobody looked up yet. */
-export type ReferenceMatch = ImportNameMatch | 'checking';
-
-/** An artist name used somewhere in the draft, with what it was matched to and what the user picked. */
-export interface ArtistReference {
-  /** The normalised name; the same artist typed twice is one reference. */
-  key: string;
-  name: string;
-  match: ReferenceMatch;
-  candidates: ImportArtistOptionDto[];
-  choice: ArtistChoice | null;
-  /** Used as a main artist of a song or of a new album (an own artist is needed then). */
-  usedAsMain: boolean;
-  songCount: number;
-}
-
-/** An album title used by the draft's songs. */
-export interface AlbumReference {
-  key: string;
-  title: string;
-  match: ReferenceMatch;
-  candidates: ImportAlbumOptionDto[];
-  choice: AlbumChoice | null;
+/** An album as the albums panel shows it: only albums that ticked songs are on. */
+export interface AlbumInUse {
+  album: DraftAlbum;
   songCount: number;
   /** Thumbnails of its songs, offered as the new album's cover. */
   thumbnails: string[];
@@ -69,7 +69,7 @@ export interface AlbumReference {
 
 /** Why Save is disabled, in words the form shows next to the button. */
 export interface DraftProblem {
-  /** `artist:<key>`, `album:<key>`, `song:<externalId>` or `draft`. */
+  /** `artist:<id>`, `album:<id>`, `song:<externalId>` or `draft`. */
   target: string;
   message: string;
 }
@@ -79,10 +79,7 @@ export function referenceKey(name: string): string {
   return name.trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-/** "A, B ,C" → ["A", "B", "C"]: how the song table edits artist lists. */
-export function splitNames(text: string): string[] {
-  return text
-    .split(',')
-    .map((name) => name.trim().replace(/\s+/g, ' '))
-    .filter((name) => name.length > 0);
+/** Trimmed with single spaces: how typed names are kept. */
+export function cleanName(name: string): string {
+  return name.trim().replace(/\s+/g, ' ');
 }

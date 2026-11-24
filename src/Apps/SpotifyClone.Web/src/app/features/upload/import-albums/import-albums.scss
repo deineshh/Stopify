@@ -1,0 +1,204 @@
+:host {
+  display: block;
+}
+
+.import-albums__title {
+  font-size: 1.25rem;
+  margin: 0 0 12px;
+}
+
+.import-albums__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.import-albums__card {
+  background-color: var(--primary-element-bg-color);
+  border-left: 4px solid var(--state-color);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.import-albums__head {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.import-albums__state {
+  align-items: center;
+  border: 2px solid var(--state-color);
+  border-radius: 50%;
+  color: var(--state-color);
+  display: inline-flex;
+  flex: 0 0 24px;
+  font-size: .7rem;
+  height: 24px;
+  justify-content: center;
+}
+
+.import-albums__head-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.import-albums__name {
+  font-weight: bold;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Looks like the album's name, reads as editable on hover and focus.
+.import-albums__title-input {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--primary-fg-color);
+  font-size: 1rem;
+  font-weight: bold;
+  margin-left: -7px;
+  padding: 3px 6px;
+  width: 100%;
+}
+
+.import-albums__title-input:hover {
+  border-color: #4d4d4d;
+}
+
+.import-albums__title-input:focus {
+  background-color: #2a2a2a;
+  border-color: var(--primary-fg-color);
+  outline: none;
+}
+
+.import-albums__meta,
+.import-albums__hint {
+  color: var(--light-gray-fg-color);
+  font-size: .8rem;
+}
+
+.import-albums__hint {
+  margin: 0;
+}
+
+.import-albums__todo {
+  color: #ffa42b;
+}
+
+.import-albums__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.import-albums__chip {
+  align-items: center;
+  background-color: #2a2a2a;
+  border: 1px solid #4d4d4d;
+  border-radius: 1000px;
+  display: inline-flex;
+  font-size: .8rem;
+  gap: 6px;
+  padding: 6px 12px;
+}
+
+.import-albums__chip:hover:not(:disabled) {
+  border-color: var(--primary-fg-color);
+}
+
+.import-albums__chip:disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+.import-albums__chip-note {
+  font-size: .7rem;
+  opacity: .7;
+}
+
+.import-albums__fields {
+  border-top: 1px solid var(--border-gray-color);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+}
+
+.import-albums__label {
+  font-size: .8rem;
+  font-weight: bold;
+}
+
+.import-albums__covers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.import-albums__cover {
+  align-items: center;
+  aspect-ratio: 1;
+  background-color: #2a2a2a;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  font-size: .7rem;
+  gap: 4px;
+  justify-content: center;
+  overflow: hidden;
+  width: 72px;
+}
+
+.import-albums__cover img {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.import-albums__cover.is-active {
+  border-color: var(--button-green-color);
+}
+
+.import-albums__cover--upload:hover {
+  border-color: var(--primary-fg-color);
+}
+
+.import-albums__error {
+  color: var(--primary-error-color);
+  font-size: .8rem;
+  margin: 0;
+}
+
+.import-albums__footer {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+}
+
+.import-albums__footer app-album-picker {
+  flex: 1;
+}
+
+.import-albums__link {
+  color: var(--light-gray-fg-color);
+  font-size: .8rem;
+  text-decoration: underline;
+}
+
+.import-albums__link:hover {
+  color: var(--primary-fg-color);
+}

@@ -10,7 +10,7 @@ public static class TrackDurationRules
     {
         if (duration <= TimeSpan.Zero)
         {
-            throw new InvalidTrackDurationDomainException("Duration must be greater that zero.");
+            throw new InvalidTrackDurationDomainException("Duration must be greater than zero.");
         }
         else if (duration > MaxDuration)
         {

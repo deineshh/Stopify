@@ -11,7 +11,9 @@ public static class ArtistNameRules
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        if (!Regex.IsMatch(name, @"^[a-zA-Z0-9\s.,?!-_]*$"))
+        // Any language's letters, numbers, punctuation and symbols (Hungarian "rút", "Beyoncé", "AC/DC");
+        // only control characters (line breaks, tabs, invisible formatting) are refused.
+        if (!Regex.IsMatch(name, @"^\P{C}*$"))
         {
             throw new InvalidArtistNameDomainException("Name contains invalid characters.");
         }

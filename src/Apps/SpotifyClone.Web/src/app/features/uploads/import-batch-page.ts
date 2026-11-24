@@ -61,7 +61,9 @@ export class ImportBatchPage {
   protected readonly expanded = signal<ReadonlySet<string>>(new Set());
 
   protected readonly failedItems = computed(() =>
-    this.batch.hasValue() ? this.batch.value().items.filter((item) => item.status === 'failed') : [],
+    this.batch.hasValue()
+      ? this.batch.value().items.filter((item) => item.status === 'failed')
+      : [],
   );
   protected readonly allExpanded = computed(() => {
     const failed = this.failedItems().filter((item) => this.hasDetails(item));
@@ -77,19 +79,29 @@ export class ImportBatchPage {
     }
     return batch.albums.map((album) => ({
       album,
-      items: batch.items.filter((item) => item.albumKey === album.key).sort((a, b) => a.position - b.position),
+      items: batch.items
+        .filter((item) => item.albumKey === album.key)
+        .sort((a, b) => a.position - b.position),
     }));
   });
 
   protected readonly progress = computed(() => {
     const items = this.batch.hasValue() ? this.batch.value().items : [];
     const done = items.filter((item) => !isItemActive(item.status)).length;
-    return { done, total: items.length, percent: items.length ? Math.round((done / items.length) * 100) : 0 };
+    return {
+      done,
+      total: items.length,
+      percent: items.length ? Math.round((done / items.length) * 100) : 0,
+    };
   });
 
-  protected readonly isActive = computed(() => this.batch.hasValue() && isBatchActive(this.batch.value().status));
+  protected readonly isActive = computed(
+    () => this.batch.hasValue() && isBatchActive(this.batch.value().status),
+  );
   protected readonly publishFailedAlbums = computed(() =>
-    this.batch.hasValue() ? this.batch.value().albums.filter((album) => album.status === 'publish_failed') : [],
+    this.batch.hasValue()
+      ? this.batch.value().albums.filter((album) => album.status === 'publish_failed')
+      : [],
   );
   /** Failed songs mean "publish without them"; an album Catalog refused only needs another try. */
   protected readonly decisionText = computed(() => {
@@ -106,11 +118,16 @@ export class ImportBatchPage {
     return "Some songs failed, so their albums weren't published. Retry the failed songs, or publish the albums without them.";
   });
   protected readonly decisionAction = computed(() =>
-    this.failedItems().length === 0 && this.publishFailedAlbums().length > 0 ? 'Try publishing again' : 'Publish anyway',
+    this.failedItems().length === 0 && this.publishFailedAlbums().length > 0
+      ? 'Try publishing again'
+      : 'Publish anyway',
   );
 
   protected readonly canPublishAnyway = computed(
-    () => this.batch.hasValue() && this.batch.value().status === 'awaiting_publish' && !this.batch.value().publishAnywayRequested,
+    () =>
+      this.batch.hasValue() &&
+      this.batch.value().status === 'awaiting_publish' &&
+      !this.batch.value().publishAnywayRequested,
   );
 
   constructor() {
@@ -138,7 +155,13 @@ export class ImportBatchPage {
 
   protected toggleAllDetails(): void {
     this.expanded.set(
-      this.allExpanded() ? new Set() : new Set(this.failedItems().filter((item) => this.hasDetails(item)).map((item) => item.id)),
+      this.allExpanded()
+        ? new Set()
+        : new Set(
+            this.failedItems()
+              .filter((item) => this.hasDetails(item))
+              .map((item) => item.id),
+          ),
     );
   }
 
@@ -147,7 +170,13 @@ export class ImportBatchPage {
   }
 
   protected publishAnyway(): void {
-    this.run('publish', this.api.publishAnyway(this.id()), 'Publishing the albums without the failed songs.');
+    this.run(
+      'publish',
+      this.api.publishAnyway(this.id()),
+      this.failedItems().length > 0
+        ? 'Publishing the albums without the failed songs.'
+        : 'Publishing the albums again.',
+    );
   }
 
   protected cancel(): void {

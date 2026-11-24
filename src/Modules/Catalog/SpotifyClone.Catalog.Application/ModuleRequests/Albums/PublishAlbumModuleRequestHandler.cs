@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using SpotifyClone.Catalog.Application.Errors;
 using SpotifyClone.Catalog.Application.Features.Albums.Commands.PublishAlbum;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Commands;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
@@ -20,8 +21,9 @@ internal sealed class PublishAlbumModuleRequestHandler(
             new PublishAlbumCommand(request.AlbumId, request.ReleaseDate),
             cancellationToken);
 
-        return result.IsFailure
-            ? Result.Failure(result.Errors)
-            : Result.Success();
+        // Publishing is idempotent for other modules: a retry after a lost save must not fail on its own earlier success.
+        return result.IsSuccess || result.Errors.All(e => e == AlbumErrors.AlreadyPublished)
+            ? Result.Success()
+            : Result.Failure(result.Errors);
     }
 }

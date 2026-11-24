@@ -70,9 +70,13 @@ internal sealed class YouTubeProvider(
     {
         Directory.CreateDirectory(targetDirectory);
 
+        // Streaming takes M4A (AAC) and reads its length from the file. YouTube serves AAC as M4A for
+        // almost every video, so it's only extracted; a video with only WebM/Opus audio is converted.
         List<string> arguments =
         [
-            "--format", "bestaudio",
+            "--format", "bestaudio[ext=m4a]/bestaudio",
+            "--extract-audio",
+            "--audio-format", "m4a",
             "--no-playlist",
             "--no-warnings",
             "--no-progress",

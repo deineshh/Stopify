@@ -145,6 +145,56 @@ describe('PlayerService', () => {
     expect(engine.pause).toHaveBeenCalled();
     expect(engine.seek).toHaveBeenLastCalledWith(0);
     expect(player.track()?.id).toBe('t2');
+    // …and tell the API it stopped there.
+    const sync = http.expectOne('/api/v1/me/playback/sync');
+    expect(sync.request.body).toEqual({ deviceId: DEVICE, positionMs: 0 });
+    sync.flush(null);
+    expectPost(http, 'pause').flush(null);
+  });
+
+  it('marks a session left "playing" on this device as paused after a reload', async () => {
+    const { player, http } = setup();
+    http.expectOne('/api/v1/me/playback').flush({
+      id: 's1',
+      userId: 'u1',
+      trackId: 't7',
+      deviceId: DEVICE,
+      contextType: 'Album',
+      contextExternalId: 'a1',
+      currentPositionMs: 42_000,
+      isPlaying: true,
+      isShuffled: false,
+      repeatMode: 'Off',
+      updatedAtUtc: '2026-11-20T00:00:00Z',
+    });
+    flushTrack(http, 't7');
+    const sync = http.expectOne('/api/v1/me/playback/sync');
+    expect(sync.request.body).toEqual({ deviceId: DEVICE, positionMs: 42_000 });
+    sync.flush(null);
+    expectPost(http, 'pause').flush(null);
+    await settle();
+    expect(player.isPlaying()).toBe(false);
+    expect(player.positionSeconds()).toBe(42);
+  });
+
+  it("leaves a session playing on another device alone", async () => {
+    const { http } = setup();
+    http.expectOne('/api/v1/me/playback').flush({
+      id: 's1',
+      userId: 'u1',
+      trackId: 't7',
+      deviceId: 'phone',
+      contextType: 'Album',
+      contextExternalId: 'a1',
+      currentPositionMs: 42_000,
+      isPlaying: true,
+      isShuffled: false,
+      repeatMode: 'Off',
+      updatedAtUtc: '2026-11-20T00:00:00Z',
+    });
+    flushTrack(http, 't7');
+    await settle();
+    http.expectNone('/api/v1/me/playback/pause');
   });
 
   it('restarts the song on "previous" once it has played a few seconds', async () => {
@@ -230,6 +280,47 @@ describe('PlayerService', () => {
     expect(http.expectOne('/api/v1/me/playback/seek').request.body.positionMs).toBe(90_000);
   });
 
+  it('seeks by an offset within the song (shortcuts and media keys)', async () => {
+    const { player, http, engine } = signedIn();
+    player.play({ kind: 'album', id: 'a1' });
+    expectPost(http, 'play').flush(stream('t1'));
+    flushTrack(http, 't1');
+    await settle();
+
+    engine.currentTime.set(3);
+    player.seekBy(-5);
+    expect(engine.seek).toHaveBeenLastCalledWith(0);
+    http.expectOne('/api/v1/me/playback/seek').flush(null);
+
+    engine.currentTime.set(178);
+    player.seekBy(5);
+    expect(engine.seek).toHaveBeenLastCalledWith(180);
+    http.expectOne('/api/v1/me/playback/seek').flush(null);
+
+    player.seekToSeconds(42);
+    expect(engine.seek).toHaveBeenLastCalledWith(42);
+    http.expectOne('/api/v1/me/playback/seek').flush(null);
+  });
+
+  it('only plays on "resume" and only pauses on "pause" (the media keys send them separately)', async () => {
+    const { player, http, engine } = signedIn();
+    player.play({ kind: 'album', id: 'a1' });
+    expectPost(http, 'play').flush(stream('t1'));
+    flushTrack(http, 't1');
+    await settle();
+
+    engine.play.mockClear();
+    player.resume();
+    expect(engine.play).not.toHaveBeenCalled();
+
+    player.pause();
+    expect(engine.pause).toHaveBeenCalledTimes(1);
+    http.expectOne('/api/v1/me/playback/sync').flush(null);
+    expectPost(http, 'pause').flush(null);
+    player.pause();
+    expect(engine.pause).toHaveBeenCalledTimes(1);
+  });
+
   it('takes shuffle and repeat from the server', async () => {
     const { player, http } = signedIn();
     player.play({ kind: 'album', id: 'a1' });
@@ -312,5 +403,18 @@ describe('PlayerService', () => {
     TestBed.tick();
     expect(engine.volume).toBe(0);
     expect(player.volume()).toBe(60);
+  });
+
+  it('changes the volume by steps, within 0–100, unmuting when raised', () => {
+    const { player } = signedIn();
+    player.setVolume(95);
+    player.changeVolume(10);
+    expect(player.volume()).toBe(100);
+    player.toggleMute();
+    player.changeVolume(10);
+    expect(player.muted()).toBe(false);
+    expect(player.volume()).toBe(10);
+    player.changeVolume(-20);
+    expect(player.effectiveVolume()).toBe(0);
   });
 });

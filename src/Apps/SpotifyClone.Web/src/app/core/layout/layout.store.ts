@@ -40,11 +40,14 @@ export class LayoutStore {
   private readonly _rightPanel = signal<RightPanel | null>('now-playing');
   private readonly _rightPanelWidth = signal<number>(RIGHT_PANEL_WIDTH.default);
   private readonly _mainScrollTop = signal(0);
+  private readonly _fullScreenPlayer = signal(false);
 
   readonly libraryCollapsed = this._libraryCollapsed.asReadonly();
   readonly rightPanel = this._rightPanel.asReadonly();
   readonly rightPanelWidth = this._rightPanelWidth.asReadonly();
   readonly mainScrollTop = this._mainScrollTop.asReadonly();
+  /** The full screen player (desktop) / the expanded player (phones). */
+  readonly fullScreenPlayer = this._fullScreenPlayer.asReadonly();
 
   /** Width the library actually renders at. */
   readonly libraryWidth = computed(() =>
@@ -101,6 +104,14 @@ export class LayoutStore {
 
   closeRightPanel(): void {
     this._rightPanel.set(null);
+  }
+
+  openFullScreenPlayer(): void {
+    this._fullScreenPlayer.set(true);
+  }
+
+  closeFullScreenPlayer(): void {
+    this._fullScreenPlayer.set(false);
   }
 
   setMainScrollTop(scrollTop: number): void {

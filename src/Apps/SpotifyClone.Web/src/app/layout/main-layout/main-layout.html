@@ -56,6 +56,9 @@
 </div>
 
 <app-now-playing-bar />
+@if (layout.fullScreenPlayer()) {
+  <app-full-screen-player />
+}
 <app-toast />
 
 @if (viewport.isMobile()) {

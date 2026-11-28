@@ -229,20 +229,44 @@
   color: var(--primary-green-color);
 }
 
-.now-playing-bar__player--repeat-btn.repeat-one {
+// Like Spotify: a green dot under shuffle or repeat while it's on, and a "1" on repeat-one.
+.now-playing-bar__player--shuffle-btn,
+.now-playing-bar__player--repeat-btn {
   position: relative;
+}
 
-  &::after {
-    background-color: var(--primary-green-color);
-    border-radius: 50%;
-    bottom: 2px;
-    content: '';
-    height: 4px;
-    left: 50%;
-    position: absolute;
-    transform: translateX(-50%);
-    width: 4px;
-  }
+.now-playing-bar__player--shuffle-btn.active::after,
+.now-playing-bar__player--repeat-btn.active::after {
+  background-color: var(--primary-green-color);
+  border-radius: 50%;
+  bottom: -2px;
+  content: '';
+  height: 4px;
+  left: 50%;
+  position: absolute;
+  transform: translateX(-50%);
+  width: 4px;
+}
+
+.now-playing-bar__player--repeat-icon {
+  position: relative;
+}
+
+.now-playing-bar__repeat-one-badge {
+  align-items: center;
+  background-color: var(--primary-bg-color);
+  border-radius: 50%;
+  color: var(--primary-green-color);
+  display: flex;
+  font-size: 0.5rem;
+  font-weight: bold;
+  height: 9px;
+  justify-content: center;
+  line-height: 1;
+  position: absolute;
+  right: -4px;
+  top: -4px;
+  width: 9px;
 }
 
 .now-playing-bar__player--play-icon.paused {
@@ -349,6 +373,15 @@
     background-color: var(--primary-fg-color);
     height: 100%;
   }
+}
+
+// No lyrics in the API: dimmed like Spotify's button for a song without lyrics (still shows its tooltip).
+.now-playing-bar__lyrics-btn[aria-disabled='true'],
+.now-playing-bar__lyrics-btn[aria-disabled='true']:hover {
+  color: var(--light-gray-fg-color);
+  cursor: default;
+  opacity: 0.4;
+  transform: none;
 }
 
 // ---------------------------------------------------------------- nothing loaded yet (not in the mockup)

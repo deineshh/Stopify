@@ -45,10 +45,11 @@ export class PlayerService {
 
   readonly isPlaying = this.engine.playing.asReadonly();
   readonly isBuffering = this.engine.buffering.asReadonly();
+  /** Shuffle as the user set it: the session's, or a choice for the next play when there is none yet. */
   readonly shuffle = signal(false);
+  /** The session's shuffle on the server; null while there's no session (a new one starts unshuffled). */
+  private serverShuffle: boolean | null = null;
   readonly repeat = signal<RepeatMode>('off');
-  /** UI only: the API has no Liked Songs yet. */
-  readonly saved = signal(false);
   /** Bumped when a song is queued from here, so the queue panel reloads. */
   readonly queueRevision = signal(0);
 
@@ -167,6 +168,7 @@ export class PlayerService {
               tap(() => {
                 this.context.set({ kind: context.kind, id: context.id });
                 this.source.set(target);
+                this.applyShuffleChoice();
               }),
             );
         }),
@@ -223,13 +225,22 @@ export class PlayerService {
     this.seekTo((percent / 100) * this.durationSeconds());
   }
 
+  /**
+   * With a session, shuffles it on the server. Without one (nothing played yet) it's remembered
+   * and applied when playback starts, like Spotify's Shuffle button on a playlist page.
+   */
   toggleShuffle(): void {
-    if (this.track()) {
-      this.onThisDevice(() => this.api.toggleShuffle(this.deviceId)).subscribe({
-        next: (on) => this.shuffle.set(on),
-        error: () => this.toast.show("Couldn't change shuffle."),
-      });
+    if (!this.track()) {
+      this.shuffle.update((on) => !on);
+      return;
     }
+    this.onThisDevice(() => this.api.toggleShuffle(this.deviceId)).subscribe({
+      next: (on) => {
+        this.serverShuffle = on;
+        this.shuffle.set(on);
+      },
+      error: () => this.toast.show("Couldn't change shuffle."),
+    });
   }
 
   cycleRepeat(): void {
@@ -265,8 +276,38 @@ export class PlayerService {
     });
   }
 
-  toggleSaved(): void {
-    this.saved.update((saved) => !saved);
+  /** Media keys and shortcuts: seek by an offset (seconds, may be negative), within the song. */
+  seekBy(deltaSeconds: number): void {
+    if (!this.track()) {
+      return;
+    }
+    const duration = this.durationSeconds();
+    this.seekTo(Math.max(0, Math.min(duration || Infinity, this.positionSeconds() + deltaSeconds)));
+  }
+
+  /** Media keys (the OS "seek to" control): seek to a position in seconds. */
+  seekToSeconds(seconds: number): void {
+    if (this.track()) {
+      this.seekTo(Math.max(0, seconds));
+    }
+  }
+
+  /** Media keys send play and pause separately; these only act when they change something. */
+  resume(): void {
+    if (!this.isPlaying()) {
+      this.togglePlay();
+    }
+  }
+
+  pause(): void {
+    if (this.isPlaying()) {
+      this.togglePlay();
+    }
+  }
+
+  /** Volume by steps (shortcuts), 0–100. */
+  changeVolume(delta: number): void {
+    this.setVolume(Math.max(0, Math.min(100, this.effectiveVolume() + delta)));
   }
 
   toggleMute(): void {
@@ -299,9 +340,11 @@ export class PlayerService {
         } else if (options.restartWhenEmpty) {
           this.seekTo(0);
         } else {
-          // End of the queue: stop at the start of the last song.
+          // End of the queue: stop at the start of the last song, and tell the API it stopped
+          // (it keeps reporting the session as playing otherwise).
           this.engine.pause();
           this.engine.seek(0);
+          this.reportStopped(0);
         }
       },
       error: (error: unknown) => this.toast.show(playbackErrorMessage(error)),
@@ -311,7 +354,6 @@ export class PlayerService {
   private startStream(trackId: string, url: string, startSeconds: number, autoplay = true): void {
     this.restoredPosition.set(0);
     if (this.track()?.id !== trackId) {
-      this.saved.set(false);
       this.lookup.track(trackId).subscribe((track) => this.track.set(track));
     }
     void this.engine.load(url, startSeconds, autoplay);
@@ -359,14 +401,42 @@ export class PlayerService {
     );
   }
 
-  /** Albums and playlists play as they are; an artist plays their newest track's album from that track. */
+  /**
+   * Albums and playlists play as they are; an artist plays their newest track's album from that
+   * track. With shuffle on and no song picked, a random one starts, like on Spotify. (It also has
+   * to: given no start song, the API shuffles an empty queue, and nothing follows the first song.)
+   */
   private resolve(target: PlaybackTarget): Observable<{ kind: 'album' | 'playlist'; id: string; trackId?: string } | null> {
-    if (target.kind !== 'artist') {
+    if (target.kind === 'artist') {
+      return this.catalog.tracks({ mainArtistIds: [target.id] }, { pageSize: 1 }).pipe(
+        map(({ items: [track] }) => (track?.albumId ? { kind: 'album' as const, id: track.albumId, trackId: track.id } : null)),
+      );
+    }
+    if (target.trackId || !this.shuffle()) {
       return of(target);
     }
-    return this.catalog.tracks({ mainArtistIds: [target.id] }, { pageSize: 1 }).pipe(
-      map(({ items: [track] }) => (track?.albumId ? { kind: 'album' as const, id: track.albumId, trackId: track.id } : null)),
+    const trackIds =
+      target.kind === 'album'
+        ? this.catalog.album(target.id).pipe(map((album) => album.tracks.filter((t) => t.status !== 'draft').map((t) => t.id)))
+        : this.catalog.playlist(target.id).pipe(map((playlist) => playlist.tracks.map((t) => t.id)));
+    return trackIds.pipe(
+      map((ids) => ({ kind: target.kind, id: target.id, trackId: ids.length ? ids[Math.floor(Math.random() * ids.length)] : undefined })),
     );
+  }
+
+  /** A new session starts unshuffled: switch it on if the user chose shuffle before playing. */
+  private applyShuffleChoice(): void {
+    this.serverShuffle ??= false;
+    if (this.shuffle() === this.serverShuffle) {
+      return;
+    }
+    this.api.toggleShuffle(this.deviceId).subscribe({
+      next: (on) => {
+        this.serverShuffle = on;
+        this.shuffle.set(on);
+      },
+      error: () => this.toast.show("Couldn't change shuffle."),
+    });
   }
 
   private restore(): void {
@@ -382,9 +452,23 @@ export class PlayerService {
       (kind === 'album' || kind === 'playlist') && session.contextExternalId ? { kind, id: session.contextExternalId } : null,
     );
     this.shuffle.set(session.isShuffled);
+    this.serverShuffle = session.isShuffled;
     this.repeat.set(toRepeatMode(session.repeatMode));
     this.restoredPosition.set(session.currentPositionMs / 1000);
     this.lookup.track(trackId).subscribe((track) => this.track.set(track));
+    // "Playing" on this device, but this page just loaded and plays nothing: the tab was closed
+    // or reloaded mid-song. Say so, or the session looks busy to every other device.
+    if (session.isPlaying && session.deviceId === this.deviceId) {
+      this.reportStopped(session.currentPositionMs / 1000);
+    }
+  }
+
+  /** Records where playback stopped on this device and marks the session paused. */
+  private reportStopped(positionSeconds: number): void {
+    this.api
+      .sync(this.deviceId, positionSeconds * 1000)
+      .pipe(switchMap(() => this.api.pause(this.deviceId)))
+      .subscribe({ error: () => undefined });
   }
 
   private reset(): void {
@@ -394,6 +478,7 @@ export class PlayerService {
     this.context.set(null);
     this.source.set(null);
     this.shuffle.set(false);
+    this.serverShuffle = null;
     this.repeat.set('off');
     this.restoredPosition.set(0);
   }

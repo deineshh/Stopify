@@ -2,6 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { NowPlayingPanel } from './now-playing-panel';
 import { playbackTestBed } from '../../testing/playback.harness';
 import { albumDto, artistDto, trackDto } from '../../testing/catalog.fixtures';
+import { flushAnyLibrary } from '../../testing/library.fixtures';
+import { LayoutStore } from '@core/layout/layout.store';
+import { ToastService } from '@core/notifications/toast.service';
 
 describe('NowPlayingPanel', () => {
   function setup() {
@@ -9,6 +12,8 @@ describe('NowPlayingPanel', () => {
     const fixture = TestBed.createComponent(NowPlayingPanel);
     fixture.detectChanges();
     const render = async () => {
+      TestBed.tick();
+      flushAnyLibrary(bed.http); // The song menu's "Add to playlist" list.
       await bed.settle();
       fixture.detectChanges();
     };
@@ -59,5 +64,45 @@ describe('NowPlayingPanel', () => {
     fixture.detectChanges();
     expect(follow.textContent).toContain('Unfollow');
     expect(el.querySelector('.now-playing-view__artist-info--description')).toBeNull();
+  });
+
+  async function playing(ctx: ReturnType<typeof setup>) {
+    await ctx.startPlaying({ kind: 'album', id: 'a1' }, 't1');
+    TestBed.tick();
+    for (const req of ctx.http.match('/api/v1/albums/a1')) req.flush(albumDto('a1'));
+    ctx.http.expectOne('/api/v1/artists/desh').flush({ ...artistDto('desh', 'DESH'), bio: null, banner: null, gallery: [] });
+    ctx.http.expectOne('/api/v1/me/playback/queue').flush({ currentTrack: null, tracksInQueue: [] });
+    await ctx.render();
+  }
+
+  it('copies a link to the song (its album) and says so', async () => {
+    const ctx = setup();
+    await playing(ctx);
+    const writeText = vi.fn(async () => undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+
+    ctx.el.querySelector<HTMLButtonElement>('.now-playing-view__track--copy-link-btn')!.click();
+    await Promise.resolve();
+    expect(writeText).toHaveBeenCalledWith(`${location.origin}/album/a1`);
+    expect(TestBed.inject(ToastService).current()?.text).toBe('Link copied to clipboard');
+    delete (navigator as { clipboard?: unknown }).clipboard;
+  });
+
+  it('expands to the full screen player and opens the song menu', async () => {
+    const ctx = setup();
+    await playing(ctx);
+    ctx.el.querySelector<HTMLButtonElement>('.now-playing-view__header--expand-btn')!.click();
+    expect(TestBed.inject(LayoutStore).fullScreenPlayer()).toBe(true);
+
+    const more = ctx.el.querySelector<HTMLButtonElement>('.now-playing-view__header--more-btn')!;
+    expect(more.title).toBe('More options for Song t1');
+    more.click();
+    ctx.fixture.detectChanges();
+    expect(document.querySelector('.menu')?.textContent).toContain('Add to queue');
+  });
+
+  it("doesn't offer a song menu before anything plays", () => {
+    const { el } = setup();
+    expect(el.querySelector('.now-playing-view__header--more-btn')).toBeNull();
   });
 });

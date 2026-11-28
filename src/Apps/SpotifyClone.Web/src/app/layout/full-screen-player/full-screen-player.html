@@ -1,0 +1,173 @@
+@let track = player.track();
+@let context = nowPlaying.context();
+<div class="full-screen-player__backdrop" aria-hidden="true" [style.background-image]="track?.cover ? 'url(' + track!.cover + ')' : null"></div>
+
+<div class="full-screen-player__content" cdkTrapFocus>
+  <header class="full-screen-player__header">
+    <button
+      #closeButton
+      class="full-screen-player__close-btn full-screen-player__btn"
+      type="button"
+      [title]="closeLabel()"
+      (click)="close()"
+    >
+      <fa-icon [icon]="['fas', viewport.isMobile() ? 'chevron-down' : 'compress']" />
+    </button>
+    <div class="full-screen-player__context">
+      @if (context) {
+        <span class="full-screen-player__context-label">Playing from</span>
+        <a class="full-screen-player__context-name" [routerLink]="context.link" (click)="navigated()">{{ context.name }}</a>
+      }
+    </div>
+    @if (track) {
+      @for (current of [track]; track current.id) {
+        <app-track-menu #trackMenu />
+        <button
+          class="full-screen-player__more-btn full-screen-player__btn"
+          type="button"
+          [title]="'More options for ' + current.title"
+          [cdkMenuTriggerFor]="trackMenu.template()"
+          [cdkMenuTriggerData]="{ $implicit: current }"
+        >
+          <fa-icon [icon]="['fas', 'ellipsis']" />
+        </button>
+      }
+    }
+  </header>
+
+  @if (track) {
+    <div class="full-screen-player__stage">
+      <img class="full-screen-player__cover" [src]="track.cover" [alt]="track.title + ' cover'" />
+      <div class="full-screen-player__info">
+        <div class="full-screen-player__titles">
+          <a
+            class="full-screen-player__title"
+            [routerLink]="track.album.id ? ['/album', track.album.id] : null"
+            (click)="navigated()"
+          >{{ track.title }}</a>
+          <p class="full-screen-player__artists" [title]="track.artists | artistNames">
+            @for (artist of track.artists; track artist.id; let last = $last) {
+              <a class="full-screen-player__artist" [routerLink]="['/artist', artist.id]" (click)="navigated()">{{ artist.name }}</a>@if (!last) {<span>, </span>}
+            }
+          </p>
+        </div>
+        @let liked = likedSongs.isLiked(track.id);
+        <button
+          class="full-screen-player__save-btn"
+          type="button"
+          [class.saved]="liked"
+          [title]="liked ? 'Remove from Liked Songs' : 'Add to Liked Songs'"
+          [attr.aria-pressed]="liked"
+          (click)="likedSongs.toggle(track)"
+        >
+          <fa-icon [icon]="['fas', liked ? 'check' : 'plus']" />
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="full-screen-player__stage full-screen-player__stage--empty">
+      <p class="full-screen-player__empty">Nothing playing yet</p>
+    </div>
+  }
+
+  <div class="full-screen-player__progress">
+    <span class="full-screen-player__time full-screen-player__time--position">{{
+      track ? (player.positionSeconds() | duration) : '-:--'
+    }}</span>
+    <div class="full-screen-player__slider">
+      <app-range-slider
+        label="Change progress"
+        [step]="0.1"
+        [value]="player.progress()"
+        [valueText]="player.positionSeconds() | duration"
+        [disabled]="!track"
+        (valueChange)="player.scrub($event)"
+        (committed)="player.seek($event)"
+      />
+    </div>
+    <span class="full-screen-player__time full-screen-player__time--duration">{{
+      track ? (player.durationSeconds() | duration) : '-:--'
+    }}</span>
+  </div>
+
+  <div class="full-screen-player__controls">
+    <div class="full-screen-player__controls-side full-screen-player__controls-side--start">
+      <button appDevicePicker class="full-screen-player__btn">
+        <fa-icon [icon]="['fas', 'computer']" />
+      </button>
+    </div>
+    <div class="full-screen-player__controls-main">
+      <button
+        class="full-screen-player__btn full-screen-player__toggle-btn"
+        type="button"
+        [class.active]="player.shuffle()"
+        [title]="player.shuffle() ? 'Disable shuffle' : 'Enable shuffle'"
+        [attr.aria-pressed]="player.shuffle()"
+        [disabled]="!track"
+        (click)="player.toggleShuffle()"
+      >
+        <fa-icon [icon]="['fas', 'shuffle']" />
+      </button>
+      <button
+        class="full-screen-player__btn full-screen-player__skip-btn"
+        type="button"
+        title="Previous"
+        [disabled]="!track"
+        (click)="player.previous()"
+      >
+        <fa-icon [icon]="['fas', 'backward-step']" />
+      </button>
+      <button
+        class="full-screen-player__play-btn"
+        type="button"
+        [title]="player.isPlaying() ? 'Pause' : 'Play'"
+        [disabled]="!track"
+        [attr.aria-busy]="player.isBuffering()"
+        (click)="player.togglePlay()"
+      >
+        <fa-icon [icon]="['fas', player.isPlaying() ? 'pause' : 'play']" [class.full-screen-player__play-icon]="!player.isPlaying()" />
+      </button>
+      <button
+        class="full-screen-player__btn full-screen-player__skip-btn"
+        type="button"
+        title="Next"
+        [disabled]="!track"
+        (click)="player.next()"
+      >
+        <fa-icon [icon]="['fas', 'forward-step']" />
+      </button>
+      <button
+        class="full-screen-player__btn full-screen-player__toggle-btn"
+        type="button"
+        [class.active]="player.repeat() !== 'off'"
+        [title]="repeatTitle()"
+        [attr.aria-label]="player.repeat() === 'off' ? 'Repeat: off' : player.repeat() === 'all' ? 'Repeat: all' : 'Repeat: one song'"
+        [disabled]="!track"
+        (click)="player.cycleRepeat()"
+      >
+        <span class="full-screen-player__repeat-icon">
+          <fa-icon [icon]="['fas', 'repeat']" />
+          @if (player.repeat() === 'one') {
+            <span class="full-screen-player__repeat-one-badge" aria-hidden="true">1</span>
+          }
+        </span>
+      </button>
+    </div>
+    <div class="full-screen-player__controls-side full-screen-player__controls-side--end">
+      <div class="full-screen-player__volume">
+        <button
+          class="full-screen-player__btn"
+          type="button"
+          [title]="player.muted() ? 'Unmute' : 'Mute'"
+          [attr.aria-pressed]="player.muted()"
+          (click)="player.toggleMute()"
+        >
+          <fa-icon [icon]="['fas', player.effectiveVolume() === 0 ? 'volume-xmark' : 'volume-high']" />
+        </button>
+        <div class="full-screen-player__volume-slider">
+          <app-range-slider label="Change volume" [value]="player.effectiveVolume()" (valueChange)="player.setVolume($event)" />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

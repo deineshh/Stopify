@@ -1,0 +1,446 @@
+@use 'breakpoints' as bp;
+
+:host {
+  background-color: #121212;
+  color: var(--primary-fg-color);
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  position: fixed;
+  z-index: 90;
+}
+
+.full-screen-player__backdrop {
+  background-color: #2a2a2a;
+  background-position: center;
+  background-size: cover;
+  filter: blur(64px) brightness(0.45) saturate(1.3);
+  inset: -96px;
+  position: absolute;
+  z-index: -1;
+}
+
+.full-screen-player__content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  height: 100%;
+  padding: 32px 48px 32px;
+}
+
+// ---------------------------------------------------------------- header
+
+.full-screen-player__header {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+}
+
+.full-screen-player__context {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.full-screen-player__context-label {
+  color: var(--light-gray-fg-color);
+  font-size: 0.75rem;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.full-screen-player__context-name {
+  font-size: 0.95rem;
+  font-weight: bold;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.full-screen-player__context-name:hover,
+.full-screen-player__title:hover,
+.full-screen-player__artist:hover {
+  text-decoration: underline;
+}
+
+// Desktop: the close button sits top right, like Spotify's "Exit full screen".
+.full-screen-player__close-btn {
+  order: 3;
+}
+
+// ---------------------------------------------------------------- song
+
+.full-screen-player__stage {
+  align-items: flex-end;
+  display: flex;
+  flex: 1;
+  gap: 32px;
+  min-height: 0;
+}
+
+.full-screen-player__stage--empty {
+  align-items: center;
+  justify-content: center;
+}
+
+.full-screen-player__empty {
+  color: var(--light-gray-fg-color);
+  font-size: 1.25rem;
+  font-weight: bold;
+}
+
+.full-screen-player__cover {
+  aspect-ratio: 1 / 1;
+  border-radius: 8px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6);
+  flex-shrink: 0;
+  height: min(40vh, 400px);
+  object-fit: cover;
+}
+
+.full-screen-player__info {
+  align-items: flex-end;
+  display: flex;
+  flex: 1;
+  gap: 24px;
+  min-width: 0;
+}
+
+.full-screen-player__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.full-screen-player__title {
+  display: -webkit-box;
+  font-size: clamp(2rem, 4.5vw, 4.5rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.full-screen-player__artists {
+  color: var(--light-gray-fg-color);
+  font-size: clamp(1rem, 1.6vw, 1.5rem);
+  font-weight: bold;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.full-screen-player__artist:hover {
+  color: var(--primary-fg-color);
+}
+
+.full-screen-player__save-btn {
+  align-items: center;
+  border: 2px solid var(--light-gray-fg-color);
+  border-radius: 50%;
+  color: var(--light-gray-fg-color);
+  display: flex;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  height: 24px;
+  justify-content: center;
+  margin-bottom: 6px;
+  transition: transform 0.1s ease-in-out;
+  width: 24px;
+}
+
+.full-screen-player__save-btn:hover {
+  border-color: var(--primary-fg-color);
+  color: var(--primary-fg-color);
+  transform: scale(1.05);
+}
+
+.full-screen-player__save-btn.saved {
+  background-color: var(--primary-green-color);
+  border-color: var(--primary-green-color);
+  color: black;
+}
+
+// ---------------------------------------------------------------- progress and controls
+
+.full-screen-player__progress {
+  align-items: center;
+  color: var(--light-gray-fg-color);
+  display: flex;
+  font-size: 0.85rem;
+  font-weight: bold;
+  gap: 12px;
+}
+
+.full-screen-player__slider {
+  align-items: center;
+  display: flex;
+  flex: 1;
+}
+
+.full-screen-player__time {
+  font-variant-numeric: tabular-nums;
+  min-width: 40px;
+  white-space: nowrap;
+}
+
+.full-screen-player__time--position {
+  text-align: right;
+}
+
+.full-screen-player__controls {
+  align-items: center;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.full-screen-player__controls-side {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.full-screen-player__controls-side--end {
+  justify-content: flex-end;
+}
+
+.full-screen-player__controls-main {
+  align-items: center;
+  display: flex;
+  gap: 20px;
+}
+
+.full-screen-player__btn {
+  align-items: center;
+  color: var(--light-gray-fg-color);
+  display: inline-flex;
+  font-size: 1.15rem;
+  justify-content: center;
+  padding: 8px;
+  position: relative;
+  transition: color 0.1s ease-in-out, transform 0.1s ease-in-out;
+}
+
+.full-screen-player__btn:hover:not(:disabled) {
+  color: var(--primary-fg-color);
+  transform: scale(1.05);
+}
+
+.full-screen-player__btn:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.full-screen-player__btn.active,
+.full-screen-player__btn.active:hover {
+  color: var(--primary-green-color);
+}
+
+.full-screen-player__toggle-btn.active::after {
+  background-color: var(--primary-green-color);
+  border-radius: 50%;
+  bottom: 0;
+  content: '';
+  height: 4px;
+  left: 50%;
+  position: absolute;
+  transform: translateX(-50%);
+  width: 4px;
+}
+
+.full-screen-player__repeat-icon {
+  display: inline-flex;
+  position: relative;
+}
+
+.full-screen-player__repeat-one-badge {
+  background-color: var(--primary-green-color);
+  border-radius: 50%;
+  color: black;
+  font-size: 0.55rem;
+  font-weight: bold;
+  height: 11px;
+  line-height: 11px;
+  position: absolute;
+  right: -6px;
+  text-align: center;
+  top: -5px;
+  width: 11px;
+}
+
+.full-screen-player__skip-btn {
+  font-size: 1.6rem;
+}
+
+.full-screen-player__play-btn {
+  align-items: center;
+  background-color: var(--primary-fg-color);
+  border-radius: 50%;
+  color: black;
+  display: inline-flex;
+  font-size: 1.5rem;
+  height: 56px;
+  justify-content: center;
+  transition: transform 0.1s ease-in-out;
+  width: 56px;
+}
+
+.full-screen-player__play-btn:hover:not(:disabled) {
+  transform: scale(1.05);
+}
+
+.full-screen-player__play-btn:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.full-screen-player__play-icon {
+  margin-left: 3px;
+}
+
+.full-screen-player__volume {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+  width: 160px;
+}
+
+.full-screen-player__volume-slider {
+  align-items: center;
+  display: flex;
+  flex: 1;
+}
+
+// ---------------------------------------------------------------- phones: the expanded player
+
+@include bp.mobile {
+  .full-screen-player__content {
+    gap: 20px;
+    padding: max(16px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  }
+
+  .full-screen-player__close-btn {
+    order: 0;
+  }
+
+  .full-screen-player__context {
+    align-items: center;
+    text-align: center;
+  }
+
+  .full-screen-player__context-label {
+    font-size: 0.65rem;
+  }
+
+  .full-screen-player__context-name {
+    font-size: 0.85rem;
+    max-width: 100%;
+  }
+
+  .full-screen-player__stage {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 24px;
+    justify-content: flex-end;
+  }
+
+  .full-screen-player__cover {
+    align-self: center;
+    height: auto;
+    max-height: 100%;
+    max-width: 100%;
+    min-height: 0;
+    width: min(100%, 52vh);
+  }
+
+  .full-screen-player__info {
+    align-items: center;
+    flex: 0 0 auto;
+    justify-content: space-between;
+  }
+
+  .full-screen-player__title {
+    font-size: 1.5rem;
+    -webkit-line-clamp: 1;
+  }
+
+  .full-screen-player__artists {
+    font-size: 1rem;
+    font-weight: normal;
+  }
+
+  .full-screen-player__save-btn {
+    margin-bottom: 0;
+  }
+
+  // The times go under the slider, at its ends.
+  .full-screen-player__progress {
+    display: grid;
+    gap: 6px 0;
+    grid-template-areas:
+      'slider slider'
+      'position duration';
+    grid-template-columns: 1fr 1fr;
+    font-size: 0.75rem;
+  }
+
+  .full-screen-player__slider {
+    grid-area: slider;
+  }
+
+  .full-screen-player__time--position {
+    grid-area: position;
+    text-align: left;
+  }
+
+  .full-screen-player__time--duration {
+    grid-area: duration;
+    text-align: right;
+  }
+
+  .full-screen-player__controls {
+    grid-template-areas:
+      'main main'
+      'start end';
+    grid-template-columns: 1fr 1fr;
+    row-gap: 20px;
+  }
+
+  .full-screen-player__controls-main {
+    grid-area: main;
+    justify-content: space-between;
+  }
+
+  .full-screen-player__controls-side--start {
+    grid-area: start;
+  }
+
+  .full-screen-player__controls-side--end {
+    grid-area: end;
+  }
+
+  // Phones change the volume with their own buttons.
+  .full-screen-player__volume {
+    display: none;
+  }
+
+  .full-screen-player__play-btn {
+    height: 64px;
+    width: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .full-screen-player__btn,
+  .full-screen-player__play-btn,
+  .full-screen-player__save-btn {
+    transition: none;
+  }
+}

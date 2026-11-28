@@ -1,6 +1,7 @@
 @let track = player.track();
 @let context = nowPlaying.context();
 @let spotlight = nowPlaying.artist();
+<app-track-menu #trackMenu />
 <header class="now-playing-view__header">
   <div class="now-playing-view__header--title-group">
     <button
@@ -22,19 +23,27 @@
     }
   </div>
   <div class="now-playing-view__header--btns">
-    <button
-      class="now-playing-view__header--more-btn now-playing-view__header--btn"
-      type="button"
-      [title]="track ? 'More options for ' + track.title : 'More options'"
-    >
-      <span class="now-playing-view__header--more-icon now-playing-view__header--btn-icon">
-        <fa-icon [icon]="['fas', 'ellipsis']" />
-      </span>
-    </button>
+    @if (track) {
+      <!-- A new trigger per song: a CDK menu trigger keeps the data it was first opened with. -->
+      @for (current of [track]; track current.id) {
+        <button
+          class="now-playing-view__header--more-btn now-playing-view__header--btn"
+          type="button"
+          [title]="'More options for ' + current.title"
+          [cdkMenuTriggerFor]="trackMenu.template()"
+          [cdkMenuTriggerData]="{ $implicit: current }"
+        >
+          <span class="now-playing-view__header--more-icon now-playing-view__header--btn-icon">
+            <fa-icon [icon]="['fas', 'ellipsis']" />
+          </span>
+        </button>
+      }
+    }
     <button
       class="now-playing-view__header--expand-btn now-playing-view__header--btn"
       type="button"
       title="Expand Now Playing view"
+      (click)="layout.openFullScreenPlayer()"
     >
       <span class="now-playing-view__header--expand-icon now-playing-view__header--btn-icon">
         <fa-icon [icon]="['fas', 'up-right-and-down-left-from-center']" />
@@ -69,6 +78,7 @@
         class="now-playing-view__track--copy-link-btn now-playing-view__track--btn"
         type="button"
         title="Copy link to Song"
+        (click)="copyLink(track)"
       >
         <span class="now-playing-view__track--copy-link-icon">
           <fa-icon [icon]="['fas', 'upload']" />
@@ -77,13 +87,13 @@
       <button
         class="now-playing-view__track--save-btn now-playing-view__track--btn"
         type="button"
-        [class.saved]="player.saved()"
-        [title]="player.saved() ? 'Add to playlist' : 'Add to Liked Songs'"
-        [attr.aria-pressed]="player.saved()"
-        (click)="player.toggleSaved()"
+        [class.saved]="likedSongs.isLiked(track.id)"
+        [title]="likedSongs.isLiked(track.id) ? 'Remove from Liked Songs' : 'Add to Liked Songs'"
+        [attr.aria-pressed]="likedSongs.isLiked(track.id)"
+        (click)="likedSongs.toggle(track)"
       >
         <span class="now-playing-view__track-save-icon">
-          <fa-icon [icon]="['fas', player.saved() ? 'check' : 'plus']" />
+          <fa-icon [icon]="['fas', likedSongs.isLiked(track.id) ? 'check' : 'plus']" />
         </span>
       </button>
     </div>
@@ -126,9 +136,7 @@
   <section class="now-playing-view__credits now-playing-view__section">
     <div class="now-playing-view__credits--header-group">
       <h2 class="now-playing-view__credits--title now-playing-view__section--title">Credits</h2>
-      <button class="now-playing-view__credits--show-all-btn now-playing-view__section--more-btn" type="button">
-        <span class="now-playing-view__credits--show-all-span now-playing-view__section--more-span">Show all</span>
-      </button>
+      <!-- Spotify's "Show all" opens the full credits; every credit the API has is already listed here. -->
     </div>
     <div class="now-playing-view__credits--main-group">
       @for (credit of credits(); track credit.artist.id) {

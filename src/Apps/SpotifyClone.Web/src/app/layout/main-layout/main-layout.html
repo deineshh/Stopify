@@ -57,7 +57,10 @@
 
 <app-now-playing-bar />
 @if (layout.fullScreenPlayer()) {
-  <app-full-screen-player />
+  <!-- Loaded the first time it opens: most sessions never use it. -->
+  @defer (on immediate) {
+    <app-full-screen-player />
+  }
 }
 <app-toast />
 

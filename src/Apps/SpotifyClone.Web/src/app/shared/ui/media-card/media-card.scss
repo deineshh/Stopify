@@ -62,10 +62,6 @@
   font-size: 1.08rem;
 }
 
-.track-item__title-anchor:hover {
-  text-decoration: underline;
-}
-
 .track-item__title-anchor[href]::after,
 .track-item__card-link {
   border-radius: inherit;
@@ -88,10 +84,6 @@
 .track-item__description-section::after {
   content: "•";
   margin-left: -1px;
-}
-
-.track-item__author:hover {
-  text-decoration: underline;
 }
 
 .track-item__author:not(.last-author)::after {

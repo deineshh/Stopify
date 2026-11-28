@@ -182,11 +182,6 @@
   margin-right: -1px;
 }
 
-.track-table__track--author-anchor:hover,
-.track-table__track--album-anchor:hover {
-  text-decoration: underline;
-}
-
 .track-table__track--author-anchor,
 .track-table__track--album-anchor {
   transition: .1s color ease-in-out;

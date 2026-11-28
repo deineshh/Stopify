@@ -60,12 +60,6 @@
   white-space: nowrap;
 }
 
-.full-screen-player__context-name:hover,
-.full-screen-player__title:hover,
-.full-screen-player__artist:hover {
-  text-decoration: underline;
-}
-
 // Desktop: the close button sits top right, like Spotify's "Exit full screen".
 .full-screen-player__close-btn {
   order: 3;

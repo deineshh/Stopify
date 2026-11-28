@@ -76,10 +76,6 @@
   font-size: .9rem;
 }
 
-.now-playing-bar__track-info--title-anchor:hover {
-  text-decoration: underline;
-}
-
 .now-playing-bar__track-info--artists {
   color: var(--light-gray-fg-color);
   font-size: .75rem;
@@ -87,7 +83,6 @@
 
 .now-playing-bar__track-info--artist-anchor:hover {
   color: var(--primary-fg-color);
-  text-decoration: underline;
 }
 
 .now-playing-bar__track-info--artist-seperator {

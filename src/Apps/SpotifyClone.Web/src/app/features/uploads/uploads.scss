@@ -219,10 +219,6 @@
   margin: 0;
 }
 
-.uploads__album-title a:hover {
-  text-decoration: underline;
-}
-
 .uploads__tag {
   background-color: var(--primary-fg-color);
   border-radius: 2px;
@@ -294,8 +290,8 @@
   font-size: .8rem;
   gap: 4px;
   margin-left: 6px;
-  text-decoration: underline;
   white-space: nowrap;
+  font-weight: bold;
 }
 
 .uploads__link-btn fa-icon {

@@ -39,6 +39,9 @@ export interface TrackFilters {
   genreIds?: readonly string[];
 }
 
+/** The API's `PlaylistType` (case-sensitive in filters). */
+export type PlaylistType = 'UserCreated' | 'LikedTracks' | 'ArchivedTracks';
+
 export interface PlaylistFilters {
   name?: string;
   ownerId?: string;
@@ -97,8 +100,12 @@ export class CatalogApi {
   }
 
   /** The signed-in user's playlists (requires a session). */
-  myPlaylists(page: PageRequest = {}): Observable<Page<PlaylistSummaryDto>> {
-    return this.list<PlaylistSummaryDto>('/me/playlists', {}, page);
+  /**
+   * The signed-in user's playlists. `type` picks a kind (`LikedTracks` is the Liked Songs system
+   * playlist the API creates for every account; `UserCreated` the ones they made).
+   */
+  myPlaylists(page: PageRequest = {}, filters: { type?: PlaylistType } = {}): Observable<Page<PlaylistSummaryDto>> {
+    return this.list<PlaylistSummaryDto>('/me/playlists', { ...filters }, page);
   }
 
   search(term: string, limit = 20): Observable<SearchResultsDto> {

@@ -17,4 +17,9 @@ export interface LibraryItem {
   description?: string | null;
   /** The cover is an uploaded photo. */
   hasCustomCover?: boolean;
+  /** The Liked Songs system playlist: pinned, its own cover, can't be renamed or deleted. */
+  likedSongs?: boolean;
 }
+
+/** Liked Songs' cover everywhere (the API gives it none of its own). */
+export const LIKED_SONGS_COVER = '/assets/images/liked-songs.svg';

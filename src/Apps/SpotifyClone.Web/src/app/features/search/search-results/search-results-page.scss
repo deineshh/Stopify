@@ -221,6 +221,18 @@
   transform: scale(1.01);
 }
 
+.search-results__songs-item--save-btn.liked,
+.search-results__songs-item--save-btn:focus-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.search-results__songs-item--save-btn.liked {
+  background-color: var(--primary-green-color);
+  border-color: var(--primary-green-color);
+  color: black;
+}
+
 .search-results__songs-item--duration {
   color: var(--light-gray-fg-color);
   margin-right: 2px;

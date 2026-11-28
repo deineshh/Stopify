@@ -135,7 +135,7 @@
             [title]="item.title"
             [cdkContextMenuTriggerFor]="playlistMenu.template()"
             [cdkContextMenuTriggerData]="{ $implicit: refFor(item.id) }"
-            [cdkContextMenuDisabled]="!item.owned"
+            [cdkContextMenuDisabled]="!item.owned || !!item.likedSongs"
             [class.menu-open]="menuItemId() === item.id"
             (cdkContextMenuOpened)="menuItemId.set(item.id)"
             (cdkContextMenuClosed)="menuClosed(item.id)"

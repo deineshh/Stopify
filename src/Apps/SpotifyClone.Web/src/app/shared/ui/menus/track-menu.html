@@ -19,6 +19,11 @@
         <span class="menu__label">Add to playlist</span>
       </button>
     }
+    @let liked = likedSongs.isLiked(track.id);
+    <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="likedSongs.toggle(track)">
+      <fa-icon class="menu__icon" [class.menu__icon--liked]="liked" [icon]="['fas', liked ? 'circle-check' : 'circle-plus']" />
+      <span class="menu__label">{{ liked ? 'Remove from your Liked Songs' : 'Save to your Liked Songs' }}</span>
+    </button>
     @if (playlist()?.canRemove) {
       <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="removeFromPlaylist(track)">
         <fa-icon class="menu__icon" [icon]="['fas', 'trash-can']" />

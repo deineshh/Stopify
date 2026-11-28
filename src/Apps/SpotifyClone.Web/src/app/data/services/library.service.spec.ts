@@ -4,9 +4,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { LibraryService } from './library.service';
 import { mockAuthStore } from '../../testing/auth-store.mock';
+import { provideTestDefaults } from '../../testing/test-providers';
 import {
   flushLibrary,
+  flushLikedSongsLookup,
   isCollaborativePlaylistsRequest,
+  isLikedSongsRequest,
   isOwnPlaylistsRequest,
 } from '../../testing/library.fixtures';
 
@@ -31,8 +34,9 @@ describe('LibraryService', () => {
     return { service, http, auth };
   }
 
-  /** Lets the resource apply the response. */
+  /** Lets the resource apply the response (answering the Liked Songs lookup with "none"). */
   async function settle() {
+    flushLikedSongsLookup(TestBed.inject(HttpTestingController));
     await TestBed.inject(ApplicationRef).whenStable();
   }
 
@@ -152,5 +156,24 @@ describe('LibraryService', () => {
     flushLibrary(http, []);
     await settle();
     expect(service.error()).toBeFalsy();
+  });
+
+  it('pins Liked Songs first, with its own cover and song count, and keeps it out of "Add to playlist"', async () => {
+    // The full app setup: Liked Songs reads its revisions from the playlist editor.
+    TestBed.configureTestingModule({ providers: [...provideTestDefaults(), mockAuthStore('authenticated').provider] });
+    const service = TestBed.inject(LibraryService);
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.tick();
+    http.expectOne(isLikedSongsRequest).flush([playlist('liked', 'Liked Songs')]);
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+    await new Promise((resolve) => setTimeout(resolve));
+    http.expectOne('/api/v1/playlists/liked').flush({ ...playlist('liked', 'Liked Songs'), customCoverImageId: null, collaborators: [], tracks: [{ id: 't1', position: 0 }, { id: 't2', position: 1 }] });
+    flushLibrary(http, [playlist('p1', 'Road trip'), playlist('liked', 'Liked Songs')]);
+    await settle();
+
+    expect(service.items().map((item) => item.id)).toEqual(['liked', 'p1']);
+    expect(service.items()[0]).toMatchObject({ likedSongs: true, cover: '/assets/images/liked-songs.svg', subtitle: '2 songs' });
+    expect(service.editablePlaylists().map((item) => item.id)).toEqual(['p1']);
   });
 });

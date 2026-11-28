@@ -20,6 +20,7 @@ import { Track } from '@data/models/catalog.models';
 import { PlaybackContextRef, PlaybackTarget } from '@data/models/player.models';
 import { PlayerService } from '@data/services/player.service';
 import { CdkContextMenuTrigger, CdkMenuTrigger } from '@angular/cdk/menu';
+import { LikedSongs } from '@data/services/liked-songs.service';
 import { TrackMenu, TrackMenuMove, TrackMenuPlaylist } from '../menus/track-menu';
 import { DurationPipe } from '../../pipes/duration.pipe';
 import { ArtistNamesPipe } from '../../pipes/artist-names.pipe';
@@ -75,6 +76,7 @@ export class TrackTable {
   readonly context = input<PlaybackContextRef | null>(null);
 
   protected readonly player = inject(PlayerService);
+  protected readonly likedSongs = inject(LikedSongs);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 

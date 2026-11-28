@@ -6,7 +6,12 @@ import { LibrarySidebar } from './library-sidebar';
 import { provideTestDefaults } from '../../testing/test-providers';
 import { mockAuthStore } from '../../testing/auth-store.mock';
 import { TEST_USER } from '../../testing/auth.fixtures';
-import { flushLibrary, isCollaborativePlaylistsRequest, isOwnPlaylistsRequest } from '../../testing/library.fixtures';
+import {
+  flushLibrary,
+  flushLikedSongsLookup,
+  isCollaborativePlaylistsRequest,
+  isOwnPlaylistsRequest,
+} from '../../testing/library.fixtures';
 
 const playlist = (id: string, name: string) => ({
   id,
@@ -27,6 +32,7 @@ describe('LibrarySidebar', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const render = async () => {
+      flushLikedSongsLookup(http);
       await fixture.whenStable();
       fixture.detectChanges();
     };

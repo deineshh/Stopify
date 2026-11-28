@@ -7,6 +7,7 @@ import { switchMap, timer } from 'rxjs';
 import { CatalogService } from '@data/services/catalog.service';
 import { MediaCard as MediaCardModel, Track } from '@data/models/catalog.models';
 import { PlaybackTarget } from '@data/models/player.models';
+import { LikedSongs } from '@data/services/liked-songs.service';
 import { PlayerService } from '@data/services/player.service';
 import { FilterChip } from '@shared/ui/filter-chip/filter-chip';
 import { MediaCard } from '@shared/ui/media-card/media-card';
@@ -55,6 +56,7 @@ export class SearchResultsPage {
 
   private readonly catalog = inject(CatalogService);
   protected readonly player = inject(PlayerService);
+  protected readonly likedSongs = inject(LikedSongs);
   /** The song whose menu is open stays highlighted. */
   protected readonly menuSongId = signal<string | null>(null);
   /** Typing changes the route on every keystroke; wait for a pause before searching (browser only). */

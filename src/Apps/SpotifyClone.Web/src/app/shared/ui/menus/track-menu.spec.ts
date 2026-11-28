@@ -8,7 +8,7 @@ import { TrackReorder, TrackTable } from '../track-table/track-table';
 import { TrackMenuPlaylist } from './track-menu';
 import { provideTestDefaults } from '../../../testing/test-providers';
 import { mockAuthStore } from '../../../testing/auth-store.mock';
-import { flushLibrary } from '../../../testing/library.fixtures';
+import { flushLibrary, isLikedSongsRequest } from '../../../testing/library.fixtures';
 
 const pannonia: Track = {
   id: 't1',
@@ -99,7 +99,7 @@ describe('TrackMenu (through TrackTable)', () => {
     await rightClick(row);
     expect(menus().length).toBe(1);
     expect(menus()[0].getAttribute('role')).toBe('menu');
-    expect(labels(menus()[0])).toEqual(['Add to playlist', 'Add to queue', 'Go to artist', 'Go to album']);
+    expect(labels(menus()[0])).toEqual(['Add to playlist', 'Save to your Liked Songs', 'Add to queue', 'Go to artist', 'Go to album']);
   });
 
   it('opens from the "…" button too', async () => {
@@ -185,7 +185,7 @@ describe('TrackMenu (through TrackTable)', () => {
     host.reorderable.set(true);
     fixture.detectChanges();
     await rightClick(el.querySelectorAll<HTMLElement>('.track-table__track')[0]);
-    expect(labels(menus()[0])).toEqual(['Add to playlist', 'Move down', 'Add to queue', 'Go to artist', 'Go to album']);
+    expect(labels(menus()[0])).toEqual(['Add to playlist', 'Save to your Liked Songs', 'Move down', 'Add to queue', 'Go to artist', 'Go to album']);
     item(menus()[0], 'Move down').click();
     expect(host.moves).toEqual([{ trackId: 't1', from: 0, to: 1 }]);
 
@@ -201,5 +201,55 @@ describe('TrackMenu (through TrackTable)', () => {
     expect(labels(menus()[0])).not.toContain('Move down');
     item(menus()[0], 'Move up').click();
     expect(host.moves.at(-1)).toEqual({ trackId: 't1', from: 1, to: 0 });
+  });
+
+  it('saves to and removes from Liked Songs, from the menu and the row button', async () => {
+    TestBed.configureTestingModule({ providers: [...provideTestDefaults(), mockAuthStore('authenticated').provider] });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(Host);
+    fixture.detectChanges();
+    await settle();
+    http.expectOne(isLikedSongsRequest).flush([{ ...ownPlaylist('liked', 'Liked Songs') }]);
+    await settle();
+    http.expectOne('/api/v1/playlists/liked').flush({ ...ownPlaylist('liked', 'Liked Songs'), customCoverImageId: null, collaborators: [], tracks: [] });
+    flushLibrary(http, [ownPlaylist('liked', 'Liked Songs')]);
+    await settle();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const saveButton = () => el.querySelector<HTMLButtonElement>('.track-table__track--save-btn')!;
+    expect(saveButton().getAttribute('aria-pressed')).toBe('false');
+
+    await rightClick(el.querySelector<HTMLElement>('.track-table__track')!);
+    expect(labels(menus()[0])).toContain('Save to your Liked Songs');
+    // Liked Songs isn't one of the "Add to playlist" choices: it has its own item.
+    item(menus()[0], 'Save to your Liked Songs').click();
+    const add = http.expectOne('/api/v1/playlists/liked/tracks');
+    expect(add.request.body).toEqual({ trackId: 't1' });
+    fixture.detectChanges();
+    // Shows at once, before the API answers.
+    expect(saveButton().getAttribute('aria-pressed')).toBe('true');
+    expect(saveButton().classList).toContain('liked');
+    add.flush(null);
+    await settle();
+    for (const req of http.match((r) => r.url === '/api/v1/playlists/liked')) {
+      req.flush({ ...ownPlaylist('liked', 'Liked Songs'), customCoverImageId: null, collaborators: [], tracks: [{ id: 't1', position: 0 }] });
+    }
+    flushLibrary(http, [ownPlaylist('liked', 'Liked Songs')]);
+    await settle();
+    fixture.detectChanges();
+    expect(saveButton().title).toBe('Remove from Liked Songs');
+
+    // The row button removes it; a refusal puts it back.
+    saveButton().click();
+    fixture.detectChanges();
+    expect(saveButton().getAttribute('aria-pressed')).toBe('false');
+    http.expectOne('/api/v1/playlists/liked/tracks/t1').flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+    for (const req of http.match((r) => r.url === '/api/v1/playlists/liked')) {
+      req.flush({ ...ownPlaylist('liked', 'Liked Songs'), customCoverImageId: null, collaborators: [], tracks: [{ id: 't1', position: 0 }] });
+    }
+    await settle();
+    fixture.detectChanges();
+    expect(saveButton().getAttribute('aria-pressed')).toBe('true');
   });
 });

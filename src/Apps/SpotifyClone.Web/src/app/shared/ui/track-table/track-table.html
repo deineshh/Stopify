@@ -106,13 +106,18 @@
           </td>
         }
         <td class="track-table__track--duration-column">
+          @let liked = likedSongs.isLiked(track.id);
           <button
             class="track-table__track--save-btn"
             type="button"
-            [title]="track.saved ? 'Add to playlist' : 'Add to Liked Songs'"
+            [class.liked]="liked"
+            [title]="liked ? 'Remove from Liked Songs' : 'Add to Liked Songs'"
+            [attr.aria-label]="(liked ? 'Remove ' : 'Add ') + track.title + (liked ? ' from Liked Songs' : ' to Liked Songs')"
+            [attr.aria-pressed]="liked"
+            (click)="likedSongs.toggle(track)"
           >
             <span class="track-table__track--save-icon">
-              <fa-icon [icon]="['fas', track.saved ? 'check' : 'plus']" />
+              <fa-icon [icon]="['fas', liked ? 'check' : 'plus']" />
             </span>
           </button>
           &ngsp;<span class="track-table__track--duration-text">{{ track.durationSeconds | duration }}</span>

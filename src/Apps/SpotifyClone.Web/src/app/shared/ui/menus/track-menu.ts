@@ -6,6 +6,7 @@ import { AuthStore } from '@core/auth/auth.store';
 import { Track } from '@data/models/catalog.models';
 import { PlaylistRef } from '@data/models/playlist.models';
 import { LibraryService } from '@data/services/library.service';
+import { LikedSongs } from '@data/services/liked-songs.service';
 import { PlayerService } from '@data/services/player.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
 import { SubmenuTrigger } from './submenu-trigger';
@@ -42,6 +43,7 @@ export class TrackMenu {
   protected readonly auth = inject(AuthStore);
   protected readonly library = inject(LibraryService);
   private readonly player = inject(PlayerService);
+  protected readonly likedSongs = inject(LikedSongs);
   private readonly editor = inject(PlaylistEditor);
   private readonly router = inject(Router);
 

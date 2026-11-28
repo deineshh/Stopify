@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { LayoutStore } from '@core/layout/layout.store';
 import { LikedSongs } from '@data/services/liked-songs.service';
 import { PlayerService } from '@data/services/player.service';
@@ -32,8 +32,8 @@ describe('PlayerShortcuts', () => {
     const press = (init: KeyboardEventInit, target: HTMLElement = document.body) => {
       const event = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
       Object.defineProperty(event, 'target', { value: target });
-      const handled = shortcuts.handle(event);
-      return { handled, prevented: event.defaultPrevented };
+      shortcuts.handle(event);
+      return { handled: event.defaultPrevented, prevented: event.defaultPrevented };
     };
     return { shortcuts, player, likedSongs, layout, press };
   }
@@ -145,7 +145,28 @@ describe('PlayerShortcuts', () => {
     expect(press({ key: 'a' }).handled).toBe(false);
     const taken = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
     taken.preventDefault();
-    expect(shortcuts.handle(taken)).toBe(false);
+    shortcuts.handle(taken);
     expect(player.togglePlay).not.toHaveBeenCalled();
+  });
+
+  it("leaves typing alone when bound in a template like the app shell does (a handler returning false cancels the key)", () => {
+    @Component({ template: '<input type="text" />', host: { '(document:keydown)': 'shortcuts.handle($event)' } })
+    class Shell {
+      protected readonly shortcuts = inject(PlayerShortcuts);
+    }
+    const { player } = setup();
+    const fixture = TestBed.createComponent(Shell);
+    fixture.detectChanges();
+    const input = (fixture.nativeElement as HTMLElement).querySelector('input')!;
+    document.body.append(fixture.nativeElement);
+
+    const letter = new KeyboardEvent('keydown', { key: 'l', bubbles: true, cancelable: true });
+    input.dispatchEvent(letter);
+    expect(letter.defaultPrevented).toBe(false);
+
+    const space = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+    document.body.dispatchEvent(space);
+    expect(space.defaultPrevented).toBe(true);
+    expect(player.togglePlay).toHaveBeenCalledTimes(1);
   });
 });

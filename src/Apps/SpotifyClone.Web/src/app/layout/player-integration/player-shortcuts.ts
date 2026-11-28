@@ -49,18 +49,20 @@ export class PlayerShortcuts {
     { label: 'Keyboard shortcuts', keys: ['Ctrl', '/'] },
   ];
 
-  /** Handles a keydown; returns whether it was a shortcut (and then stops the browser's default). */
-  handle(event: KeyboardEvent): boolean {
+  /**
+   * Handles a keydown: runs the shortcut it is, if any, and stops the browser's default for it.
+   * Returns nothing on purpose: bound as `(document:keydown)="shortcuts.handle($event)"`, a `false`
+   * result would make Angular cancel every other key (no typing anywhere).
+   */
+  handle(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.isComposing) {
-      return false;
+      return;
     }
     const action = this.actionFor(event);
-    if (!action) {
-      return false;
+    if (action) {
+      event.preventDefault();
+      action();
     }
-    event.preventDefault();
-    action();
-    return true;
   }
 
   private actionFor(event: KeyboardEvent): (() => void) | null {

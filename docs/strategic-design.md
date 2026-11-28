@@ -106,6 +106,28 @@ Supporting because we don't use our own audio system to be unique.
 - Record full playback vs partial playback
 - List recently played items
 
+## Content Ingestion Subdomain (Supporting)
+
+Capabilities for getting music into the catalog quickly, from external sources.
+Supporting because it only feeds the catalog: the music itself stays owned by the Music Catalog and Playback & Streaming subdomains.
+
+### Import from External Sources
+
+- Import YouTube videos and playlists (more sources later: Spotify metadata, MusicBrainz, local files)
+- Read song metadata (title, artists, featured artists, album, release date, cover)
+- Warn about songs imported before
+
+### Resolve Metadata
+
+- Match artist and album names against the catalog
+- Choose existing artists/albums or create new ones before saving
+
+### Track Imports
+
+- Download, create catalog entries and convert audio in the background
+- Live progress per song and album
+- Retry failed songs, publish without them, cancel before anything is created
+
 ## Search Subdomain (Generic)
 
 Capabilities for music search.

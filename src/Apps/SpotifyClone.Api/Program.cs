@@ -21,10 +21,14 @@ using SpotifyClone.Billing.Infrastructure.Persistence.Database;
 using SpotifyClone.Catalog.Infrastructure.DependencyInjection;
 using SpotifyClone.Catalog.Infrastructure.Persistence.Database;
 using SpotifyClone.Catalog.Infrastructure.Persistence.Initialization;
+using SpotifyClone.Ingestion.Infrastructure.DependencyInjection;
+using SpotifyClone.Ingestion.Infrastructure.Notifications;
+using SpotifyClone.Ingestion.Infrastructure.Persistence.Database;
 using SpotifyClone.Playlists.Infrastructure.DependencyInjection;
 using SpotifyClone.Playlists.Infrastructure.Persistence.Database;
 using SpotifyClone.Search.Infrastructure.DependencyInjection;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
+using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Services;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Shared.BuildingBlocks.Infrastructure.DependencyInjection;
@@ -42,6 +46,7 @@ builder.Services.AddStreamingModule(builder.Configuration);
 builder.Services.AddPlaylistsModule(builder.Configuration);
 builder.Services.AddBillingModule(builder.Configuration);
 builder.Services.AddSearchModule(builder.Configuration);
+builder.Services.AddIngestionModule(builder.Configuration);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -56,7 +61,26 @@ builder.Services.AddHangfire(config => config
             .UseSimpleAssemblyNameTypeSerializer()
             .UseRecommendedSerializerSettings()
             .UseRedisStorage(builder.Configuration.GetConnectionString("Redis")));
-builder.Services.AddHangfireServer();
+
+// One server per queue: imports and ffmpeg conversions get their own small worker pools,
+// so they never take the workers the outbox processors need.
+builder.Services.AddHangfireServer(options =>
+{
+    options.ServerName = $"{Environment.MachineName}:{BackgroundJobQueues.Default}";
+    options.Queues = [BackgroundJobQueues.Default];
+});
+builder.Services.AddHangfireServer(options =>
+{
+    options.ServerName = $"{Environment.MachineName}:{BackgroundJobQueues.Ingestion}";
+    options.Queues = [BackgroundJobQueues.Ingestion];
+    options.WorkerCount = 2;
+});
+builder.Services.AddHangfireServer(options =>
+{
+    options.ServerName = $"{Environment.MachineName}:{BackgroundJobQueues.Media}";
+    options.Queues = [BackgroundJobQueues.Media];
+    options.WorkerCount = 2;
+});
 
 builder.Services.AddSignalR();
 
@@ -94,7 +118,7 @@ builder.Services
 
                 // 3. ПЕРЕВІРКА: Ми допомагаємо ТІЛЬКИ SignalR запитам
                 if (!string.IsNullOrEmpty(accessToken) &&
-                    path.StartsWithSegments("/hubs/streaming"))
+                    (path.StartsWithSegments("/hubs/streaming") || path.StartsWithSegments("/hubs/ingestion")))
                 {
                     context.Token = accessToken;
                 }
@@ -196,6 +220,7 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 
 app.MapHub<StreamingHub>("/hubs/streaming");
+app.MapHub<IngestionHub>("/hubs/ingestion");
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -229,6 +254,9 @@ if (app.Environment.IsDevelopment())
 
         BillingAppDbContext billingDb = services.GetRequiredService<BillingAppDbContext>();
         await billingDb.Database.MigrateAsync();
+
+        IngestionAppDbContext ingestionDb = services.GetRequiredService<IngestionAppDbContext>();
+        await ingestionDb.Database.MigrateAsync();
     }
 
     app.UseHttpsRedirection();
@@ -264,5 +292,6 @@ using (IServiceScope scope = app.Services.CreateScope())
     await app.UseSearchModule();
 }
 app.UseBillingModule();
+app.UseIngestionModule();
 
 await app.RunAsync();

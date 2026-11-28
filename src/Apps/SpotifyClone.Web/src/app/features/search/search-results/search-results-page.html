@@ -99,9 +99,18 @@
                   </div>
                 </div>
                 <div class="search-results__songs-item--right-group">
-                  <button class="search-results__songs-item--save-btn" type="button" title="Add to Liked Songs">
+                  @let liked = likedSongs.isLiked(song.id);
+                  <button
+                    class="search-results__songs-item--save-btn"
+                    type="button"
+                    [class.liked]="liked"
+                    [title]="liked ? 'Remove from Liked Songs' : 'Add to Liked Songs'"
+                    [attr.aria-label]="(liked ? 'Remove ' : 'Add ') + song.title + (liked ? ' from Liked Songs' : ' to Liked Songs')"
+                    [attr.aria-pressed]="liked"
+                    (click)="likedSongs.toggle(song)"
+                  >
                     <span class="search-results__songs-item--save-icon">
-                      <fa-icon [icon]="['fas', 'plus']" />
+                      <fa-icon [icon]="['fas', liked ? 'check' : 'plus']" />
                     </span>
                   </button>
                   @if (song.durationSeconds) {

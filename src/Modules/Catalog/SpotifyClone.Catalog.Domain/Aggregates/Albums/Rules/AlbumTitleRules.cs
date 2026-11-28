@@ -11,7 +11,9 @@ public static class AlbumTitleRules
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(title);
 
-        if (!Regex.IsMatch(title, @"^[a-zA-Z0-9\s.,?!-_]*$"))
+        // Any language's letters, numbers, punctuation and symbols (Hungarian "rút", "Beyoncé", "AC/DC");
+        // only control characters (line breaks, tabs, invisible formatting) are refused.
+        if (!Regex.IsMatch(title, @"^\P{C}*$"))
         {
             throw new InvalidAlbumTitleDomainException("Title contains invalid characters.");
         }

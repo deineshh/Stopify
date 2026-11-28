@@ -6,6 +6,7 @@
 @use 'reset';
 @use 'scrollbar';
 @use 'overlays';
+@use 'controls';
 
 html {
   background-color: var(--primary-bg-color);

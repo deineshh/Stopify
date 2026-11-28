@@ -54,8 +54,8 @@ internal sealed class RemoveTrackFromAlbumCommandHandler(
         }
 
         album.RemoveTrack(trackId);
-        _albumTrackDomainService.TryMarkAlbumAsReadyToPublish(album);
-        _albumTrackDomainService.ReevaluateAlbumType(album);
+        await _albumTrackDomainService.TryMarkAlbumAsReadyToPublishAsync(album, cancellationToken);
+        await _albumTrackDomainService.ReevaluateAlbumTypeAsync(album, cancellationToken);
 
         return new RemoveTrackFromAlbumCommandResult();
     }

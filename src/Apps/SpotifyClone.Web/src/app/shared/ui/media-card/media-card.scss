@@ -1,5 +1,8 @@
 // Ported from mockups/css/components/track-item.css
 :host {
+  // The title's link is stretched over the whole card (see .track-item__title-anchor::after),
+  // so a click anywhere opens it; the play button and the artist links sit above it.
+  position: relative;
   flex: 1 1 clamp(159px, 13vw, 170px);
   align-items: flex-start;
   background-color: transparent;
@@ -12,6 +15,10 @@
   max-width: 215px;
   padding: 12px 11px;
   transition: background-color 0.1s ease-in-out;
+}
+
+:host(.track-item--static) {
+  cursor: default;
 }
 
 :host(:hover) {
@@ -39,6 +46,7 @@
 
 .track-item__play-btn {
   position: absolute;
+  z-index: 1;
   bottom: 10px;
   right: 10px;
 }
@@ -54,8 +62,17 @@
   font-size: 1.08rem;
 }
 
-.track-item__title-anchor:hover {
-  text-decoration: underline;
+.track-item__title-anchor[href]::after,
+.track-item__card-link {
+  border-radius: inherit;
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+.track-item__author {
+  position: relative;
+  z-index: 1;
 }
 
 .track-item__description {
@@ -67,10 +84,6 @@
 .track-item__description-section::after {
   content: "•";
   margin-left: -1px;
-}
-
-.track-item__author:hover {
-  text-decoration: underline;
 }
 
 .track-item__author:not(.last-author)::after {

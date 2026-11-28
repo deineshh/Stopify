@@ -32,8 +32,8 @@ internal sealed class TrackMarkedAsReadyToPublishDomainEventHandler(
 
             return;
         }
-        _albumTrackDomainService.TryMarkAlbumAsReadyToPublish(album);
-        _albumTrackDomainService.ReevaluateAlbumType(album);
+        await _albumTrackDomainService.TryMarkAlbumAsReadyToPublishAsync(album, cancellationToken);
+        await _albumTrackDomainService.ReevaluateAlbumTypeAsync(album, cancellationToken);
 
         var trackUnpublishedIntegrationEvent = new TrackUnpublishedIntegrationEvent(
             notification.TrackId.Value);

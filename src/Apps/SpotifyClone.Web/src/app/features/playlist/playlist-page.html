@@ -1,19 +1,18 @@
 @if (view(); as data) {
   <app-collection-layout
     [title]="data.title"
-    [cover]="data.cover"
-    [eyebrow]="data.isPublic ? 'Public Playlist' : 'Private Playlist'"
+    [cover]="cover()"
+    [eyebrow]="isLikedSongs() ? 'Playlist' : data.isPublic ? 'Public Playlist' : 'Private Playlist'"
     [description]="data.description"
     [meta]="meta()"
-    [editableCover]="isOwner()"
-    [editable]="isOwner()"
+    [editableCover]="canManage()"
+    [editable]="canManage()"
     (edit)="dialogs.editDetails(ref()!)"
-    [moreMenu]="isOwner() ? playlistMenu.template() : null"
+    [moreMenu]="canManage() ? playlistMenu.template() : null"
     [moreMenuData]="ref"
-    [showInvite]="isOwner()"
+    [showInvite]="canManage()"
     (invite)="openCollaborators()"
     [target]="{ kind: 'playlist', id: data.id }"
-    [(shuffle)]="shuffle"
     [saved]="isOwner() ? null : saved()"
     (savedChange)="saved.set($event)"
   >
@@ -28,9 +27,14 @@
       />
     } @else {
       <div class="playlist-page__empty">
-        <p class="playlist-page__empty-title">This playlist doesn't have any songs yet.</p>
-        @if (canEditSongs()) {
-          <p class="playlist-page__empty-text">Find a song, open its menu (right-click or •••) and choose Add to playlist.</p>
+        @if (isLikedSongs()) {
+          <p class="playlist-page__empty-title">Songs you like will appear here</p>
+          <p class="playlist-page__empty-text">Save songs with the + button next to them.</p>
+        } @else {
+          <p class="playlist-page__empty-title">This playlist doesn't have any songs yet.</p>
+          @if (canEditSongs()) {
+            <p class="playlist-page__empty-text">Find a song, open its menu (right-click or •••) and choose Add to playlist.</p>
+          }
         }
       </div>
     }

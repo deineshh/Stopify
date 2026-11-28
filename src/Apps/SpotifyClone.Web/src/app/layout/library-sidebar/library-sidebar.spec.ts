@@ -5,7 +5,13 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { LibrarySidebar } from './library-sidebar';
 import { provideTestDefaults } from '../../testing/test-providers';
 import { mockAuthStore } from '../../testing/auth-store.mock';
-import { flushLibrary, isCollaborativePlaylistsRequest, isOwnPlaylistsRequest } from '../../testing/library.fixtures';
+import { TEST_USER } from '../../testing/auth.fixtures';
+import {
+  flushLibrary,
+  flushLikedSongsLookup,
+  isCollaborativePlaylistsRequest,
+  isOwnPlaylistsRequest,
+} from '../../testing/library.fixtures';
 
 const playlist = (id: string, name: string) => ({
   id,
@@ -18,14 +24,15 @@ const playlist = (id: string, name: string) => ({
 });
 
 describe('LibrarySidebar', () => {
-  function setup(status: 'anonymous' | 'authenticated') {
-    const auth = mockAuthStore(status);
+  function setup(status: 'anonymous' | 'authenticated', user = TEST_USER) {
+    const auth = mockAuthStore(status, user);
     TestBed.configureTestingModule({ providers: [...provideTestDefaults(), auth.provider] });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(LibrarySidebar);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const render = async () => {
+      flushLikedSongsLookup(http);
       await fixture.whenStable();
       fixture.detectChanges();
     };
@@ -77,10 +84,28 @@ describe('LibrarySidebar', () => {
     flushLibrary(http, [playlist('new', 'My Playlist #1')]);
 
     el.querySelector<HTMLButtonElement>('.left-sidebar__title-bar--create-btn')!.click();
+    await settle();
+    const items = [...document.querySelectorAll<HTMLElement>('.cdk-overlay-container .menu .menu__item')];
+    expect(items.map((item) => item.textContent?.trim())).toEqual(['Playlist']);
+    items[0].click();
     http.expectOne((r) => r.method === 'POST' && r.url === '/api/v1/playlists').flush({ playlistId: 'new2' });
     expect(navigate).toHaveBeenCalledWith(['/playlist', 'new2']);
     await settle();
     flushLibrary(http);
+    clearOverlays();
+  });
+
+  it('offers creators "Upload music" in the Create menu', async () => {
+    const { el, http, render } = setup('authenticated', { ...TEST_USER, role: 'creator' });
+    flushLibrary(http);
+    await render();
+
+    el.querySelector<HTMLButtonElement>('.left-sidebar__title-bar--create-btn')!.click();
+    await settle();
+    const labels = [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());
+    expect(labels).toEqual(['Playlist', 'Upload music', 'Your uploads']);
+    expect(document.querySelector('.cdk-overlay-container a.menu__item')?.getAttribute('href')).toBe('/upload');
+    clearOverlays();
   });
 
   it('opens the playlist menu on right-click, only for your own playlists', async () => {
@@ -97,8 +122,12 @@ describe('LibrarySidebar', () => {
     await settle();
     const labels = [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());
     expect(labels).toEqual(['Edit details', 'Make public', 'Delete']);
-    document.querySelectorAll('.cdk-overlay-container').forEach((container) => (container.innerHTML = ''));
+    clearOverlays();
   });
+
+  function clearOverlays() {
+    document.querySelectorAll('.cdk-overlay-container').forEach((container) => (container.innerHTML = ''));
+  }
 
   async function settle() {
     TestBed.inject(ApplicationRef).tick();

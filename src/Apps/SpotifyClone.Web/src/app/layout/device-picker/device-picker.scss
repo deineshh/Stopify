@@ -1,0 +1,61 @@
+.device-picker {
+  background-color: #282828;
+  border-radius: 8px;
+  box-shadow: 0 16px 24px rgba(0, 0, 0, 0.3), 0 6px 8px rgba(0, 0, 0, 0.2);
+  color: var(--primary-fg-color);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: calc(100vw - 16px);
+  padding: 16px;
+  width: 320px;
+}
+
+.device-picker__title {
+  font-size: 1.15rem;
+  font-weight: bold;
+}
+
+.device-picker__current {
+  align-items: center;
+  background-color: #3e3e3e;
+  border-radius: 6px;
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+}
+
+.device-picker__current-icon {
+  color: var(--primary-green-color);
+  font-size: 1.25rem;
+}
+
+.device-picker__current-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.device-picker__current-label {
+  font-size: 0.875rem;
+  font-weight: bold;
+}
+
+.device-picker__current-name {
+  color: var(--primary-green-color);
+  font-size: 0.875rem;
+}
+
+.device-picker__current-detail,
+.device-picker__hint {
+  color: var(--light-gray-fg-color);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.device-picker__section-title {
+  font-size: 0.875rem;
+  font-weight: bold;
+  margin-top: 4px;
+}

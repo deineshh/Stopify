@@ -5,7 +5,8 @@ import { AuthStore } from '@core/auth/auth.store';
 import { imageUrl } from '@core/api/media';
 import { CatalogApi } from '../api/catalog-api';
 import { PlaylistSummaryDto } from '../api/catalog.dtos';
-import { LibraryFilter, LibraryItem } from '../models/library.models';
+import { LIKED_SONGS_COVER, LibraryFilter, LibraryItem } from '../models/library.models';
+import { LikedSongs } from './liked-songs.service';
 
 /** The API returns at most this many playlists per page; more than enough for a sidebar. */
 const LIBRARY_PAGE_SIZE = 50;
@@ -19,6 +20,7 @@ const LIBRARY_PAGE_SIZE = 50;
 export class LibraryService {
   private readonly api = inject(CatalogApi);
   private readonly auth = inject(AuthStore);
+  private readonly likedSongs = inject(LikedSongs);
 
   /**
    * Bumped by `reload()`. It's part of the request on purpose: `resource.reload()` is dropped when
@@ -71,16 +73,27 @@ export class LibraryService {
   readonly isLoading = computed(() => this.playlists.isLoading());
   readonly error = computed(() => this.playlists.error());
 
+  /** Liked Songs first (pinned, like Spotify), then the rest in the API's order. */
   readonly items = computed<readonly LibraryItem[]>(() => {
     const user = this.auth.user();
-    return this.loaded().map(({ playlist, collaborative }) =>
-      toLibraryItem(playlist, playlist.ownerId === user?.id ? user.displayName : undefined, collaborative),
-    );
+    const likedId = this.likedSongs.playlistId();
+    const items = this.loaded().map(({ playlist, collaborative }) => {
+      const item = toLibraryItem(playlist, playlist.ownerId === user?.id ? user.displayName : undefined, collaborative);
+      if (playlist.id !== likedId) {
+        return item;
+      }
+      // Like any other playlist row ("Playlist • <owner>"), with Spotify's Liked Songs cover.
+      return { ...item, likedSongs: true, cover: LIKED_SONGS_COVER, hasCustomCover: false };
+    });
+    return [...items.filter((item) => item.likedSongs), ...items.filter((item) => !item.likedSongs)];
   });
 
-  /** Playlists the user can add songs to ("Add to playlist"): their own and collaborative ones. */
+  /**
+   * Playlists offered under "Add to playlist": the user's own and collaborative ones. Liked Songs
+   * has its own save button and menu item, like on Spotify.
+   */
   readonly editablePlaylists = computed(() =>
-    this.items().filter((item) => item.kind === 'playlist' && (item.owned || item.collaborative)),
+    this.items().filter((item) => item.kind === 'playlist' && !item.likedSongs && (item.owned || item.collaborative)),
   );
 
   readonly visibleItems = computed(() => {

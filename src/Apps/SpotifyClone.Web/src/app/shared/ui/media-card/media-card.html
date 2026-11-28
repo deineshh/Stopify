@@ -28,6 +28,10 @@
     <ng-container [ngTemplateOutlet]="description" />
   </div>
 } @else {
+  @if (link()) {
+    <!-- Mixes have no title to carry the card's link, so it gets one of its own. -->
+    <a class="track-item__card-link" [routerLink]="link()" [attr.aria-label]="(card.text ?? []).join(' ') || 'Open mix'"></a>
+  }
   <ng-container [ngTemplateOutlet]="description" />
 }
 

@@ -1,0 +1,68 @@
+@let album = current();
+<label
+  class="lookup"
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
+  [attr.data-state]="album?.state"
+  [class.is-invalid]="invalid()"
+>
+  @if (album && !isOpen()) {
+    <span class="lookup__state" [title]="album.state === 'unsure' ? 'Choose it in the album\'s card' : ''">
+      <fa-icon [icon]="['fas', stateIcon(album.state)]" />
+    </span>
+  } @else {
+    <span class="lookup__state"><fa-icon [icon]="['fas', 'magnifying-glass']" /></span>
+  }
+  <input
+    #field
+    class="lookup__input"
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    aria-autocomplete="list"
+    [attr.aria-label]="label()"
+    [attr.aria-expanded]="isOpen()"
+    [attr.aria-invalid]="invalid() || null"
+    [placeholder]="album ? album.title : placeholder()"
+    [value]="isOpen() ? query() : (album?.title ?? '')"
+    (input)="query.set($any($event.target).value)"
+    (focus)="open()"
+    (blur)="close()"
+    (keydown)="onKeydown($event, field)"
+  />
+</label>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="isOpen() && groups().length > 0"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayWidth]="panelWidth()"
+>
+  <div class="lookup-panel" role="listbox" [attr.aria-label]="label()" (mousedown)="$event.preventDefault()">
+    @for (group of groups(); track group.heading) {
+      @if (group.heading) {
+        <div class="lookup-panel__heading">{{ group.heading }}</div>
+      }
+      @for (option of group.options; track option.key) {
+        <button
+          class="lookup-panel__option"
+          type="button"
+          role="option"
+          [class.is-active]="isActive(option)"
+          [attr.aria-selected]="isActive(option)"
+          [disabled]="option.disabled"
+          (click)="option.pick(); field.blur()"
+        >
+          @if (option.isCreate) {
+            <fa-icon [icon]="['fas', 'plus']" />
+          }
+          <span class="lookup-panel__text">
+            <span class="lookup-panel__label">{{ option.label }}</span>
+            <span class="lookup-panel__detail">{{ option.detail }}</span>
+          </span>
+        </button>
+      }
+    }
+  </div>
+</ng-template>

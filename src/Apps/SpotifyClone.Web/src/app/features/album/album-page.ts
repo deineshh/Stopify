@@ -26,7 +26,6 @@ export class AlbumPage {
     stream: ({ params }) => this.collections.getAlbum(params),
   });
 
-  protected readonly shuffle = signal(false);
   protected readonly saved = signal<boolean | null>(false);
 
   private readonly datePipe = new DatePipe('en-US');

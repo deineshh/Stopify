@@ -48,5 +48,16 @@ describe('MediaCard', () => {
     expect(el.querySelector('.track-item__info-group')).toBeNull();
     expect(el.querySelector('.track-item__description')?.textContent).toContain('Repsaj, Kordhell and more');
     expect(el.querySelector('.track-item__cover')?.classList).toContain('circle');
+    // Without a title the card still opens the mix, through a link of its own.
+    const link = el.querySelector('a.track-item__card-link');
+    expect(link?.getAttribute('href')).toBe('/playlist/mix-1');
+    expect(link?.getAttribute('aria-label')).toBe('Repsaj, Kordhell and more');
+  });
+
+  it('marks profiles, which have no page yet, as not clickable', () => {
+    const el = render({ id: 'user-1', kind: 'profile', title: 'Dénes', cover: '/me.jpg', shape: 'circle' });
+
+    expect(el.classList).toContain('track-item--static');
+    expect(el.querySelector('a.track-item__title-anchor')?.hasAttribute('href')).toBe(false);
   });
 });

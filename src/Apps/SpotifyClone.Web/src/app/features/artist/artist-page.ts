@@ -24,6 +24,5 @@ export class ArtistPage {
     stream: ({ params }) => this.collections.getArtist(params),
   });
 
-  protected readonly shuffle = signal(false);
   protected readonly following = signal<boolean | null>(false);
 }

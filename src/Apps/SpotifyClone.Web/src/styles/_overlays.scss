@@ -23,6 +23,9 @@
 .menu__item {
   align-items: center;
   border-radius: 2px;
+  // Buttons and links are `all: unset` in the reset, which also undoes border-box:
+  // without this, width: 100% plus the padding is wider than the menu.
+  box-sizing: border-box;
   color: rgba(255, 255, 255, 0.9);
   display: flex;
   font-size: 0.875rem;
@@ -55,6 +58,10 @@
   flex: 0 0 16px;
   font-size: 0.95rem;
   text-align: center;
+}
+
+.menu__icon--liked {
+  color: var(--primary-green-color);
 }
 
 .menu__label {

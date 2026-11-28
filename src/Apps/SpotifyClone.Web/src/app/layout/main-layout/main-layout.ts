@@ -20,6 +20,10 @@ import { MainFooter } from '../main-footer/main-footer';
 import { MobileNav } from '../mobile-nav/mobile-nav';
 import { ToastOutlet } from '@shared/ui/toast/toast';
 import { ResizeHandle } from '../resize-handle/resize-handle';
+import { FullScreenPlayer } from '../full-screen-player/full-screen-player';
+import { Dialog } from '@angular/cdk/dialog';
+import { PlayerShortcuts } from '../player-integration/player-shortcuts';
+import { MediaSessionSync } from '../player-integration/media-session';
 
 /**
  * Application shell: header, library, main view, right sidebar and player bar
@@ -36,18 +40,27 @@ import { ResizeHandle } from '../resize-handle/resize-handle';
     NowPlayingBar,
     MainFooter,
     MobileNav,
-    ResizeHandle, ToastOutlet],
+    ResizeHandle,
+    ToastOutlet,
+    FullScreenPlayer,
+  ],
   templateUrl: './main-layout.html',
   styleUrl: './main-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown)': 'shortcuts.handle($event)' },
 })
 export class MainLayout {
+  protected readonly shortcuts = inject(PlayerShortcuts);
+  private readonly dialog = inject(Dialog);
   protected readonly layout = inject(LayoutStore);
   protected readonly viewport = inject(ViewportService);
 
   private readonly mainView = viewChild.required<ElementRef<HTMLElement>>('mainView');
 
   constructor() {
+    inject(MediaSessionSync).start();
+    this.shortcuts.showHelp = () => void this.openShortcuts();
+
     // Every navigation starts at the top of the main view (it is the scroll container, not the window).
     inject(Router)
       .events.pipe(
@@ -58,6 +71,23 @@ export class MainLayout {
         this.mainView().nativeElement.scrollTop = 0;
         this.layout.setMainScrollTop(0);
       });
+  }
+
+  /** Ctrl + / : loaded on first use; a second press closes it. */
+  private async openShortcuts(): Promise<void> {
+    const { ShortcutsDialog } = await import('../player-integration/shortcuts-dialog');
+    const open = this.dialog.openDialogs.find((ref) => ref.componentInstance instanceof ShortcutsDialog);
+    if (open) {
+      open.close();
+      return;
+    }
+    if (this.dialog.openDialogs.length === 0) {
+      this.dialog.open(ShortcutsDialog, {
+        backdropClass: 'dialog-backdrop',
+        panelClass: 'dialog-panel',
+        ariaLabelledBy: 'shortcuts-dialog-title',
+      });
+    }
   }
 
   protected onMainScroll(event: Event): void {

@@ -18,12 +18,32 @@
     <button
       class="left-sidebar__title-bar--create-btn left-sidebar__header-title-btn"
       type="button"
-      title="Create a playlist"
-      (click)="createPlaylist()"
+      title="Create"
+      [cdkMenuTriggerFor]="createMenu"
+      [cdkMenuPosition]="createMenuPosition"
     >
       <fa-icon [icon]="['fas', 'plus']" />
       <span class="left-sidebar__title-bar--create-text">Create</span>
     </button>
+    <ng-template #createMenu>
+      <div class="menu" cdkMenu aria-label="Create">
+        <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="createPlaylist()">
+          <fa-icon class="menu__icon" [icon]="['fas', 'music']" />
+          <span class="menu__label">Playlist</span>
+        </button>
+        @if (canUpload()) {
+          <hr class="menu__divider" />
+          <a class="menu__item" routerLink="/upload" cdkMenuItem>
+            <fa-icon class="menu__icon" [icon]="['fas', 'upload']" />
+            <span class="menu__label">Upload music</span>
+          </a>
+          <a class="menu__item" routerLink="/uploads" cdkMenuItem>
+            <fa-icon class="menu__icon" [icon]="['fas', 'list-ul']" />
+            <span class="menu__label">Your uploads</span>
+          </a>
+        }
+      </div>
+    </ng-template>
     <button
       class="left-sidebar__title-bar--expand-btn left-sidebar__header-title-btn"
       type="button"
@@ -115,7 +135,7 @@
             [title]="item.title"
             [cdkContextMenuTriggerFor]="playlistMenu.template()"
             [cdkContextMenuTriggerData]="{ $implicit: refFor(item.id) }"
-            [cdkContextMenuDisabled]="!item.owned"
+            [cdkContextMenuDisabled]="!item.owned || !!item.likedSongs"
             [class.menu-open]="menuItemId() === item.id"
             (cdkContextMenuOpened)="menuItemId.set(item.id)"
             (cdkContextMenuClosed)="menuClosed(item.id)"

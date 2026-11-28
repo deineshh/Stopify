@@ -54,8 +54,8 @@ internal sealed class AddTrackToAlbumCommandHandler(
         }
 
         album.AddTrack(trackId);
-        _albumTrackDomainService.TryMarkAlbumAsReadyToPublish(album);
-        _albumTrackDomainService.ReevaluateAlbumType(album);
+        await _albumTrackDomainService.TryMarkAlbumAsReadyToPublishAsync(album, cancellationToken);
+        await _albumTrackDomainService.ReevaluateAlbumTypeAsync(album, cancellationToken);
 
         return new AddTrackToAlbumCommandResult();
     }

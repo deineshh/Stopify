@@ -35,7 +35,6 @@
 .edit-playlist__remove-photo:hover:not(:disabled),
 .edit-playlist__remove-photo:focus-visible {
   color: var(--primary-fg-color);
-  text-decoration: underline;
 }
 
 // The cover is a button: Spotify shows "Choose photo" over it on hover.

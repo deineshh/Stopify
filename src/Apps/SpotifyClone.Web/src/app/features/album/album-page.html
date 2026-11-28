@@ -6,7 +6,6 @@
     [meta]="meta()"
     [showViewAs]="false"
     [target]="{ kind: 'album', id: data.id }"
-    [(shuffle)]="shuffle"
     [(saved)]="saved"
   >
     <app-track-table [tracks]="data.tracks" [context]="{ kind: 'album', id: data.id }" [showAlbum]="false" [showDateAdded]="false" />

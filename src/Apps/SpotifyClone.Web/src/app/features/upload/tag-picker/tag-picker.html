@@ -1,0 +1,65 @@
+<div class="lookup" cdkOverlayOrigin #origin="cdkOverlayOrigin" [class.is-invalid]="invalid()" (click)="field.focus()">
+  @for (option of selected(); track option.id) {
+    <span class="lookup-chip">
+      <span class="lookup-chip__main"><span class="lookup-chip__name">{{ option.name }}</span></span>
+      <button
+        class="lookup-chip__remove"
+        type="button"
+        [attr.aria-label]="'Remove ' + option.name"
+        (click)="$event.stopPropagation(); remove(option.id)"
+      >
+        <fa-icon [icon]="['fas', 'xmark']" />
+      </button>
+    </span>
+  }
+  <input
+    #field
+    class="lookup__input"
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    aria-autocomplete="list"
+    [attr.aria-label]="label()"
+    [attr.aria-expanded]="isOpen()"
+    [attr.aria-invalid]="invalid() || null"
+    [placeholder]="selected().length ? '' : placeholder()"
+    [value]="query()"
+    (input)="onInput($any($event.target).value)"
+    (focus)="open()"
+    (blur)="close()"
+    (keydown)="onKeydown($event)"
+  />
+</div>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="isOpen()"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayWidth]="panelWidth()"
+>
+  <div class="lookup-panel" role="listbox" [attr.aria-label]="label()" (mousedown)="$event.preventDefault()">
+    @for (option of available(); track option.id; let i = $index) {
+      <button
+        class="lookup-panel__option"
+        type="button"
+        role="option"
+        [class.is-active]="i === activeIndex()"
+        [attr.aria-selected]="i === activeIndex()"
+        (click)="pick(option)"
+      >
+        <span class="lookup-panel__label">{{ option.name }}</span>
+      </button>
+    } @empty {
+      <p class="lookup-panel__empty">
+        @if (options().length === 0) {
+          No {{ noun() }} on Stopify yet.
+        } @else if (query().trim()) {
+          No {{ noun() }} match "{{ query().trim() }}".
+        } @else {
+          Every one is already chosen.
+        }
+      </p>
+    }
+  </div>
+</ng-template>

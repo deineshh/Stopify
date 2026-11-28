@@ -78,10 +78,6 @@
   font-weight: bold;
 }
 
-.search-results__top-result-item--title:hover {
-  text-decoration: underline;
-}
-
 .search-results__top-result-item--type {
   color: var(--light-gray-fg-color);
 }
@@ -96,10 +92,6 @@
   flex: 60%;
   flex-direction: column;
   gap: 7px;
-}
-
-.search-results__songs-title:hover {
-  text-decoration: underline;
 }
 
 .search-results__songs-items {
@@ -175,16 +167,8 @@
   gap: 3px;
 }
 
-.search-results__songs-item--title-anchor:hover {
-  text-decoration: underline;
-}
-
 .search-results__songs-item--authors {
   color: var(--light-gray-fg-color);
-}
-
-.search-results__songs-item--author:hover {
-  text-decoration: underline;
 }
 
 .search-results__songs-item--author-separator {
@@ -221,6 +205,18 @@
   transform: scale(1.01);
 }
 
+.search-results__songs-item--save-btn.liked,
+.search-results__songs-item--save-btn:focus-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.search-results__songs-item--save-btn.liked {
+  background-color: var(--primary-green-color);
+  border-color: var(--primary-green-color);
+  color: black;
+}
+
 .search-results__songs-item--duration {
   color: var(--light-gray-fg-color);
   margin-right: 2px;
@@ -250,10 +246,6 @@
   font-size: 1.6rem;
   font-weight: bold;
   margin-left: 12px;
-}
-
-.search-results__title:hover {
-  text-decoration: underline;
 }
 
 // ---------------------------------------------------------------- shared shelf rules
@@ -298,10 +290,6 @@
 
 .track-item__title-anchor {
   font-size: 1.08rem;
-}
-
-.track-item__title-anchor:hover {
-  text-decoration: underline;
 }
 
 .search-results__title a {

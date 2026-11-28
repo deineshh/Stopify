@@ -269,6 +269,26 @@ _Additions to the Streaming module for real-time playback control._
 
 ---
 
+## Ingestion Module
+
+_Imports songs from YouTube. Admin and Creator only. Live progress: SignalR hub `/hubs/ingestion` (`ImportPreviewUpdated`, `ImportBatchUpdated`)._
+
+| Method | Endpoint                                   | Description                                                          | Request Body                     | Response                     |
+| :----- | :----------------------------------------- | :------------------------------------------------------------------- | :------------------------------- | :--------------------------- |
+| `POST` | `/imports/previews`                        | Read YouTube video/playlist links in the background                  | `StartImportPreviewRequest`      | `StartImportPreviewResponse` |
+| `GET`  | `/imports/previews/{previewId}`            | Songs read so far, duplicate warnings, name matches                  | -                                | `ImportPreviewDetails`       |
+| `POST` | `/imports/resolutions`                     | Match artist names and album titles against the catalog              | `ResolveImportReferencesRequest` | `ImportReferenceResolutions` |
+| `GET`  | `/imports/lookup/artists`                  | Artist picker options for the import form                            | `SearchImportOptionsRequest` (Query) | `ImportArtistOption[]`   |
+| `GET`  | `/imports/lookup/albums`                   | Album picker options, including the user's drafts                    | `SearchImportOptionsRequest` (Query) | `ImportAlbumOption[]`    |
+| `POST` | `/imports`                                 | Save the import form and start importing                             | `CreateImportBatchRequest`       | `CreateImportBatchResponse`  |
+| `GET`  | `/imports`                                 | The current user's imports (paginated, `X-Pagination` header)        | `ImportBatchFilterParams` (Query) | `ImportBatchSummary[]`      |
+| `GET`  | `/imports/{batchId}`                       | An import with the state of every album and song                     | -                                | `ImportBatchDetails`         |
+| `POST` | `/imports/{batchId}/items/{itemId}/retry`  | Start a failed song over                                             | -                                | -                            |
+| `POST` | `/imports/{batchId}/publish`               | Publish without the failed songs                                     | -                                | -                            |
+| `POST` | `/imports/{batchId}/cancel`                | Cancel before anything was created in the catalog                    | -                                | -                            |
+
+---
+
 ## Backoffice / Admin Panel
 
 _Routes accessible only to users with 'Admin' or 'Moderator' roles._

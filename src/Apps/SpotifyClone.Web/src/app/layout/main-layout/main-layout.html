@@ -56,6 +56,12 @@
 </div>
 
 <app-now-playing-bar />
+@if (layout.fullScreenPlayer()) {
+  <!-- Loaded the first time it opens: most sessions never use it. -->
+  @defer (on immediate) {
+    <app-full-screen-player />
+  }
+}
 <app-toast />
 
 @if (viewport.isMobile()) {

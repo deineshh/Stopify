@@ -139,10 +139,6 @@
   font-weight: bold;
 }
 
-.playlist-page__info-section--author-anchor:hover {
-  text-decoration: underline;
-}
-
 .playlist-page__info-section--monthly-listeners {
   color: var(--primary-fg-color);
   display: none; /* display: block; - to display monthly listeners */

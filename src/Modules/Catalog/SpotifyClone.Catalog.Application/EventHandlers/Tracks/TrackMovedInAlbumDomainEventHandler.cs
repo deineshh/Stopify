@@ -34,8 +34,8 @@ internal sealed class TrackMovedInAlbumDomainEventHandler(
         }
 
         album.AddTrack(notification.TrackId);
-        _albumTrackDomainService.TryMarkAlbumAsReadyToPublish(album);
-        _albumTrackDomainService.ReevaluateAlbumType(album);
+        await _albumTrackDomainService.TryMarkAlbumAsReadyToPublishAsync(album, cancellationToken);
+        await _albumTrackDomainService.ReevaluateAlbumTypeAsync(album, cancellationToken);
 
         await _unit.CommitAsync(cancellationToken);
     }

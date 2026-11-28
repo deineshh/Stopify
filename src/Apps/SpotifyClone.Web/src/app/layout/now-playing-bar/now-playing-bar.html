@@ -3,22 +3,38 @@
   @if (track) {
     @let artists = track.artists | artistNames;
     <div class="now-playing-bar__img-group">
-      <button class="now-playing-bar__img-group--btn" type="button" [title]="track.title">
+      <button
+        class="now-playing-bar__img-group--btn"
+        type="button"
+        [title]="nowPlayingViewTitle()"
+        [attr.aria-pressed]="viewport.isMobile() ? null : nowPlayingViewOpen()"
+        (click)="openNowPlaying()"
+      >
         <img class="now-playing-bar__img-group--img" [src]="track.cover" [alt]="track.title + ' cover'" />
       </button>
-      <button class="now-playing-bar__expand-btn" type="button" title="Collapse">
+      <button
+        class="now-playing-bar__expand-btn"
+        type="button"
+        tabindex="-1"
+        aria-hidden="true"
+        (click)="layout.toggleRightPanel('now-playing')"
+      >
         <span class="now-playing-bar__expand-icon">
-          <fa-icon [icon]="['fas', 'chevron-up']" />
+          <fa-icon [icon]="['fas', nowPlayingViewOpen() ? 'chevron-down' : 'chevron-up']" />
         </span>
       </button>
     </div>
-    <div class="now-playing-bar__track-info--group">
-      <a class="now-playing-bar__track-info--title-anchor" [routerLink]="track.album.id ? ['/album', track.album.id] : null">
+    <!-- On phones the whole mini player opens the expanded player, so the title isn't a link there. -->
+    <div class="now-playing-bar__track-info--group" (click)="viewport.isMobile() && layout.openFullScreenPlayer()">
+      <a
+        class="now-playing-bar__track-info--title-anchor"
+        [routerLink]="track.album.id && !viewport.isMobile() ? ['/album', track.album.id] : null"
+      >
         <span class="now-playing-bar__track-info--title-span">{{ track.title }}</span>
       </a>
       <p class="now-playing-bar__track-info--artists" [title]="artists">
         @for (artist of track.artists; track artist.id; let last = $last) {
-          <a class="now-playing-bar__track-info--artist-anchor" [routerLink]="['/artist', artist.id]">
+          <a class="now-playing-bar__track-info--artist-anchor" [routerLink]="viewport.isMobile() ? null : ['/artist', artist.id]">
             <span class="now-playing-bar__track-info--artist-span">{{ artist.name }}</span>
           </a>
           @if (!last) {
@@ -27,16 +43,17 @@
         }
       </p>
     </div>
+    @let liked = likedSongs.isLiked(track.id);
     <button
       class="now-playing-bar__save-btn"
       type="button"
-      [class.saved]="player.saved()"
-      [title]="player.saved() ? 'Remove from Liked Songs' : 'Add to Liked Songs'"
-      [attr.aria-pressed]="player.saved()"
-      (click)="player.toggleSaved()"
+      [class.saved]="liked"
+      [title]="liked ? 'Remove from Liked Songs' : 'Add to Liked Songs'"
+      [attr.aria-pressed]="liked"
+      (click)="likedSongs.toggle(track)"
     >
       <span class="now-playing-bar__save-icon">
-        <fa-icon [icon]="['fas', player.saved() ? 'check' : 'plus']" />
+        <fa-icon [icon]="['fas', liked ? 'check' : 'plus']" />
       </span>
     </button>
     <!-- Mini player (phones only) -->
@@ -106,11 +123,15 @@
       [class.active]="player.repeat() !== 'off'"
       [class.repeat-one]="player.repeat() === 'one'"
       [title]="repeatTitle()"
+      [attr.aria-label]="repeatLabel()"
       [disabled]="!track"
       (click)="player.cycleRepeat()"
     >
       <span class="now-playing-bar__player--repeat-icon">
         <fa-icon [icon]="['fas', 'repeat']" />
+        @if (player.repeat() === 'one') {
+          <span class="now-playing-bar__repeat-one-badge" aria-hidden="true">1</span>
+        }
       </span>
     </button>
   </div>
@@ -140,15 +161,21 @@
     class="now-playing-bar__now-playing-view-btn now-playing-bar__btn-base"
     type="button"
     title="Now playing view"
-    [class.active]="layout.rightPanel() === 'now-playing'"
-    [attr.aria-pressed]="layout.rightPanel() === 'now-playing'"
+    [class.active]="nowPlayingViewOpen()"
+    [attr.aria-pressed]="nowPlayingViewOpen()"
     (click)="layout.toggleRightPanel('now-playing')"
   >
     <span class="now-playing-bar__now-playing-view-icon now-playing-bar__btns-section--icon">
       <fa-icon [icon]="['fas', 'play']" />
     </span>
   </button>
-  <button class="now-playing-bar__lyrics-btn now-playing-bar__btn-base" type="button" title="Lyrics">
+  <!-- No lyrics in the API yet: shown like Spotify does for a song without lyrics. -->
+  <button
+    class="now-playing-bar__lyrics-btn now-playing-bar__btn-base"
+    type="button"
+    title="Lyrics aren't available for this song"
+    aria-disabled="true"
+  >
     <span class="now-playing-bar__lyrics-icon now-playing-bar__btns-section--icon">
       <fa-icon [icon]="['fas', 'microphone']" />
     </span>
@@ -165,11 +192,7 @@
       <fa-icon [icon]="['fas', 'bars']" />
     </span>
   </button>
-  <button
-    class="now-playing-bar__connect-to-device-btn now-playing-bar__btn-base"
-    type="button"
-    title="Connect to a device"
-  >
+  <button appDevicePicker class="now-playing-bar__connect-to-device-btn now-playing-bar__btn-base">
     <span class="now-playing-bar__connect-to-device-icon now-playing-bar__btns-section--icon">
       <fa-icon [icon]="['fas', 'computer']" />
     </span>
@@ -194,12 +217,26 @@
       />
     </div>
   </div>
-  <button class="now-playing-bar__miniplayer-btn now-playing-bar__btn-base" type="button" title="Open Miniplayer">
-    <span class="now-playing-bar__miniplayer-icon now-playing-bar__btns-section--icon">
-      <fa-icon [icon]="['fas', 'up-right-from-square']" />
-    </span>
-  </button>
-  <button class="now-playing-bar__full-screen-btn now-playing-bar__btn-base" type="button" title="Enter Full screen">
+  @if (miniplayer.supported) {
+    <button
+      class="now-playing-bar__miniplayer-btn now-playing-bar__btn-base"
+      type="button"
+      [class.active]="miniplayer.isOpen()"
+      [title]="miniplayer.isOpen() ? 'Close Miniplayer' : 'Open Miniplayer'"
+      [attr.aria-pressed]="miniplayer.isOpen()"
+      (click)="miniplayer.toggle()"
+    >
+      <span class="now-playing-bar__miniplayer-icon now-playing-bar__btns-section--icon">
+        <fa-icon [icon]="['fas', 'up-right-from-square']" />
+      </span>
+    </button>
+  }
+  <button
+    class="now-playing-bar__full-screen-btn now-playing-bar__btn-base"
+    type="button"
+    title="Enter Full screen"
+    (click)="layout.openFullScreenPlayer()"
+  >
     <span class="now-playing-bar__full-screen-icon now-playing-bar__btns-section--icon">
       <fa-icon [icon]="['fas', 'expand']" />
     </span>

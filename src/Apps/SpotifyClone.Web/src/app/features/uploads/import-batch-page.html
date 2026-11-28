@@ -1,0 +1,155 @@
+@if (batch.hasValue()) {
+  @let current = batch.value();
+  <header class="uploads__header">
+    <div>
+      <a class="uploads__back" routerLink="/uploads">
+        <fa-icon [icon]="['fas', 'less-than']" />
+        Your uploads
+      </a>
+      <h1 class="uploads__title">Upload from {{ current.createdAtUtc | date: 'medium' }}</h1>
+      <p class="uploads__subtitle">
+        <span class="uploads__status" [attr.data-status]="current.status">{{ batchLabels[current.status] }}</span>
+        {{ progress().done }} of {{ progress().total }} songs finished
+      </p>
+    </div>
+    @if (isActive()) {
+      <button class="uploads__secondary-btn" type="button" [disabled]="busy() === 'cancel'" (click)="cancel()">
+        Cancel upload
+      </button>
+    }
+  </header>
+
+  <div
+    class="uploads__progress"
+    role="progressbar"
+    aria-label="Upload progress"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-valuenow]="progress().percent"
+  >
+    <div class="uploads__progress-bar" [style.width.%]="progress().percent"></div>
+  </div>
+
+  @if (failedItems().length > 0) {
+    <div class="uploads__failed-bar">
+      <span>
+        <fa-icon [icon]="['fas', 'exclamation']" />
+        {{ failedItems().length }} {{ failedItems().length === 1 ? 'song' : 'songs' }} failed.
+      </span>
+      <button class="uploads__link-btn" type="button" (click)="toggleAllDetails()">
+        {{ allExpanded() ? 'Hide all details' : 'Show all details' }}
+      </button>
+    </div>
+  }
+
+  @if (canPublishAnyway()) {
+    <div class="uploads__decision" role="alert">
+      <p>{{ decisionText() }}</p>
+      <button class="uploads__primary-btn" type="button" [disabled]="busy() === 'publish'" (click)="publishAnyway()">
+        {{ decisionAction() }}
+      </button>
+    </div>
+  }
+
+  @for (group of groups(); track group.album.key) {
+    <section class="uploads__album" [attr.aria-label]="group.album.title">
+      <div class="uploads__album-head">
+        <h2 class="uploads__album-title">
+          @if (group.album.albumId && group.album.status === 'published') {
+            <a [routerLink]="['/album', group.album.albumId]">{{ group.album.title }}</a>
+          } @else {
+            {{ group.album.title }}
+          }
+          @if (group.album.isNew) {
+            <span class="uploads__tag">New</span>
+          }
+        </h2>
+        <span class="uploads__album-status" [attr.data-status]="group.album.status">{{ albumLabels[group.album.status] }}</span>
+      </div>
+      @if (group.album.status === 'publish_failed') {
+        <div class="uploads__failure uploads__failure--album" role="region" [attr.aria-label]="'Why ' + group.album.title + ' was not published'">
+          <p class="uploads__failure-hint">
+            Stopify refused to publish this album. Try again; if it keeps failing, the reason below says what to fix.
+          </p>
+          @if (group.album.publishErrors.length > 0) {
+            <ul class="uploads__failure-errors" aria-label="Errors">
+              @for (error of group.album.publishErrors; track $index) {
+                <li>
+                  <span class="uploads__failure-message">{{ error.message }}</span>
+                  <code class="uploads__failure-code">{{ error.code }}</code>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+      <ol class="uploads__items">
+        @for (item of group.items; track item.id; let i = $index) {
+          @let open = expanded().has(item.id);
+          <li class="uploads__item" [attr.data-status]="item.status">
+            <span class="uploads__item-position">{{ i + 1 }}</span>
+            <span class="uploads__item-main">
+              <span class="uploads__item-title">{{ item.title }}</span>
+              @if (item.status === 'failed' && item.failureReason) {
+                <span class="uploads__item-reason">
+                  {{ item.failureReason }}
+                  @if (hasDetails(item)) {
+                    <button
+                      class="uploads__link-btn"
+                      type="button"
+                      [attr.aria-expanded]="open"
+                      [attr.aria-controls]="'failure-' + item.id"
+                      (click)="toggleDetails(item.id)"
+                    >
+                      {{ open ? 'Hide details' : 'See details' }}
+                      <fa-icon [icon]="['fas', open ? 'chevron-up' : 'chevron-down']" />
+                    </button>
+                  }
+                </span>
+              }
+            </span>
+            <span class="uploads__item-status">
+              @if (isItemActive(item.status)) {
+                <span class="uploads__dot" aria-hidden="true"></span>
+              }
+              {{ itemLabels[item.status] }}
+            </span>
+            @if (item.status === 'failed') {
+              <button class="uploads__secondary-btn" type="button" [disabled]="busy() === item.id" (click)="retry(item)">
+                <fa-icon [icon]="['fas', 'repeat']" />
+                Retry
+              </button>
+            }
+            @if (open && item.status === 'failed') {
+              <div class="uploads__failure" [id]="'failure-' + item.id" role="region" [attr.aria-label]="'Why ' + item.title + ' failed'">
+                @if (item.failureStage; as stage) {
+                  <dl class="uploads__failure-facts">
+                    <dt>Failed while</dt>
+                    <dd>{{ failureStages[stage].label }}</dd>
+                    @if (item.attempts > 0) {
+                      <dt>Tries</dt>
+                      <dd>{{ item.attempts + 1 }}</dd>
+                    }
+                  </dl>
+                  <p class="uploads__failure-hint">{{ failureStages[stage].hint }}</p>
+                }
+                @if (item.failureErrors.length > 0) {
+                  <ul class="uploads__failure-errors" aria-label="Errors">
+                    @for (error of item.failureErrors; track $index) {
+                      <li>
+                        <span class="uploads__failure-message">{{ error.message }}</span>
+                        <code class="uploads__failure-code">{{ error.code }}</code>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  }
+} @else {
+  <app-page-state thing="upload" [loading]="batch.isLoading()" [error]="batch.error()" (retry)="batch.reload()" />
+}

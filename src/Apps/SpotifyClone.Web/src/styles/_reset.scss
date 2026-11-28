@@ -15,6 +15,11 @@ a {
   cursor: pointer;
 }
 
+// `all: unset` above also takes the text cursor away from text fields.
+input {
+  cursor: text;
+}
+
 input[type='number']::-webkit-outer-spin-button,
 input[type='number']::-webkit-inner-spin-button {
   appearance: none;

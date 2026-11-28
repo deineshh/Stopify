@@ -1,4 +1,5 @@
 ﻿using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SpotifyClone.Api.Contracts.v1.Catalog.Tracks.Create;
 using SpotifyClone.Api.Contracts.v1.Streaming.Media.GetAudioAsset;
@@ -6,6 +7,7 @@ using SpotifyClone.Api.Contracts.v1.Streaming.Media.GetImageAsset;
 using SpotifyClone.Api.Contracts.v1.Streaming.Media.UploadAudioAsset;
 using SpotifyClone.Api.Contracts.v1.Streaming.Media.UploadImageAsset;
 using SpotifyClone.Api.Mappers;
+using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Streaming.Application.Features.Media.Commands.UploadAudioAsset;
 using SpotifyClone.Streaming.Application.Features.Media.Commands.UploadImageAsset;
@@ -26,6 +28,7 @@ public sealed class MediaController(IMediator mediator)
     [ProducesResponseType(typeof(CreateTrackResponse), StatusCodes.Status202Accepted)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Creator)]
     [HttpPost("audio")]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<UploadAudioAssetResponse>> UploadAudioAsset(
@@ -90,6 +93,7 @@ public sealed class MediaController(IMediator mediator)
     [ProducesResponseType(typeof(CreateTrackResponse), StatusCodes.Status202Accepted)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
     [HttpPost("images")]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<UploadImageAssetResponse>> UploadImageAsset(

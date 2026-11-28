@@ -20,6 +20,7 @@ import { Track } from '@data/models/catalog.models';
 import { PlaybackContextRef, PlaybackTarget } from '@data/models/player.models';
 import { PlayerService } from '@data/services/player.service';
 import { CdkContextMenuTrigger, CdkMenuTrigger } from '@angular/cdk/menu';
+import { LikedSongs } from '@data/services/liked-songs.service';
 import { TrackMenu, TrackMenuMove, TrackMenuPlaylist } from '../menus/track-menu';
 import { DurationPipe } from '../../pipes/duration.pipe';
 import { ArtistNamesPipe } from '../../pipes/artist-names.pipe';
@@ -57,6 +58,7 @@ export interface TrackReorder {
   templateUrl: './track-table.html',
   styleUrl: './track-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[style.--track-index-digits]': 'indexDigits()' },
 })
 export class TrackTable {
   readonly tracks = input.required<readonly Track[]>();
@@ -64,6 +66,9 @@ export class TrackTable {
   readonly showDateAdded = input(true, { transform: booleanAttribute });
   /** Hides the header row (artist "Popular" lists). */
   readonly showHeader = input(true, { transform: booleanAttribute });
+
+  /** Digits in the last row number: the number column widens for 100+ songs. */
+  protected readonly indexDigits = computed(() => Math.max(2, String(this.tracks().length).length));
   /** On a playlist page: lets the menu offer "Remove from this playlist". */
   readonly menuPlaylist = input<TrackMenuPlaylist | null>(null);
 
@@ -75,6 +80,7 @@ export class TrackTable {
   readonly context = input<PlaybackContextRef | null>(null);
 
   protected readonly player = inject(PlayerService);
+  protected readonly likedSongs = inject(LikedSongs);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 

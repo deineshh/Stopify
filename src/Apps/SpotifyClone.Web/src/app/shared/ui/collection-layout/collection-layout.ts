@@ -15,6 +15,7 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { LayoutStore } from '@core/layout/layout.store';
 import { PlayButton } from '../play-button/play-button';
 import { PlaybackTarget } from '@data/models/player.models';
+import { PlayerService } from '@data/services/player.service';
 
 /** One entry of the "Owner • 2025 • 81 songs, 3 hr 30 min" line under the title. */
 export interface CollectionMetaItem {
@@ -42,6 +43,8 @@ const HEADER_FADE_DISTANCE = 300;
 })
 export class CollectionLayout {
   private readonly layout = inject(LayoutStore);
+  /** The Shuffle button is the player's shuffle (applied to the next play when nothing plays yet). */
+  protected readonly player = inject(PlayerService);
 
   readonly title = input.required<string>();
   readonly cover = input.required<string>();
@@ -58,7 +61,6 @@ export class CollectionLayout {
 
   /** What the big play buttons start (and show as playing). */
   readonly target = input<PlaybackTarget | null>(null);
-  readonly shuffle = model(false);
   /** `null` hides the Follow button. */
   readonly following = model<boolean | null>(null);
   /** `null` hides the Save button. */

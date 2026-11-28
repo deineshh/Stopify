@@ -28,6 +28,12 @@ public sealed class AudioAsset : AggregateRoot<AudioAssetId, Guid>
         ArgumentNullException.ThrowIfNull(id);
         ArgumentNullException.ThrowIfNull(trackId);
 
+        // A zero length means the file's length couldn't be read; Catalog would refuse the track later anyway.
+        if (duration <= TimeSpan.Zero)
+        {
+            throw new InvalidDurationDomainException("The audio's length couldn't be read from the file.");
+        }
+
         if (duration > MaxDuration)
         {
             throw new InvalidDurationDomainException($"Duration cannot exceed {MaxDuration.TotalHours} hours.");

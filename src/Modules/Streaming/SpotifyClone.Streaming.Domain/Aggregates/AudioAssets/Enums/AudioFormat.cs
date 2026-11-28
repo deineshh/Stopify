@@ -9,6 +9,7 @@ public sealed record AudioFormat : ValueObject
     public static readonly AudioFormat Wav = new("wav");
     public static readonly AudioFormat Flac = new("flac");
     public static readonly AudioFormat Aac = new("aac");
+    public static readonly AudioFormat M4a = new("m4a");
 
     private static readonly HashSet<string> Supported =
     [
@@ -16,6 +17,7 @@ public sealed record AudioFormat : ValueObject
         "wav",
         "flac",
         "aac",
+        "m4a",
         "m3u8"
     ];
 

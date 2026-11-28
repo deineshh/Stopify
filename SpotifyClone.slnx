@@ -26,6 +26,11 @@
     <Project Path="src/Modules/Catalog/SpotifyClone.Catalog.Domain/SpotifyClone.Catalog.Domain.csproj" Id="7db7d70b-2b9d-4761-8e17-c28b870f8235" />
     <Project Path="src/Modules/Catalog/SpotifyClone.Catalog.Infrastructure/SpotifyClone.Catalog.Infrastructure.csproj" Id="040f7ad5-f3ad-4222-ba92-8450c45629fb" />
   </Folder>
+  <Folder Name="/src/Modules/Ingestion/">
+    <Project Path="src/Modules/Ingestion/SpotifyClone.Ingestion.Application/SpotifyClone.Ingestion.Application.csproj" />
+    <Project Path="src/Modules/Ingestion/SpotifyClone.Ingestion.Domain/SpotifyClone.Ingestion.Domain.csproj" />
+    <Project Path="src/Modules/Ingestion/SpotifyClone.Ingestion.Infrastructure/SpotifyClone.Ingestion.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Playlists/">
     <Project Path="src/Modules/Playlists/SpotifyClone.Playlists.Application/SpotifyClone.Playlists.Application.csproj" Id="73d19173-323a-4533-bbd2-e2e8556298a9" />
     <Project Path="src/Modules/Playlists/SpotifyClone.Playlists.Domain/SpotifyClone.Playlists.Domain.csproj" Id="4b57c68a-0aec-4535-b41e-e6d24c61843c" />
@@ -48,6 +53,9 @@
   </Folder>
   <Folder Name="/src/Shared/IntegrationEvents/">
     <Project Path="src/Shared/IntegrationEvents/SpotifyClone.Shared.IntegrationEvents/SpotifyClone.Shared.IntegrationEvents.csproj" Id="26ff93b3-aab9-4450-a5db-1d8d04cb0686" />
+  </Folder>
+  <Folder Name="/src/Shared/ModuleRequests/">
+    <Project Path="src/Shared/ModuleRequests/SpotifyClone.Shared.ModuleRequests/SpotifyClone.Shared.ModuleRequests.csproj" />
   </Folder>
   <Folder Name="/src/Shared/Kernel/">
     <Project Path="src/Shared/Kernel/SpotifyClone.Shared.Kernel/SpotifyClone.Shared.Kernel.csproj" />

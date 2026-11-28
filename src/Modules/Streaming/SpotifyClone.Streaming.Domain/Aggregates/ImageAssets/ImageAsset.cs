@@ -1,6 +1,7 @@
 ﻿using SpotifyClone.Shared.BuildingBlocks.Domain.Primitives;
 using SpotifyClone.Shared.Kernel.IDs;
 using SpotifyClone.Shared.Kernel.ValueObjects;
+using SpotifyClone.Streaming.Domain.Aggregates.ImageAssets.Events;
 
 namespace SpotifyClone.Streaming.Domain.Aggregates.ImageAssets;
 
@@ -15,7 +16,14 @@ public sealed class ImageAsset : AggregateRoot<ImageId, Guid>
     {
         ArgumentNullException.ThrowIfNull(id);
 
-        return new ImageAsset(id, metadata, isReady, 0, DateTimeOffset.UtcNow);
+        var imageAsset = new ImageAsset(id, metadata, isReady, 0, DateTimeOffset.UtcNow);
+
+        if (!isReady)
+        {
+            imageAsset.RaiseDomainEvent(new ImageAssetCreatedDomainEvent(id));
+        }
+
+        return imageAsset;
     }
 
     public void MarkAsReady(ImageMetadata metadata)

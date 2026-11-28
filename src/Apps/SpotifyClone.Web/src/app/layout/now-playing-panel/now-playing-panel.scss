@@ -58,10 +58,6 @@
   padding-right: 50px;
 }
 
-.now-playing-view__header--title-anchor:hover {
-  text-decoration: underline;
-}
-
 .now-playing-view__header--title-text {
   font-size: 1.05rem;
 }
@@ -130,7 +126,6 @@
 .now-playing-view__track--title-anchor:hover,
 .now-playing-view__track--artist-anchor:hover {
   color: var(--primary-fg-color);
-  text-decoration: underline;
 }
 
 .now-playing-view__track--title-anchor {
@@ -216,10 +211,6 @@
   font-weight: bold;
 }
 
-.now-playing-view__artist-info--artist-anchor:hover {
-  text-decoration: underline;
-}
-
 .now-playing-view__artist-info--center-group {
   align-items: center;
   display: flex;
@@ -276,7 +267,6 @@
 
 .now-playing-view__section--more-btn:hover {
   color: var(--primary-fg-color);
-  text-decoration: underline;
   transform: scale(1.02);
 }
 
@@ -304,10 +294,6 @@
   font-size: 1.05rem;
 }
 
-.now-playing-view__credits--artist-name-btn:hover {
-  text-decoration: underline;
-}
-
 .now-playing-view__credits--artist-role {
   color: var(--light-gray-fg-color);
   font-size: .95rem;
@@ -332,10 +318,6 @@
 // The panel is the full height of the sidebar (absolute in the mockup).
 :host {
   inset: 0;
-}
-
-.now-playing-view__credits--artist-name-btn:hover {
-  text-decoration: underline;
 }
 
 @media (hover: none) {

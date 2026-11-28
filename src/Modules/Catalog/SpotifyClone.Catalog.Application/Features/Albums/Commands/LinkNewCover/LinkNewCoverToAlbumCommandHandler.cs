@@ -52,7 +52,7 @@ internal sealed class LinkNewCoverToAlbumCommandHandler(
             ImageFileType.From(request.ImageFileType),
             request.ImageSizeInBytes));
 
-        _albumTrackDomainService.TryMarkAlbumAsReadyToPublish(album);
+        await _albumTrackDomainService.TryMarkAlbumAsReadyToPublishAsync(album, cancellationToken);
 
         return new LinkNewCoverToAlbumCommandResult();
     }

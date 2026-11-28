@@ -27,8 +27,14 @@ public class FfmpegMediaService(
         IMediaInfo mediaInfo = await FFmpeg.GetMediaInfo(filePath);
         IAudioStream? audioStream = mediaInfo.AudioStreams.FirstOrDefault();
 
+        // WebM/Matroska (YouTube's Opus audio) stores the length on the container, not on the stream,
+        // so the stream reports zero: fall back to the file's duration then.
+        TimeSpan duration = audioStream is not null && audioStream.Duration > TimeSpan.Zero
+            ? audioStream.Duration
+            : mediaInfo.Duration;
+
         return new AudioMetadata(
-            audioStream?.Duration ?? TimeSpan.Zero,
+            duration,
             Path.GetExtension(filePath).TrimStart('.'),
             fileInfo.Length, // Локальний розмір
             audioStream?.Bitrate ?? 0

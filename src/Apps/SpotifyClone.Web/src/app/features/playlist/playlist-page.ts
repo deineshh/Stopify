@@ -3,6 +3,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { AuthStore } from '@core/auth/auth.store';
 import { PlaylistView } from '@data/models/collection.models';
 import { PlaylistRef } from '@data/models/playlist.models';
+import { LIKED_SONGS_COVER } from '@data/models/library.models';
+import { LikedSongs } from '@data/services/liked-songs.service';
 import { PlaylistOrder, moveInPlaylist } from '@data/models/playlist-order';
 import { CollectionService } from '@data/services/collection.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
@@ -29,6 +31,7 @@ export class PlaylistPage {
   private readonly collections = inject(CollectionService);
   private readonly auth = inject(AuthStore);
   private readonly editor = inject(PlaylistEditor);
+  private readonly likedSongs = inject(LikedSongs);
   protected readonly dialogs = inject(PlaylistDialogs);
 
   /** Keyed on the revision too, so a change made anywhere (add/remove a song, edit) reloads it. */
@@ -110,13 +113,18 @@ export class PlaylistPage {
     }
   }
 
-  protected readonly shuffle = signal(false);
   protected readonly saved = signal<boolean | null>(false);
 
   protected readonly isOwner = computed(() => {
     const playlist = this.view();
     return !!playlist && playlist.ownerId === this.auth.user()?.id;
   });
+
+  /** The Liked Songs system playlist: songs can be reordered and removed, the playlist itself not changed. */
+  protected readonly isLikedSongs = computed(() => this.likedSongs.isLikedSongs(this.view()?.id));
+  /** Edit details, cover, the playlist menu and inviting: the owner's, not for Liked Songs. */
+  protected readonly canManage = computed(() => this.isOwner() && !this.isLikedSongs());
+  protected readonly cover = computed(() => (this.isLikedSongs() ? LIKED_SONGS_COVER : (this.view()?.cover ?? '')));
 
   protected readonly meta = computed<CollectionMetaItem[]>(() => {
     const playlist = this.view();

@@ -15,6 +15,8 @@ import { PlayButton } from '../play-button/play-button';
   host: {
     class: 'track-item play-btn-parent',
     role: 'listitem',
+    // Profiles have no page yet, so nothing to open.
+    '[class.track-item--static]': '!link()',
   },
 })
 export class MediaCard {

@@ -85,10 +85,10 @@
       <button
         class="playlist-page__main-section--shuffle-btn playlist-page__main-section--btn"
         type="button"
-        [class.shuffling]="shuffle()"
-        [title]="(shuffle() ? 'Disable' : 'Enable') + ' Shuffle for ' + name"
-        [attr.aria-pressed]="shuffle()"
-        (click)="shuffle.set(!shuffle())"
+        [class.shuffling]="player.shuffle()"
+        [title]="(player.shuffle() ? 'Disable' : 'Enable') + ' Shuffle for ' + name"
+        [attr.aria-pressed]="player.shuffle()"
+        (click)="player.toggleShuffle()"
       >
         <span class="playlist-page__main-section--shuffle-icon">
           <fa-icon [icon]="['fas', 'shuffle']" />

@@ -24,10 +24,22 @@
   padding-bottom: var(--layout-section-padding);
 }
 
+// Room for the row numbers: two digits, plus one more per digit from 100 songs on
+// (`--track-index-digits` comes from the component).
 .track-table__header--index-column {
   padding-left: 22px;
   padding-right: 17px;
-  width: 20px;
+  width: calc(39px + (var(--track-index-digits, 2) - 2) * 0.65em);
+}
+
+// A list without a header keeps the row, collapsed: it still sizes the columns.
+.track-table__header--collapsed {
+  visibility: collapse;
+}
+
+// No header to clear: start the songs closer to the section title, like Spotify's Popular list.
+.track-table:has(.track-table__header--collapsed) {
+  margin-top: 16px;
 }
 
 .track-table__header--index-text {
@@ -182,22 +194,18 @@
   margin-right: -1px;
 }
 
-.track-table__track--author-anchor:hover,
-.track-table__track--album-anchor:hover {
-  text-decoration: underline;
-}
-
 .track-table__track--author-anchor,
 .track-table__track--album-anchor {
   transition: .1s color ease-in-out;
 }
 
+// Spotify: an outlined "+" on hover, a green check that stays visible once the song is liked.
 .track-table__track--save-btn {
   align-items: center;
   aspect-ratio: 1 / 1;
+  border: 1.5px solid var(--light-gray-fg-color);
   border-radius: 100%;
-  background-color: #1ac356;
-  color: black;
+  color: var(--light-gray-fg-color);
   display: inline-flex;
   font-size: .6rem;
   justify-content: center;
@@ -209,7 +217,20 @@
 }
 
 .track-table__track--save-btn:hover {
+  border-color: var(--primary-fg-color);
+  color: var(--primary-fg-color);
   transform: scale(1.07);
+}
+
+.track-table__track--save-btn.liked,
+.track-table__track--save-btn:focus-visible {
+  opacity: 1;
+}
+
+.track-table__track--save-btn.liked {
+  background-color: var(--primary-green-color);
+  border-color: var(--primary-green-color);
+  color: black;
 }
 
 .track-table__track--more-btn {

@@ -1,0 +1,145 @@
+<h2 class="import-albums__title">Albums</h2>
+
+<ul class="import-albums__list">
+  @for (entry of draft.albums(); track entry.album.id) {
+    @let album = entry.album;
+    <li class="import-albums__card" [attr.data-state]="album.state">
+      <div class="import-albums__head">
+        <span class="import-albums__state" [title]="stateLabel(album.state)">
+          <fa-icon [icon]="['fas', stateIcon(album.state)]" />
+        </span>
+        <div class="import-albums__head-text">
+          @if (album.state === 'new') {
+            <label class="visually-hidden" [for]="'album-title-' + album.id">Album title</label>
+            <input
+              class="import-albums__title-input"
+              type="text"
+              [id]="'album-title-' + album.id"
+              [value]="album.title"
+              [attr.maxlength]="titleMaxLength"
+              (change)="rename(album, $any($event.target).value)"
+            />
+          } @else {
+            <span class="import-albums__name">{{ album.title }}</span>
+          }
+          <span class="import-albums__meta">
+            {{ entry.songCount }} {{ entry.songCount === 1 ? 'song' : 'songs' }} ·
+            @switch (album.state) {
+              @case ('new') {
+                New album
+              }
+              @case ('existing') {
+                Existing album
+                @if (album.option?.status === 'published') {
+                  · unpublished while the songs upload, then published again
+                }
+              }
+              @default {
+                <strong class="import-albums__todo">Is it one of these?</strong>
+              }
+            }
+          </span>
+        </div>
+      </div>
+
+      @if (album.state === 'unsure') {
+        <div class="import-albums__choices">
+          @for (candidate of album.candidates; track candidate.id) {
+            <button
+              class="import-albums__chip"
+              type="button"
+              [disabled]="!candidate.canUse"
+              [title]="candidate.canUse ? 'Add the songs to this album' : 'Not yours, so you can\'t add songs'"
+              (click)="draft.resolveAlbum(album.id, candidate)"
+            >
+              {{ candidate.title }}
+              @if (candidate.mainArtistNames.length) {
+                <span class="import-albums__chip-note">{{ candidate.mainArtistNames.join(', ') }}</span>
+              }
+            </button>
+          }
+          <button class="import-albums__chip import-albums__chip--new" type="button" (click)="draft.resolveAlbum(album.id, 'new')">
+            <fa-icon [icon]="['fas', 'plus']" /> New album
+          </button>
+        </div>
+      }
+
+      @if (album.state === 'new') {
+        <div class="import-albums__fields">
+          <span class="import-albums__label">Main artists</span>
+          <app-artist-picker
+            [value]="album.mainArtistIds"
+            [label]="'Main artists of ' + album.title"
+            [invalid]="draft.showErrors() && album.mainArtistIds.length === 0"
+            (valueChange)="draft.updateAlbum(album.id, { mainArtistIds: $event })"
+          />
+
+          <span class="import-albums__label" [class.is-invalid]="draft.showErrors() && !album.cover">
+            Cover
+            @if (draft.showErrors() && !album.cover) {
+              <span class="import-albums__required">· choose one</span>
+            }
+          </span>
+          <div class="import-albums__covers" role="radiogroup" [attr.aria-label]="'Cover of ' + album.title">
+            @for (thumbnail of entry.thumbnails; track thumbnail) {
+              <button
+                class="import-albums__cover"
+                type="button"
+                role="radio"
+                [class.is-active]="usesThumbnail(album, thumbnail)"
+                [attr.aria-checked]="usesThumbnail(album, thumbnail)"
+                (click)="draft.updateAlbum(album.id, { cover: { kind: 'thumbnail', url: thumbnail } })"
+              >
+                <img [src]="thumbnail" alt="Video thumbnail" loading="lazy" />
+              </button>
+            }
+            @if (uploadedCover(album); as imageId) {
+              <span class="import-albums__cover is-active" role="radio" aria-checked="true">
+                <img [src]="imageUrl(imageId)" alt="Uploaded cover" />
+              </span>
+            }
+            <label class="import-albums__cover import-albums__cover--upload">
+              @if (uploadingCover() === album.id) {
+                <span>Uploading…</span>
+              } @else {
+                <fa-icon [icon]="['fas', 'upload']" />
+                <span>From device</span>
+              }
+              <input
+                class="visually-hidden"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                [disabled]="uploadingCover() === album.id"
+                (change)="uploadCover(album, $event)"
+              />
+            </label>
+          </div>
+          <p class="import-albums__hint">Thumbnails are cropped to a square.</p>
+          @if (coverError()?.id === album.id) {
+            <p class="import-albums__error" role="alert">{{ coverError()?.message }}</p>
+          }
+        </div>
+      }
+
+      <div class="import-albums__footer">
+        @if (swapping() === album.id) {
+          <app-album-picker
+            label="Find the album on Stopify"
+            placeholder="Find it on Stopify"
+            [stopifyOnly]="true"
+            (valueChange)="swapTo(album, $event)"
+          />
+          <button class="import-albums__link" type="button" (click)="swapping.set(null)">Cancel</button>
+        } @else if (album.state === 'existing') {
+          <button class="import-albums__link" type="button" (click)="draft.resolveAlbum(album.id, 'new')">
+            Make it a new album instead
+          </button>
+        } @else {
+          <button class="import-albums__link" type="button" (click)="swapping.set(album.id)">
+            It's already on Stopify
+          </button>
+        }
+      </div>
+    </li>
+  }
+</ul>

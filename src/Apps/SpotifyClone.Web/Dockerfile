@@ -11,4 +11,6 @@ COPY . .
 EXPOSE 4200
 
 # The dev proxy (/api, /hubs, /audio, /images -> proxy.conf.mjs) is configured in angular.json.
-CMD ["npx", "ng", "serve", "--host", "0.0.0.0"]
+# --poll: file events from a Windows or macOS host don't reach the container through the bind
+# mount, so without polling ng serve never sees an edit until the container restarts.
+CMD ["npx", "ng", "serve", "--host", "0.0.0.0", "--poll", "2000"]

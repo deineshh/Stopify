@@ -38,8 +38,8 @@ internal sealed class TrackDeletedDomainEventHandler(
             else
             {
                 album.RemoveTrack(notification.TrackId);
-                _albumTrackDomainService.TryMarkAlbumAsReadyToPublish(album);
-                _albumTrackDomainService.ReevaluateAlbumType(album);
+                await _albumTrackDomainService.TryMarkAlbumAsReadyToPublishAsync(album, cancellationToken);
+                await _albumTrackDomainService.ReevaluateAlbumTypeAsync(album, cancellationToken);
             }
         }
 

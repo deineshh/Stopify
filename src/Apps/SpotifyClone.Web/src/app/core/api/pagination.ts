@@ -1,3 +1,4 @@
+import { EMPTY, Observable, expand, reduce } from 'rxjs';
 import { HttpHeaders } from '@angular/common/http';
 
 /** One page of a list endpoint. Items come in the body, paging info in the `X-Pagination` header. */
@@ -36,4 +37,20 @@ export function toPage<T>(items: T[] | null, headers: HttpHeaders, request: Page
   } catch {
     return { items: list, ...fallback };
   }
+}
+
+/** Safety stop for {@link fetchAllPages}: 20 pages of 50 is far more than any lookup list holds. */
+const MAX_PAGES = 20;
+
+/**
+ * Every item of a list endpoint, fetched page by page (the API caps a page at 50).
+ * For short lists the UI needs whole, like genres and moods.
+ */
+export function fetchAllPages<T>(fetch: (request: PageRequest) => Observable<Page<T>>, pageSize = 50): Observable<T[]> {
+  return fetch({ page: 1, pageSize }).pipe(
+    expand((page) =>
+      page.hasNextPage && page.page < MAX_PAGES ? fetch({ page: page.page + 1, pageSize }) : EMPTY,
+    ),
+    reduce<Page<T>, T[]>((items, page) => [...items, ...page.items], []),
+  );
 }

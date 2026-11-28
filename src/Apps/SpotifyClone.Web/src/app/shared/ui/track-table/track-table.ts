@@ -58,6 +58,7 @@ export interface TrackReorder {
   templateUrl: './track-table.html',
   styleUrl: './track-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[style.--track-index-digits]': 'indexDigits()' },
 })
 export class TrackTable {
   readonly tracks = input.required<readonly Track[]>();
@@ -65,6 +66,9 @@ export class TrackTable {
   readonly showDateAdded = input(true, { transform: booleanAttribute });
   /** Hides the header row (artist "Popular" lists). */
   readonly showHeader = input(true, { transform: booleanAttribute });
+
+  /** Digits in the last row number: the number column widens for 100+ songs. */
+  protected readonly indexDigits = computed(() => Math.max(2, String(this.tracks().length).length));
   /** On a playlist page: lets the menu offer "Remove from this playlist". */
   readonly menuPlaylist = input<TrackMenuPlaylist | null>(null);
 

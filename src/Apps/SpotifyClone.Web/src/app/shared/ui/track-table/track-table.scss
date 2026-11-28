@@ -24,10 +24,22 @@
   padding-bottom: var(--layout-section-padding);
 }
 
+// Room for the row numbers: two digits, plus one more per digit from 100 songs on
+// (`--track-index-digits` comes from the component).
 .track-table__header--index-column {
   padding-left: 22px;
   padding-right: 17px;
-  width: 20px;
+  width: calc(39px + (var(--track-index-digits, 2) - 2) * 0.65em);
+}
+
+// A list without a header keeps the row, collapsed: it still sizes the columns.
+.track-table__header--collapsed {
+  visibility: collapse;
+}
+
+// No header to clear: start the songs closer to the section title, like Spotify's Popular list.
+.track-table:has(.track-table__header--collapsed) {
+  margin-top: 16px;
 }
 
 .track-table__header--index-text {
@@ -125,13 +137,8 @@
   opacity: 1;
 }
 
-// The same box as the "#" header cell, so the numbers line up when there's no header
-// (the artist page's Popular list) instead of being squeezed against the edge.
 .track-table__track--index-column {
-  padding-left: 22px;
-  padding-right: 17px;
   position: relative;
-  width: 20px;
 }
 
 .track-table__track--index-text,

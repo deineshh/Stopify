@@ -125,8 +125,13 @@
   opacity: 1;
 }
 
+// The same box as the "#" header cell, so the numbers line up when there's no header
+// (the artist page's Popular list) instead of being squeezed against the edge.
 .track-table__track--index-column {
+  padding-left: 22px;
+  padding-right: 17px;
   position: relative;
+  width: 20px;
 }
 
 .track-table__track--index-text,

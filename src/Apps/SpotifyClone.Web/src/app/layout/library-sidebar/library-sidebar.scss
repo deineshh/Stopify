@@ -225,6 +225,14 @@
   visibility: visible;
 }
 
+// Like Spotify: the cover darkens behind the play button on hover.
+.left-sidebar__main-item:hover .left-sidebar__main-item--img-group::after {
+  background-color: rgba(0, 0, 0, 0.5);
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
 .left-sidebar__main-item--left-group {
   align-items: center;
   display: flex;
@@ -238,6 +246,7 @@
   border-radius: 4px;
   height: 2.95em;
   overflow: hidden;
+  position: relative;
 }
 
 // Covers aren't always square (an uploaded photo keeps its shape): crop to the tile.

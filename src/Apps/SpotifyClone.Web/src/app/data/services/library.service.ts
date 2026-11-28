@@ -82,15 +82,8 @@ export class LibraryService {
       if (playlist.id !== likedId) {
         return item;
       }
-      // Spotify's Liked Songs row: "Playlist • 12 songs".
-      const count = this.likedSongs.count();
-      return {
-        ...item,
-        likedSongs: true,
-        cover: LIKED_SONGS_COVER,
-        hasCustomCover: false,
-        subtitle: `${count} ${count === 1 ? 'song' : 'songs'}`,
-      };
+      // Like any other playlist row ("Playlist • <owner>"), with Spotify's Liked Songs cover.
+      return { ...item, likedSongs: true, cover: LIKED_SONGS_COVER, hasCustomCover: false };
     });
     return [...items.filter((item) => item.likedSongs), ...items.filter((item) => !item.likedSongs)];
   });

@@ -158,7 +158,7 @@ describe('LibraryService', () => {
     expect(service.error()).toBeFalsy();
   });
 
-  it('pins Liked Songs first, with its own cover and song count, and keeps it out of "Add to playlist"', async () => {
+  it('pins Liked Songs first, with its own cover, and keeps it out of "Add to playlist"', async () => {
     // The full app setup: Liked Songs reads its revisions from the playlist editor.
     TestBed.configureTestingModule({ providers: [...provideTestDefaults(), mockAuthStore('authenticated').provider] });
     const service = TestBed.inject(LibraryService);
@@ -173,7 +173,7 @@ describe('LibraryService', () => {
     await settle();
 
     expect(service.items().map((item) => item.id)).toEqual(['liked', 'p1']);
-    expect(service.items()[0]).toMatchObject({ likedSongs: true, cover: '/assets/images/liked-songs.svg', subtitle: '2 songs' });
+    expect(service.items()[0]).toMatchObject({ likedSongs: true, cover: '/assets/images/liked-songs.svg', subtitle: 'Aqua Studios' });
     expect(service.editablePlaylists().map((item) => item.id)).toEqual(['p1']);
   });
 });

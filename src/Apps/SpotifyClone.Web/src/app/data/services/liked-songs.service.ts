@@ -48,8 +48,6 @@ export class LikedSongs {
     computation: (songs, previous) => songs ?? (this.auth.user() ? (previous?.value ?? new Set()) : new Set()),
   });
 
-  readonly count = computed(() => this.liked().size);
-
   isLiked(trackId: string): boolean {
     return this.liked().has(trackId);
   }

@@ -70,20 +70,25 @@ public static class CatalogModule
         return services;
     }
 
-    public static async Task UseCatalogModule(this IApplicationBuilder app)
+    /// <param name="seedSampleData">False skips the sample genres, moods, artists, albums and tracks.</param>
+    public static async Task UseCatalogModule(this IApplicationBuilder app, bool seedSampleData = true)
     {
         using IServiceScope scope = app.ApplicationServices.CreateScope();
-        CatalogAppDbContext dbContext = scope.ServiceProvider
-            .GetRequiredService<CatalogAppDbContext>();
-        ISender sender = scope.ServiceProvider
-            .GetRequiredService<ISender>();
 
-        await CatalogSeeder.SeedGenresAsync(dbContext, sender);
-        await CatalogSeeder.SeedMoodsAsync(dbContext, sender);
-        await CatalogSeeder.SeedArtistsAsync(dbContext, sender);
-        await CatalogSeeder.SeedAlbumsAsync(dbContext, sender);
-        await CatalogSeeder.SeedTracksAsync(dbContext, sender);
-        //await CatalogSeeder.PublishSeededAlbumsAsync(dbContext, sender);
+        if (seedSampleData)
+        {
+            CatalogAppDbContext dbContext = scope.ServiceProvider
+                .GetRequiredService<CatalogAppDbContext>();
+            ISender sender = scope.ServiceProvider
+                .GetRequiredService<ISender>();
+
+            await CatalogSeeder.SeedGenresAsync(dbContext, sender);
+            await CatalogSeeder.SeedMoodsAsync(dbContext, sender);
+            await CatalogSeeder.SeedArtistsAsync(dbContext, sender);
+            await CatalogSeeder.SeedAlbumsAsync(dbContext, sender);
+            await CatalogSeeder.SeedTracksAsync(dbContext, sender);
+            //await CatalogSeeder.PublishSeededAlbumsAsync(dbContext, sender);
+        }
 
         IRecurringJobManager recurringJobManager =
             scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();

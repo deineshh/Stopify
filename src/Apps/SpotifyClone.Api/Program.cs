@@ -2,8 +2,9 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Hangfire;
 using Hangfire.Redis.StackExchange;
-using MediatR;
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
@@ -11,10 +12,10 @@ using Microsoft.Extensions.Primitives;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using Serilog;
-using SpotifyClone.Accounts.Application.Features.Accounts.Queries;
-using SpotifyClone.Accounts.Application.Features.Accounts.Queries.List;
 using SpotifyClone.Accounts.Infrastructure.DependencyInjection;
 using SpotifyClone.Accounts.Infrastructure.Persistence.Accounts.Database;
+using SpotifyClone.Accounts.Infrastructure.Persistence.Accounts.Initialization;
+using SpotifyClone.Accounts.Infrastructure.Persistence.Identity;
 using SpotifyClone.Accounts.Infrastructure.Persistence.Identity.Database;
 using SpotifyClone.Billing.Infrastructure.DependencyInjection;
 using SpotifyClone.Billing.Infrastructure.Persistence.Database;
@@ -30,7 +31,7 @@ using SpotifyClone.Search.Infrastructure.DependencyInjection;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Services;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
-using SpotifyClone.Shared.BuildingBlocks.Application.Results;
+
 using SpotifyClone.Shared.BuildingBlocks.Infrastructure.DependencyInjection;
 using SpotifyClone.Streaming.Infrastructure.DependencyInjection;
 using SpotifyClone.Streaming.Infrastructure.Notifications;
@@ -276,17 +277,25 @@ if (app.Environment.IsDevelopment())
 await app.UseAccountsModule();
 using (IServiceScope scope = app.Services.CreateScope())
 {
-    ISender sender = scope.ServiceProvider.GetRequiredService<ISender>();
-    Result<UserList> adminResult = await sender.Send(new ListUsersQuery(new("Stopify"), new()));
-    if (adminResult.IsFailure || adminResult.Value.Users.Items.Count > 1)
+    // The sample catalog is created as the seeded admin, found by email. Without that account
+    // only the sample data is skipped: every module still starts and registers its jobs.
+    UserManager<ApplicationUser> userManager = scope.ServiceProvider
+        .GetRequiredService<UserManager<ApplicationUser>>();
+    ApplicationUser? seededAdmin = await userManager.FindByEmailAsync(AccountsSeeder.AdminEmail);
+    if (seededAdmin is null)
     {
-        return;
+        app.Logger.LogWarning(
+            "The seeded admin {AdminEmail} was not found; skipping the sample catalog.",
+            AccountsSeeder.AdminEmail);
+    }
+    else
+    {
+        ICurrentUser currentUser = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
+        currentUser.SetUser(seededAdmin.Id, UserRoles.Admin, true);
     }
 
-    ICurrentUser currentUser = scope.ServiceProvider.GetRequiredService<ICurrentUser>();
-    currentUser.SetUser(adminResult.Value.Users.Items.Single().Id, UserRoles.Admin, true);
-
-    await app.UseCatalogModule();
+    await app.UseCatalogModule(seedSampleData: seededAdmin is not null);
+    // Seeds audio for the tracks the catalog seeding created (none when it was skipped).
     await app.UseStreamingModule(CatalogSeeder.Tracks);
     await app.UsePlaylistsModule();
     await app.UseSearchModule();

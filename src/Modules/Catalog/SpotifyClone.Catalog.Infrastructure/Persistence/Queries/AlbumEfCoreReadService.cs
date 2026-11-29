@@ -333,13 +333,23 @@ internal sealed class AlbumEfCoreReadService(
 
         if (!isAdmin)
         {
-            query = ownerId is null
-                ? query
-                    .Where(a => a.Status == AlbumStatus.Published)
-                : query
-                    .Where(a => a.Status == AlbumStatus.Published || a.MainArtists.Any(ma => _context.Artists
-                        .Where(art => art.Id == ma)
-                        .Any(art => art.OwnerId == ownerId)));
+            if (ownerId is null)
+            {
+                query = query.Where(a => a.Status == AlbumStatus.Published);
+            }
+            else
+            {
+                // Looked up first: EF can't translate a subquery on Artists inside the
+                // owned MainArtists collection (every signed-in non-admin got a 500).
+                List<Guid> userArtistIds = await _context.Artists
+                    .Where(art => art.OwnerId == ownerId)
+                    .Select(art => art.Id.Value)
+                    .ToListAsync(cancellationToken);
+
+                query = query.Where(a =>
+                    a.Status == AlbumStatus.Published ||
+                    a.MainArtists.Any(ma => userArtistIds.Contains(ma.Value)));
+            }
         }
 
         if (filters.Title is not null)

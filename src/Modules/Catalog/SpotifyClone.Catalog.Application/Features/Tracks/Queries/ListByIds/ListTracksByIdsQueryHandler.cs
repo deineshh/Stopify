@@ -1,25 +1,21 @@
 ﻿using SpotifyClone.Catalog.Application.Abstractions.Data;
 using SpotifyClone.Catalog.Application.Errors;
-using SpotifyClone.Catalog.Application.Features.Artists.Queries;
-using SpotifyClone.Catalog.Domain.Aggregates.Artists.ValueObjects;
-using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Queries;
-using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Shared.Kernel.IDs;
 
 namespace SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListByIds;
 
+/// <summary>
+/// Track summaries by ID, like GetTrackSummary for many tracks at once (so no ownership check:
+/// the old one read the current user's ID even for guests and threw a 500).
+/// </summary>
 internal sealed class ListTracksByIdsQueryHandler(
-    ITrackReadService trackReadService,
-    IArtistReadService artistReadService,
-    ICurrentUser currentUser)
+    ITrackReadService trackReadService)
     : IQueryHandler<ListTracksByIdsQuery, TrackList>
 {
     private readonly ITrackReadService _trackReadService = trackReadService;
-    private readonly IArtistReadService _artistReadService = artistReadService;
-    private readonly ICurrentUser _currentUser = currentUser;
 
     public async Task<Result<TrackList>> Handle(
         ListTracksByIdsQuery request,
@@ -40,22 +36,6 @@ internal sealed class ListTracksByIdsQueryHandler(
         List<TrackSummary> ordered = [.. requestedIds
             .Where(tracksById.ContainsKey)
             .Select(id => tracksById[id])];
-
-        var artistIds = ordered
-            .SelectMany(t => t.MainArtists.Concat(t.FeaturedArtists))
-            .Distinct()
-            .Select(a => ArtistId.From(a.Id))
-            .ToList();
-
-        IEnumerable<ArtistSummary> artists = await _artistReadService.GetAllByIdsAsync(
-            artistIds, cancellationToken);
-
-        if (!_currentUser.IsAuthenticated &&
-            !artists.Any(a => a.OwnerId == _currentUser.Id) &&
-            _currentUser.IsInRole(UserRoles.Admin))
-        {
-            return Result.Failure<TrackList>(TrackErrors.NotOwned);
-        }
 
         // One page holding the whole list.
         return new TrackList(new PagedList<TrackSummary>(

@@ -11,6 +11,14 @@ public interface IPlaylistReadService
         PlaylistId id,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The generated cover of a playlist with these tracks, in this order: the covers of the
+    /// first four tracks that have one.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> GetGeneratedCoverImageIdsAsync(
+        IReadOnlyList<Guid> trackIdsInOrder,
+        CancellationToken cancellationToken = default);
+
     Task<PagedList<PlaylistSummary>> ListAsync(
         UserId? ownerId,
         bool isAdmin,

@@ -22,6 +22,7 @@ using SpotifyClone.Catalog.Application.Features.Tracks.Commands.UpdateMoods;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.GetDetails;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.List;
+using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListByIds;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
@@ -33,6 +34,8 @@ namespace SpotifyClone.Api.Controllers.Catalog.Tracks;
 public sealed class TracksController(IMediator mediator)
     : ApiController(mediator)
 {
+    private const int MaxBatchSize = 100;
+
     [EndpointSummary("List Tracks")]
     [EndpointDescription("Returns a list of Tracks with pagination support.")]
     [ProducesResponseType(typeof(TrackList), StatusCodes.Status200OK)]
@@ -66,6 +69,47 @@ public sealed class TracksController(IMediator mediator)
             hasNextPage = result.Value.Tracks.HasNextPage,
             totalCount = result.Value.Tracks.TotalCount,
         }));
+
+        return Ok(result.Value.Tracks.Items);
+    }
+
+    [EndpointSummary("List Tracks by IDs")]
+    [EndpointDescription(
+        "Returns the Tracks with these IDs (up to 100, as ?ids=…&ids=…) in the order given. " +
+        "Unknown IDs are left out. For pages that show many songs at once, such as a playlist.")]
+    [ProducesResponseType(typeof(IEnumerable<TrackSummary>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [AllowAnonymous]
+    [HttpGet("batch")]
+    public async Task<ActionResult<IEnumerable<TrackSummary>>> ListByIds(
+        [FromQuery] Guid[] ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Length > MaxBatchSize)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Too many track IDs.",
+                detail: $"Ask for at most {MaxBatchSize} tracks at a time.");
+        }
+
+        if (ids.Length == 0)
+        {
+            return Ok(Array.Empty<TrackSummary>());
+        }
+
+        Result<TrackList> result = await Mediator.Send(
+            new ListTracksByIdsQuery(ids),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
 
         return Ok(result.Value.Tracks.Items);
     }

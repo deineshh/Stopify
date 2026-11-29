@@ -39,7 +39,10 @@ internal sealed class PlaylistEfCoreReadService(
                 p.OwnerId,
                 p.IsPublic,
                 p.Cover,
-                TrackIds = p.Tracks.OrderBy(t => t.Position).Select(t => t.Id.Value).ToList(),
+                Tracks = p.Tracks
+                    .OrderBy(t => t.Position)
+                    .Select(t => new { Id = t.Id.Value, AddedById = t.CreatorId.Value })
+                    .ToList(),
                 CollaboratorIds = p.Collaborators.Select(c => c.Value).ToList()
             })
             .SingleOrDefaultAsync(cancellationToken);
@@ -49,19 +52,15 @@ internal sealed class PlaylistEfCoreReadService(
             return null;
         }
 
-        var trackCovers = await _context.TrackReferences
+        IReadOnlyList<Guid> generatedCoverIds = await GetGeneratedCoverImageIdsAsync(
+            header.Tracks.Select(t => t.Id).ToList(), cancellationToken);
+
+        Guid ownerGuid = header.OwnerId.Value;
+        string? ownerName = await _context.UserReferences
             .AsNoTracking()
-            .Where(t => header.TrackIds.Contains(t.Id) && t.CoverImageId != null)
-            .Select(t => new { t.Id, t.CoverImageId })
-            .ToListAsync(cancellationToken);
-
-        var coverMap = trackCovers.ToDictionary(x => x.Id, x => x.CoverImageId!.Value);
-
-        var generatedCoverIds = header.TrackIds
-            .Where(tid => coverMap.ContainsKey(tid))
-            .Select(tid => coverMap[tid])
-            .Take(4)
-            .ToList();
+            .Where(u => u.Id == ownerGuid)
+            .Select(u => u.Name)
+            .SingleOrDefaultAsync(cancellationToken);
 
         List<CollaboratorSummary> collaborators = await _context.UserReferences
             .AsNoTracking()
@@ -74,6 +73,7 @@ internal sealed class PlaylistEfCoreReadService(
             header.Name,
             header.Description,
             header.OwnerId.Value,
+            ownerName,
             header.IsPublic,
             header.Cover == null ? null : new ImageMetadataDetails(
                 header.Cover.ImageId.Value,
@@ -83,8 +83,29 @@ internal sealed class PlaylistEfCoreReadService(
                 header.Cover.Metadata.SizeInBytes),
             generatedCoverIds,
             collaborators,
-            header.TrackIds.Select((tid, index) => new PlaylistTrackSummary(tid, index)).ToList()
+            header.Tracks.Select((t, index) => new PlaylistTrackSummary(t.Id, index, t.AddedById)).ToList()
         );
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetGeneratedCoverImageIdsAsync(
+        IReadOnlyList<Guid> trackIdsInOrder,
+        CancellationToken cancellationToken = default)
+    {
+        if (trackIdsInOrder.Count <= 0)
+        {
+            return [];
+        }
+
+        Dictionary<Guid, Guid> coverMap = await _context.TrackReferences
+            .AsNoTracking()
+            .Where(t => trackIdsInOrder.Contains(t.Id) && t.CoverImageId != null)
+            .Select(t => new { t.Id, t.CoverImageId })
+            .ToDictionaryAsync(x => x.Id, x => x.CoverImageId!.Value, cancellationToken);
+
+        return [.. trackIdsInOrder
+            .Where(coverMap.ContainsKey)
+            .Select(id => coverMap[id])
+            .Take(4)];
     }
 
     public async Task<PagedList<PlaylistSummary>> ListAsync(

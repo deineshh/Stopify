@@ -18,6 +18,7 @@ using SpotifyClone.Playlists.Application.Features.Playlists.Commands.LinkNewCove
 using SpotifyClone.Playlists.Application.Features.Playlists.Commands.MoveTrack;
 using SpotifyClone.Playlists.Application.Features.Playlists.Commands.RemoveCollaborator;
 using SpotifyClone.Playlists.Application.Features.Playlists.Commands.RemoveTrackFromPlaylist;
+using SpotifyClone.Playlists.Application.Features.Playlists.Commands.UnlinkCover;
 using SpotifyClone.Playlists.Application.Features.Playlists.Queries;
 using SpotifyClone.Playlists.Application.Features.Playlists.Queries.GetDetails;
 using SpotifyClone.Playlists.Application.Features.Playlists.Queries.List;
@@ -147,6 +148,34 @@ public sealed class PlaylistsController(IMediator mediator)
                 request.ImageHeight,
                 request.ImageFileType,
                 request.ImageSizeInBytes),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return NoContent();
+    }
+
+    [EndpointSummary("Remove Playlist cover image")]
+    [EndpointDescription("Removes a Playlist's custom cover image; the Playlist shows its generated cover again.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    [HttpDelete("{id:guid}/cover")]
+    public async Task<ActionResult> UnlinkCoverImage(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        Result<UnlinkCoverFromPlaylistCommandResult> result = await Mediator.Send(
+            new UnlinkCoverFromPlaylistCommand(id),
             cancellationToken);
         if (result.IsFailure)
         {

@@ -140,16 +140,31 @@ describe('PlayerService', () => {
     expect(player.track()?.id).toBe('t2');
 
     // The song ending asks the server for the next one; nothing left → stop at its start.
+    // (The server marks the session paused itself.)
     engine.ended.next();
     expectPost(http, 'next').flush(stream(null));
     expect(engine.pause).toHaveBeenCalled();
     expect(engine.seek).toHaveBeenLastCalledWith(0);
     expect(player.track()?.id).toBe('t2');
-    // …and tell the API it stopped there.
-    const sync = http.expectOne('/api/v1/me/playback/sync');
-    expect(sync.request.body).toEqual({ deviceId: DEVICE, positionMs: 0 });
-    sync.flush(null);
-    expectPost(http, 'pause').flush(null);
+    http.expectNone('/api/v1/me/playback/pause');
+  });
+
+  it('plays the song again when it ends with repeat one, instead of asking for the next', async () => {
+    const { player, http, engine } = signedIn();
+    player.play({ kind: 'album', id: 'a1' });
+    expectPost(http, 'play').flush(stream('t1'));
+    flushTrack(http, 't1');
+    await settle();
+    player.repeat.set('one');
+    engine.currentTime.set(180);
+
+    engine.ended.next();
+    http.expectNone((r) => r.url.endsWith('/me/playback/next'));
+    expect(engine.seek).toHaveBeenLastCalledWith(0);
+    expect(engine.play).toHaveBeenCalled();
+    const seek = http.expectOne('/api/v1/me/playback/seek');
+    expect(seek.request.body).toEqual({ deviceId: DEVICE, positionMs: 0 });
+    seek.flush(null);
   });
 
   it('marks a session left "playing" on this device as paused after a reload', async () => {

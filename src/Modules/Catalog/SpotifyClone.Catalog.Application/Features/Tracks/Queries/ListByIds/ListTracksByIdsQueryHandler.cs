@@ -25,14 +25,23 @@ internal sealed class ListTracksByIdsQueryHandler(
         ListTracksByIdsQuery request,
         CancellationToken cancellationToken)
     {
+        List<Guid> requestedIds = [.. request.TrackIds];
+
         IEnumerable<TrackSummary> tracks = await _trackReadService.GetAllByIdsAsync(
-            request.TrackIds.Select(id => TrackId.From(id)), cancellationToken);
+            requestedIds.Select(id => TrackId.From(id)), cancellationToken);
         if (tracks is null)
         {
             return Result.Failure<TrackList>(TrackErrors.NotFound);
         }
 
-        var artistIds = tracks
+        // The database returns them in any order: give them back in the order asked for
+        // (a playback queue or a playlist depends on it). Unknown IDs are left out.
+        var tracksById = tracks.ToDictionary(t => t.Id);
+        List<TrackSummary> ordered = [.. requestedIds
+            .Where(tracksById.ContainsKey)
+            .Select(id => tracksById[id])];
+
+        var artistIds = ordered
             .SelectMany(t => t.MainArtists.Concat(t.FeaturedArtists))
             .Distinct()
             .Select(a => ArtistId.From(a.Id))
@@ -48,6 +57,8 @@ internal sealed class ListTracksByIdsQueryHandler(
             return Result.Failure<TrackList>(TrackErrors.NotOwned);
         }
 
-        return new TrackList(new PagedList<TrackSummary>(tracks));
+        // One page holding the whole list.
+        return new TrackList(new PagedList<TrackSummary>(
+            ordered, count: ordered.Count, page: 1, pageSize: ordered.Count));
     }
 }

@@ -19,7 +19,7 @@ export class PlaybackApi {
   private readonly http = inject(HttpClient);
   private readonly url = injectApiUrl();
 
-  /** The user's session, or null when they have never played anything. */
+  /** The user's session, or null when they have never played anything (204; older APIs sent 404). */
   session(): Observable<PlaybackSessionDto | null> {
     return this.http.get<PlaybackSessionDto>(this.url('/me/playback')).pipe(
       catchError((error: unknown) => {

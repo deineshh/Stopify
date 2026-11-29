@@ -44,10 +44,12 @@ internal sealed class SkipToPreviousTrackCommandHandler(
             return Result.Failure<SkipToPreviousTrackCommandResult>(PlaybackErrors.SessionNotFound);
         }
 
-        session.SkipToPrevious(DeviceId.From(request.DeviceId));
-        if (session.TrackId is null)
+        bool moved = session.SkipToPrevious(DeviceId.From(request.DeviceId));
+        if (!moved || session.TrackId is null)
         {
-            return new SkipToPreviousTrackCommandResult(session.Queue.IsPreviousTracksEmpty);
+            // No history: the current song starts over (the player restarts it locally).
+            await _unit.PlaybackSessions.SaveAsync(session, cancellationToken);
+            return new SkipToPreviousTrackCommandResult(IsPreviousQueueEmpty: true);
         }
 
         AudioAssetId? id = await _audioAssetReadService.GetByTrackId(session.TrackId, cancellationToken);

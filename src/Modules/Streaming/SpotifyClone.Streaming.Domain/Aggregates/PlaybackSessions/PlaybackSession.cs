@@ -46,14 +46,14 @@ public sealed class PlaybackSession
                 "Playback Queue must have at least one track.");
         }
 
-        bool isShuffled = false;
+        var queue = new PlaybackQueue(PlaybackQueueId.New(), [], [], [], []);
+        TrackId firstTrackId = queue.Replace(trackList, startTrackId, isShuffled: false);
 
         var playbackSession = new PlaybackSession(
-            id, userId, startTrackId ?? trackList[0], deviceId, context, 0, true, isShuffled,
+            id, userId, firstTrackId, deviceId, context, 0, true, false,
             PlaybackRepeatMode.Off,
             nowUtc.ToUniversalTime(),
-            new PlaybackQueue(
-                PlaybackQueueId.New(), trackList, [], trackList, startTrackId, isShuffled));
+            queue);
 
         playbackSession.RaiseDomainEvent(new NewPlaybackStartedDomainEvent(
             playbackSession.UserId,
@@ -89,9 +89,7 @@ public sealed class PlaybackSession
                 "Playback Queue must have at least one track.");
         }
 
-        Queue.Replace(trackList, startTrackId, IsShuffled);
-
-        TrackId = startTrackId ?? trackList[0];
+        TrackId = Queue.Replace(trackList, startTrackId, IsShuffled);
         DeviceId = deviceId;
         Context = context;
         CurrentPositionMs = positionMs ?? 0;
@@ -147,17 +145,24 @@ public sealed class PlaybackSession
         CurrentPositionMs = positionMs;
     }
 
-    public void SkipToNext(DeviceId deviceId)
+    /// <summary>
+    /// Moves to the next track and returns true. At the end of the queue (repeat off) it stays on
+    /// the last track, stopped at its start, and returns false. With repeat one, pressing Next
+    /// still moves on; repeating the song when it ends is up to the player.
+    /// </summary>
+    public bool SkipToNext(DeviceId deviceId)
     {
         if (DeviceId != deviceId)
         {
             throw new InvalidDeviceDomainException("You can't skip to next track on this device now.");
         }
 
-        TrackId? nextTrack =
-            RepeatMode == PlaybackRepeatMode.Track
-            ? TrackId
-            : Queue.PopNext(RepeatMode, IsShuffled);
+        TrackId? nextTrack = Queue.PopNext(RepeatMode, IsShuffled);
+        if (nextTrack is null)
+        {
+            Stop();
+            return false;
+        }
 
         if (TrackId is not null)
         {
@@ -165,21 +170,35 @@ public sealed class PlaybackSession
         }
 
         SkipTo(nextTrack);
+        return true;
     }
 
-    public void SkipToPrevious(DeviceId deviceId)
+    /// <summary>
+    /// Moves to the previous track and returns true. With no history it restarts the current
+    /// track instead and returns false.
+    /// </summary>
+    public bool SkipToPrevious(DeviceId deviceId)
     {
         if (DeviceId != deviceId)
         {
-            throw new InvalidDeviceDomainException("You can't skip to next track on this device now.");
+            throw new InvalidDeviceDomainException("You can't skip to previous track on this device now.");
+        }
+
+        TrackId? previousTrack = Queue.PopPrevious(TrackId);
+        if (previousTrack is null)
+        {
+            CurrentPositionMs = 0;
+            UpdatedAtUtc = DateTimeOffset.UtcNow;
+            return false;
         }
 
         if (TrackId is not null)
         {
-            Queue.PushToNext(TrackId);
+            Queue.ReturnToFront(TrackId);
         }
 
-        SkipTo(Queue.PopPrevious(RepeatMode, IsShuffled));
+        SkipTo(previousTrack);
+        return true;
     }
 
     public void ToggleShuffle(DeviceId deviceId)
@@ -212,22 +231,27 @@ public sealed class PlaybackSession
     }
 
     public void AddTrackToQueue(TrackId trackId)
-        => Queue.PushToNext(trackId);
+        => Queue.Enqueue(trackId);
 
-    public void RemoveTrackFromQueue(TrackId trackId)
+    public bool RemoveTrackFromQueue(TrackId trackId)
         => Queue.Delete(trackId);
 
-    internal void SkipTo(TrackId? trackId)
+    /// <summary>Stops on the current track (back at its start), e.g. when nothing playable is left.</summary>
+    public void Stop()
+    {
+        CurrentPositionMs = 0;
+        IsPlaying = false;
+        UpdatedAtUtc = DateTimeOffset.UtcNow;
+    }
+
+    internal void SkipTo(TrackId trackId)
     {
         TrackId = trackId;
         CurrentPositionMs = 0;
-        IsPlaying = trackId is not null;
+        IsPlaying = true;
         UpdatedAtUtc = DateTimeOffset.UtcNow;
 
-        if (TrackId is not null)
-        {
-            RaiseDomainEvent(new NewPlaybackStartedDomainEvent(UserId, TrackId, Context, UpdatedAtUtc));
-        }
+        RaiseDomainEvent(new NewPlaybackStartedDomainEvent(UserId, trackId, Context, UpdatedAtUtc));
     }
 
     private void TryTransferTo(DeviceId deviceId)
@@ -256,7 +280,8 @@ public sealed class PlaybackSession
             UpdatedAtUtc,
             Queue.CurrentTracks.Select(t => t.Value),
             Queue.PreviousTracks.Select(t => t.Value),
-            Queue.OriginalTracks.Select(t => t.Value));
+            Queue.OriginalTracks.Select(t => t.Value),
+            Queue.QueuedTracks.Select(t => t.Value));
 
     public static PlaybackSession FromSnapshot(PlaybackSessionSnapshot snapshot)
         => new PlaybackSession(
@@ -272,11 +297,10 @@ public sealed class PlaybackSession
             snapshot.UpdatedAtUtc,
             new PlaybackQueue(
                 PlaybackQueueId.New(),
-                snapshot.CurrentQueue.Select(t => TrackId.From(t)).ToList(),
-                snapshot.PreviousQueue.Select(t => TrackId.From(t)).ToList(),
-                snapshot.OriginalQueue.Select(t => TrackId.From(t)).ToList(),
-                snapshot.TrackId is null ? null : TrackId.From(snapshot.TrackId.Value),
-                snapshot.IsShuffled));
+                (snapshot.UserQueue ?? []).Select(t => TrackId.From(t)),
+                snapshot.CurrentQueue.Select(t => TrackId.From(t)),
+                snapshot.PreviousQueue.Select(t => TrackId.From(t)),
+                snapshot.OriginalQueue.Select(t => TrackId.From(t))));
 
     private PlaybackSession(
         PlaybackSessionId id, UserId userId, TrackId? trackId, DeviceId deviceId, PlaybackContext context,

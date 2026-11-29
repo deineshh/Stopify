@@ -14,4 +14,5 @@ public sealed record PlaybackSessionSnapshot(
     DateTimeOffset UpdatedAtUtc,
     IEnumerable<Guid> CurrentQueue,
     IEnumerable<Guid> PreviousQueue,
-    IEnumerable<Guid> OriginalQueue);
+    IEnumerable<Guid> OriginalQueue,
+    IEnumerable<Guid>? UserQueue = null);

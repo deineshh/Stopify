@@ -74,7 +74,8 @@ internal sealed class PlaybackSessionRedisReadService
         PlaybackQueueData queueData = JsonSerializer.Deserialize<PlaybackQueueData>(json, _jsonOptions)
             ?? throw new JsonException("Failed to deserialize JSON into a valid Queue.");
 
-        return queueData.CurrentQueue;
+        // What plays next, in order: the songs the user queued, then the rest of the context.
+        return [.. queueData.UserQueue ?? [], .. queueData.CurrentQueue];
     }
 
     private static string GetSessionKey(Guid userId) => $"{SessionKeyPrefix}{userId}";

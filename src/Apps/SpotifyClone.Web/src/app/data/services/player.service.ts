@@ -93,7 +93,7 @@ export class PlayerService {
     });
 
     const destroyRef = inject(DestroyRef);
-    const ended = this.engine.ended.subscribe(() => this.next());
+    const ended = this.engine.ended.subscribe(() => this.onEnded());
     const failed = this.engine.failed.subscribe(() => this.toast.show("Couldn't play this song."));
     // Another device started playing: stop here (pressing play takes the session back).
     const movedAway = inject(PlaybackSignals).stop.subscribe(() => {
@@ -340,15 +340,27 @@ export class PlayerService {
         } else if (options.restartWhenEmpty) {
           this.seekTo(0);
         } else {
-          // End of the queue: stop at the start of the last song, and tell the API it stopped
-          // (it keeps reporting the session as playing otherwise).
+          // End of the queue: stop at the start of the last song (the API marks the session paused).
           this.engine.pause();
           this.engine.seek(0);
-          this.reportStopped(0);
         }
       },
       error: (error: unknown) => this.toast.show(playbackErrorMessage(error)),
     });
+  }
+
+  /**
+   * A song finished by itself. Repeat one plays it again here (Next on the server always moves
+   * on, like the Next button); otherwise the server picks what's next.
+   */
+  private onEnded(): void {
+    if (this.repeat() !== 'one') {
+      this.next();
+      return;
+    }
+    this.engine.seek(0);
+    void this.engine.play();
+    this.onThisDevice(() => this.api.seek(this.deviceId, 0)).subscribe({ error: () => undefined });
   }
 
   private startStream(trackId: string, url: string, startSeconds: number, autoplay = true): void {
@@ -403,8 +415,9 @@ export class PlayerService {
 
   /**
    * Albums and playlists play as they are; an artist plays their newest track's album from that
-   * track. With shuffle on and no song picked, a random one starts, like on Spotify. (It also has
-   * to: given no start song, the API shuffles an empty queue, and nothing follows the first song.)
+   * track. With shuffle on and no song picked, a random one starts, like on Spotify. (A session
+   * that is already shuffled does that on the server too, but a new session starts unshuffled
+   * and is switched to shuffle after the first song has been picked.)
    */
   private resolve(target: PlaybackTarget): Observable<{ kind: 'album' | 'playlist'; id: string; trackId?: string } | null> {
     if (target.kind === 'artist') {

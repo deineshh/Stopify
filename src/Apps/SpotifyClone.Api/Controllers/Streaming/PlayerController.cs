@@ -24,7 +24,7 @@ using SpotifyClone.Playlists.Application.Features.Playlists.Queries.GetDetails;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
-using SpotifyClone.Shared.Kernel.IDs;
+
 using SpotifyClone.Streaming.Application.Errors;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.AddTrackToQueue;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.Pause;
@@ -70,6 +70,16 @@ public sealed class PlaybackController(IMediator mediator)
             return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
         }
 
+        var context = PlaybackContext.From(request.ContextType, request.ContextExternalId);
+        if (context.Type == PlaybackContext.SearchType && request.StartTrackId is null)
+        {
+            // A search has no list of its own: it plays the song that was picked (and the results sent with it).
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                Result.Failure<StartPlaybackResponse>(PlaybackErrors.InvalidContext),
+                HttpContext);
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
         if (request.StartTrackId is not null)
         {
             Result<TrackSummary> startTrackResult = await Mediator.Send(
@@ -82,8 +92,8 @@ public sealed class PlaybackController(IMediator mediator)
             }
         }
 
-        Result<IEnumerable<Guid>> tracksResult = await GetTracksByContextTypeAsync(
-            request.ContextType, request.ContextExternalId!.Value, cancellationToken);
+        Result<IEnumerable<Guid>> tracksResult = await GetTracksByContextAsync(
+            context, request.StartTrackId, request.TrackIds, cancellationToken);
         if (tracksResult.IsFailure)
         {
             ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
@@ -94,8 +104,8 @@ public sealed class PlaybackController(IMediator mediator)
         Result<StartPlaybackCommandResult> playbackResult = await Mediator.Send(
             new StartPlaybackCommand(
                 request.DeviceId,
-                request.ContextType,
-                request.ContextExternalId,
+                context.Type,
+                context.ExternalId,
                 request.StartTrackId,
                 tracksResult.Value),
             cancellationToken);
@@ -115,8 +125,9 @@ public sealed class PlaybackController(IMediator mediator)
     }
 
     [EndpointSummary("Get Playback Session details")]
-    [EndpointDescription("Get current User' Playback Session details.")]
+    [EndpointDescription("Get current User' Playback Session details. 204 when the User has never played anything.")]
     [ProducesResponseType(typeof(PlaybackSessionDetails), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -129,6 +140,11 @@ public sealed class PlaybackController(IMediator mediator)
         Result<PlaybackSessionDetails> result = await Mediator.Send(
             new GetPlaybackSessionDetailsQuery(),
             cancellationToken);
+        if (result.IsFailure && result.Errors.Contains(PlaybackErrors.SessionNotFound))
+        {
+            return NoContent();
+        }
+
         if (result.IsFailure)
         {
             ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
@@ -168,7 +184,7 @@ public sealed class PlaybackController(IMediator mediator)
             currentTrackResult = await Mediator.Send(
             new GetTrackSummaryQuery(queueResult.Value.CurrentTrackId.Value),
             cancellationToken);
-            if (queueResult.IsFailure)
+            if (currentTrackResult.IsFailure)
             {
                 ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
                     currentTrackResult, HttpContext);
@@ -407,6 +423,7 @@ public sealed class PlaybackController(IMediator mediator)
         CancellationToken cancellationToken = default)
     {
         Result<SkipToNextTrackCommandResult> skipToNextResult;
+        var triedTrackIds = new HashSet<Guid>();
 
         while (true)
         {
@@ -421,25 +438,22 @@ public sealed class PlaybackController(IMediator mediator)
                 return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
             }
 
-            // If there's nothing to play, exit
-            if (skipToNextResult.Value.TrackId is null &&
-                skipToNextResult.Value.IsCurrentQueueEmpty)
+            // Nothing to play next: the session stopped on the last song.
+            if (skipToNextResult.Value.TrackId is null)
             {
                 break;
             }
 
-            // If there's a current Track to play, check if it's playable;
-            // if it's playable - exit;
-            // if it's not - skip to the next track
-            if (skipToNextResult.Value.TrackId is not null)
+            // Back at a song already tried (repeat is on and nothing is playable): stop.
+            if (!triedTrackIds.Add(skipToNextResult.Value.TrackId.Value))
             {
-                Result<TrackSummary> trackResult = await Mediator.Send(
-                    new GetTrackSummaryQuery(skipToNextResult.Value.TrackId.Value),
-                    cancellationToken);
-                if (trackResult.IsSuccess && trackResult.Value.Status != TrackStatus.Draft.Value)
-                {
-                    break;
-                }
+                return await StopAsync(request.DeviceId, cancellationToken);
+            }
+
+            // Playable - done; a draft or a deleted song - skip it too.
+            if (await IsPlayableAsync(skipToNextResult.Value.TrackId.Value, cancellationToken))
+            {
+                break;
             }
         }
 
@@ -464,6 +478,7 @@ public sealed class PlaybackController(IMediator mediator)
         CancellationToken cancellationToken = default)
     {
         Result<SkipToPreviousTrackCommandResult> skipToPreviousResult;
+        var triedTrackIds = new HashSet<Guid>();
 
         while (true)
         {
@@ -478,25 +493,21 @@ public sealed class PlaybackController(IMediator mediator)
                 return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
             }
 
-            // If there's nothing to play, exit
-            if (skipToPreviousResult.Value.TrackId is null &&
-                skipToPreviousResult.Value.IsPreviousQueueEmpty)
+            // No history: the current song starts over.
+            if (skipToPreviousResult.Value.TrackId is null)
             {
                 break;
             }
 
-            // If there's a Track to play, check if it's playable;
-            // if it's playable - exit;
-            // if it's not - skip to the previous track
-            if (skipToPreviousResult.Value.TrackId is not null)
+            if (!triedTrackIds.Add(skipToPreviousResult.Value.TrackId.Value))
             {
-                Result<TrackSummary> trackResult = await Mediator.Send(
-                    new GetTrackSummaryQuery(skipToPreviousResult.Value.TrackId.Value),
-                    cancellationToken);
-                if (trackResult.IsSuccess && trackResult.Value.Status != TrackStatus.Draft.Value)
-                {
-                    break;
-                }
+                return await StopAsync(request.DeviceId, cancellationToken);
+            }
+
+            // Playable - done; a draft or a deleted song - go back one more.
+            if (await IsPlayableAsync(skipToPreviousResult.Value.TrackId.Value, cancellationToken))
+            {
+                break;
             }
         }
 
@@ -563,26 +574,47 @@ public sealed class PlaybackController(IMediator mediator)
             ((PlaybackRepeatMode)result.Value.RepeatMode).ToString()));
     }
 
-    private async Task<Result<IEnumerable<Guid>>> GetTracksByContextTypeAsync(
-        string contextType,
-        Guid contextExternalId,
-        CancellationToken cancellationToken = default)
+    private async Task<bool> IsPlayableAsync(Guid trackId, CancellationToken cancellationToken)
     {
-        if (contextType == PlaybackContext.AlbumType)
+        Result<TrackSummary> trackResult = await Mediator.Send(
+            new GetTrackSummaryQuery(trackId),
+            cancellationToken);
+
+        return trackResult.IsSuccess && trackResult.Value.Status != TrackStatus.Draft.Value;
+    }
+
+    /// <summary>Nothing in the queue can be played: pause the session and tell the player there's no track.</summary>
+    private async Task<ActionResult> StopAsync(Guid deviceId, CancellationToken cancellationToken)
+    {
+        Result<PausePlaybackCommandResult> pauseResult = await Mediator.Send(
+            new PausePlaybackCommand(deviceId),
+            cancellationToken);
+        if (pauseResult.IsFailure)
         {
-            return await GetTracksByAlbumContextTypeAsync(contextExternalId, cancellationToken);
-        }
-        else if (contextType == PlaybackContext.PlaylistType)
-        {
-            return await GetTracksByPlaylistContextTypeAsync(contextExternalId, cancellationToken);
-        }
-        else if (contextType == PlaybackContext.SearchType)
-        {
-            return await GetTracksBySearchContextTypeAsync(contextExternalId, cancellationToken);
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                pauseResult, HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
         }
 
-        return new List<Guid>();
+        return Ok(new SkipToTrackResponse(null, null, null, null));
     }
+
+    private async Task<Result<IEnumerable<Guid>>> GetTracksByContextAsync(
+        PlaybackContext context,
+        Guid? startTrackId,
+        IReadOnlyList<Guid>? searchTrackIds,
+        CancellationToken cancellationToken = default)
+        => context.Type switch
+        {
+            PlaybackContext.AlbumType => await GetTracksByAlbumContextTypeAsync(
+                context.ExternalId!.Value, cancellationToken),
+            PlaybackContext.PlaylistType => await GetTracksByPlaylistContextTypeAsync(
+                context.ExternalId!.Value, cancellationToken),
+            PlaybackContext.SearchType => await GetTracksBySearchContextTypeAsync(
+                startTrackId!.Value, searchTrackIds, cancellationToken),
+            _ => Result.Failure<IEnumerable<Guid>>(PlaybackErrors.InvalidContext),
+        };
 
     private async Task<Result<IEnumerable<Guid>>> GetTracksByAlbumContextTypeAsync(
         Guid contextExternalId,
@@ -616,26 +648,33 @@ public sealed class PlaybackController(IMediator mediator)
         return playlistResult.Value.Tracks.Select(t => t.Id).ToList();
     }
 
+    /// <summary>
+    /// A search plays the picked song, then the other results sent with it (in their order),
+    /// leaving out drafts. The picked song stays first even if it wasn't in the list.
+    /// </summary>
     private async Task<Result<IEnumerable<Guid>>> GetTracksBySearchContextTypeAsync(
-        Guid contextExternalId,
+        Guid startTrackId,
+        IReadOnlyList<Guid>? searchTrackIds,
         CancellationToken cancellationToken = default)
     {
-        var trackId = TrackId.From(contextExternalId);
+        List<Guid> requested = [.. (searchTrackIds ?? []).Prepend(startTrackId).Distinct()];
 
-        Result<AlbumDetails> albumResult = await Mediator.Send(
-            new GetAlbumDetailsQuery(contextExternalId),
+        Result<TrackList> tracksResult = await Mediator.Send(
+            new ListTracksByIdsQuery(requested),
             cancellationToken);
-        if (albumResult.IsFailure)
+        if (tracksResult.IsFailure)
         {
-            return Result.Failure<IEnumerable<Guid>>(albumResult.Errors);
+            return Result.Failure<IEnumerable<Guid>>(tracksResult.Errors);
         }
 
-        var tracks = albumResult.Value.Tracks
+        var playable = tracksResult.Value.Tracks.Items
             .Where(t => t.Status != TrackStatus.Draft.Value)
-            .Select(t => t.Id).ToList();
+            .Select(t => t.Id)
+            .ToHashSet();
 
-        tracks.Remove(trackId.Value);
-        tracks.Insert(0, trackId.Value);
-        return tracks;
+        // The picked song was already checked to exist; keep it even if the lookup filtered it.
+        return requested
+            .Where(id => id == startTrackId || playable.Contains(id))
+            .ToList();
     }
 }

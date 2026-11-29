@@ -2,15 +2,12 @@
 using SpotifyClone.Playlists.Application.Abstractions;
 using SpotifyClone.Playlists.Application.Abstractions.Data;
 using SpotifyClone.Playlists.Application.Errors;
-using SpotifyClone.Playlists.Application.Features.Playlists.Queries;
 using SpotifyClone.Playlists.Domain.Aggregates.Playlists;
 using SpotifyClone.Playlists.Domain.Aggregates.Playlists.ValueObjects;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Commands;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
-using SpotifyClone.Shared.BuildingBlocks.Application.Outbox;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
-using SpotifyClone.Shared.IntegrationEvents.Playlists;
 using SpotifyClone.Shared.Kernel.IDs;
 
 namespace SpotifyClone.Playlists.Application.Features.Playlists.Commands.AddTrack;
@@ -50,29 +47,15 @@ internal sealed class AddTrackToPlaylistCommandHandler(
             return Result.Failure<AddTrackToPlaylistCommandResult>(PlaylistErrors.NotOwned);
         }
 
-        var oldTrackIds = playlist.Tracks.Select(t => t.Id.Value).ToList();
+        List<Guid> trackIdsBefore = GeneratedCoverChange.TrackIdsInOrder(playlist);
 
         playlist.AddTrack(
             TrackId.From(request.TrackId),
             UserId.From(_currentUser.Id),
             isAdmin);
 
-        PlaylistDetails? playlistDetails = await _playlistReadService.GetDetailsAsync(
-            PlaylistId.From(request.PlaylistId), cancellationToken);
-        if (playlistDetails is null)
-        {
-            return Result.Failure<AddTrackToPlaylistCommandResult>(PlaylistErrors.NotFound);
-        }
-
-        var newTrackIds = playlistDetails.Tracks.Select(t => t.Id).ToList();
-        if (!oldTrackIds.Take(4).SequenceEqual(newTrackIds.Take(4)))
-        {
-            var integrationEvent = new PlaylistGeneratedCoverUpdatedIntegrationEvent(
-                playlistDetails.Id,
-                playlistDetails.GeneratedCoverImageIds);
-            var message = OutboxMessage.FromIntegrationEvent(integrationEvent);
-            await _unit.OutboxMessages.AddAsync(message, cancellationToken);
-        }
+        await GeneratedCoverChange.QueueIfChangedAsync(
+            _unit, _playlistReadService, playlist, trackIdsBefore, cancellationToken);
 
         return new AddTrackToPlaylistCommandResult();
     }

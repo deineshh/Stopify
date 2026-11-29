@@ -7,6 +7,7 @@ public sealed record PlaylistDetails(
     string Name,
     string? Description,
     Guid OwnerId,
+    string? OwnerName,
     bool IsPublic,
     ImageMetadataDetails? CustomCoverImageId,
     IEnumerable<Guid> GeneratedCoverImageIds,

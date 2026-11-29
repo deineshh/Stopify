@@ -44,11 +44,12 @@ internal sealed class SkipToNextTrackCommandHandler(
             return Result.Failure<SkipToNextTrackCommandResult>(PlaybackErrors.SessionNotFound);
         }
 
-        session.SkipToNext(DeviceId.From(request.DeviceId));
-
-        if (session.TrackId is null)
+        bool moved = session.SkipToNext(DeviceId.From(request.DeviceId));
+        if (!moved || session.TrackId is null)
         {
-            return new SkipToNextTrackCommandResult(session.Queue.IsCurrentTracksEmpty);
+            // End of the queue: the session is now paused on the last song, so save that.
+            await _unit.PlaybackSessions.SaveAsync(session, cancellationToken);
+            return new SkipToNextTrackCommandResult(IsCurrentQueueEmpty: true);
         }
 
         AudioAssetId? id = await _audioAssetReadService.GetByTrackId(session.TrackId, cancellationToken);

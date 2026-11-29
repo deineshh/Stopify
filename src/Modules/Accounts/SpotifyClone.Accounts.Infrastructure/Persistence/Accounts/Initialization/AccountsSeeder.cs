@@ -8,16 +8,18 @@ namespace SpotifyClone.Accounts.Infrastructure.Persistence.Accounts.Initializati
 
 public static class AccountsSeeder
 {
+    /// <summary>The seeded admin account; the sample catalog is created in its name.</summary>
+    public const string AdminEmail = "stopify@gmail.com";
+
     public static async Task SeedAccountsAsync(
         UserManager<ApplicationUser> userManager,
         ISender sender)
     {
-        const string adminEmail = "stopify@gmail.com";
-        ApplicationUser? existingAdmin = await userManager.FindByEmailAsync(adminEmail);
+        ApplicationUser? existingAdmin = await userManager.FindByEmailAsync(AdminEmail);
         if (existingAdmin is null)
         {
             await sender.Send(new RegisterUserCommand(
-                Email: adminEmail,
+                Email: AdminEmail,
                 Password: "Admin_Password123",
                 DisplayName: "Stopify",
                 BirthDate: new DateTimeOffset(2007, 03, 04, 2, 0, 0, TimeSpan.Zero),

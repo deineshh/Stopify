@@ -67,7 +67,19 @@ public sealed class PlaybackSessionRedisRepository
             {
                 CurrentQueue = queueData.CurrentQueue,
                 PreviousQueue = queueData.PreviousQueue,
-                OriginalQueue = queueData.OriginalQueue
+                OriginalQueue = queueData.OriginalQueue,
+                UserQueue = queueData.UserQueue ?? []
+            };
+        }
+        else
+        {
+            // The queue key expired before the session key: restore an empty queue, not nulls.
+            snapshot = snapshot with
+            {
+                CurrentQueue = [],
+                PreviousQueue = [],
+                OriginalQueue = [],
+                UserQueue = []
             };
         }
 
@@ -97,7 +109,10 @@ public sealed class PlaybackSessionRedisRepository
         await _cache.SetStringAsync(sessionKey, sessionJson, _options, cancellationToken);
 
         var queueData = new PlaybackQueueData(
-            sessionSnapshot.CurrentQueue, sessionSnapshot.PreviousQueue, sessionSnapshot.OriginalQueue);
+            sessionSnapshot.CurrentQueue,
+            sessionSnapshot.PreviousQueue,
+            sessionSnapshot.OriginalQueue,
+            sessionSnapshot.UserQueue ?? []);
         string queueJson = JsonSerializer.Serialize(queueData, _jsonOptions);
         string queueKey = GetQueueKey(sessionSnapshot.UserId);
         await _cache.SetStringAsync(queueKey, queueJson, _options, cancellationToken);

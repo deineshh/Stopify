@@ -54,6 +54,7 @@ Base URL: `/api/v1`
 | :------- | :-------------------------------------- | :--------------------------- | :---------------------------------- | :----------------------------------- |
 | `POST`   | `/tracks`                               | Create a new track           | `CreateTrackRequest`                | `CreateTrackResponse`                |
 | `GET`    | `/tracks/{id}`                          | Get track details            | -                                   | `TrackDetails`                       |
+| `GET`    | `/tracks/batch?ids={id}&ids={id}`       | Get up to 100 tracks, in order | -                                 | `TrackSummary[]`                     |
 | `DELETE` | `/tracks/{id}`                          | Delete a track               | -                                   | -                                    |
 | `POST`   | `/tracks/unlink-audio-file`             | Unlink track from audio file | -                                   | -                                    |
 | `PATCH`  | `/tracks/{id}/correct-title`            | Correct track title          | `CorrectTrackTitleRequest`          | -                                    |
@@ -134,6 +135,7 @@ Base URL: `/api/v1`
 | `PATCH`  | `/playlists/{playlistId}/description` | Change description                   | `ChangePlaylistDescriptionRequest` | `ChangePlaylistDescriptionResponse` |
 | `PATCH`  | `/playlists/{playlistId}/visibility`  | Update public/private status         | `UpdatePlaylistVisibilityRequest`  | `UpdatePlaylistVisibilityResponse`  |
 | `PUT`    | `/playlists/{playlistId}/cover`       | Change cover image                   | `ChangePlaylistCoverRequest`       | `ChangePlaylistCoverResponse`       |
+| `DELETE` | `/playlists/{playlistId}/cover`       | Remove custom cover image            | -                                  | -                                   |
 | `GET`    | `/playlists/me`                       | List current user's playlists        | `ListUserPlaylistsRequest` (Query) | `ListUserPlaylistsResponse`         |
 | `GET`    | `/playlists/users/{userId}`           | List another user's public playlists | `ListUserPlaylistsRequest` (Query) | `ListUserPlaylistsResponse`         |
 

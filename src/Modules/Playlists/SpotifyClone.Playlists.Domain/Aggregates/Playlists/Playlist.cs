@@ -117,9 +117,9 @@ public sealed class Playlist : AggregateRoot<PlaylistId, Guid>
         if (!_collaborators.Add(collaboratorId))
         {
             throw new InvalidPlaylistCollaboratorDomainException(
-                $"Collaborator {collaboratorId.Value} was not found in the playlist.");
+                $"User {collaboratorId.Value} is already a collaborator on this playlist.");
         }
-        
+
         // Domain event can be raised here if needed
     }
 
@@ -215,6 +215,14 @@ public sealed class Playlist : AggregateRoot<PlaylistId, Guid>
             // Moving to the very top
             int firstPos = sortedTracks.Count > 0 ? sortedTracks[0].Position : PositionStep;
             newPosition = firstPos / 2;
+
+            // No room left above the first track (positions would reach 0 or collide): rebalance.
+            if (newPosition <= 0 || newPosition == firstPos)
+            {
+                RebalanceTrackPositions();
+                MoveTrack(trackId, targetIndex);
+                return;
+            }
         }
         else if (targetIndex >= sortedTracks.Count)
         {

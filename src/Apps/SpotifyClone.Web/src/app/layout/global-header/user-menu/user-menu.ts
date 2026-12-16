@@ -24,11 +24,14 @@ import { SkinId } from '@core/appearance/skins';
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
     '(keydown.escape)': 'close(true)',
     '[class.align-start]': "align() === 'start'",
+    '[class.open-up]': 'openUp()',
   },
 })
 export class UserMenu {
   /** Which edge of the avatar the menu lines up with: `start` opens it to the right. */
   readonly align = input<'start' | 'end'>('end');
+  /** Opens above the avatar (an avatar at the bottom of the screen). */
+  readonly openUp = input(false);
   protected readonly auth = inject(AuthStore);
   protected readonly appearance = inject(AppearanceStore);
   private readonly router = inject(Router);

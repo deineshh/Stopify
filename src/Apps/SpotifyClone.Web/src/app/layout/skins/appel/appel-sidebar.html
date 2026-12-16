@@ -1,0 +1,78 @@
+<a class="ap-side__logo" routerLink="/" aria-label="Appel Music home">
+  <app-appel-logo />
+</a>
+
+<form class="ap-side__search" role="search" (submit)="$event.preventDefault()">
+  <fa-icon class="ap-side__search-icon" [icon]="['fas', 'magnifying-glass']" />
+  <input
+    class="ap-side__search-input"
+    type="text"
+    autocomplete="off"
+    placeholder="Search"
+    aria-label="Search"
+    [value]="search.query()"
+    (input)="search.search($any($event.target).value)"
+  />
+</form>
+
+<div class="ap-side__scroll">
+  <div class="ap-side__group">
+    <a class="ap-side__item" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">
+      <fa-icon class="ap-side__icon" [icon]="['fas', 'house']" />Home
+    </a>
+    <a class="ap-side__item" routerLink="/search" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <fa-icon class="ap-side__icon" [icon]="['fas', 'compass']" />Browse
+    </a>
+  </div>
+
+  @if (auth.isAuthenticated()) {
+    <p class="ap-side__heading">Library</p>
+    <div class="ap-side__group">
+      @if (likedSongs.playlistId(); as liked) {
+        <a class="ap-side__item" [routerLink]="['/playlist', liked]" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <fa-icon class="ap-side__icon" [icon]="['fas', 'music']" />Songs
+        </a>
+      }
+      <a class="ap-side__item" routerLink="/collection" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <fa-icon class="ap-side__icon" [icon]="['fas', 'list-ul']" />All Playlists
+      </a>
+      @if (canUpload()) {
+        <a class="ap-side__item" routerLink="/uploads" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <fa-icon class="ap-side__icon" [icon]="['fas', 'upload']" />Uploads
+        </a>
+      }
+    </div>
+
+    <p class="ap-side__heading">Playlists</p>
+    <div class="ap-side__group" role="list" aria-label="Your playlists">
+      @for (item of playlists(); track item.id) {
+        <a class="ap-side__item ap-side__playlist" role="listitem" [routerLink]="item.link" routerLinkActive="active">
+          @if (item.cover) {
+            <img class="ap-side__cover" [src]="item.cover" alt="" />
+          } @else {
+            <span class="ap-side__cover ap-side__cover--empty"><fa-icon [icon]="['fas', 'music']" /></span>
+          }
+          <span class="ap-side__playlist-name">{{ item.title }}</span>
+        </a>
+      }
+      <button class="ap-side__item ap-side__new" type="button" (click)="createPlaylist()">
+        <fa-icon class="ap-side__icon" [icon]="['fas', 'plus']" />New Playlist
+      </button>
+    </div>
+  }
+</div>
+
+<div class="ap-side__account">
+  @switch (auth.status()) {
+    @case ('authenticated') {
+      <app-user-menu align="start" [openUp]="true" class="ap-side__avatar" />
+      <span class="ap-side__name">{{ auth.user()?.displayName }}</span>
+    }
+    @case ('anonymous') {
+      <a class="ap-side__sign-in" routerLink="/login">
+        <fa-icon [icon]="['fas', 'user']" />
+        Sign In
+      </a>
+    }
+  }
+</div>

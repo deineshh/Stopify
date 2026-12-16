@@ -1,0 +1,174 @@
+// Measured from Apple Music's web player: a 56px pill floating over the content, glass
+// (translucent with a blur), the ~430px "display" in the middle.
+:host {
+  align-items: center;
+  backdrop-filter: blur(24px) saturate(1.8);
+  background-color: color-mix(in srgb, var(--color-menu) 72%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  border-radius: 999px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18), 0 1px 3px rgba(0, 0, 0, 0.12);
+  display: flex;
+  gap: 8px;
+  height: 56px;
+  padding: 0 12px;
+}
+
+.ap-player__controls,
+.ap-player__extras {
+  align-items: center;
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.ap-player__btn {
+  align-items: center;
+  border-radius: 50%;
+  color: var(--color-text);
+  display: inline-flex;
+  font-size: 1.05rem;
+  height: 36px;
+  justify-content: center;
+  position: relative;
+  width: 36px;
+
+  &:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-text) 8%, transparent);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+
+  &.active {
+    color: var(--color-accent);
+  }
+}
+
+.ap-player__btn--small {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  height: 32px;
+  width: 32px;
+}
+
+.ap-player__play {
+  font-size: 1.35rem;
+}
+
+.ap-player__repeat-one {
+  background-color: var(--color-accent);
+  border-radius: 50%;
+  color: var(--color-on-accent);
+  font-size: 0.5rem;
+  font-weight: 700;
+  height: 11px;
+  line-height: 11px;
+  position: absolute;
+  right: 3px;
+  text-align: center;
+  top: 3px;
+  width: 11px;
+}
+
+// The "display": cover, song and progress in a rounded inset.
+.ap-player__display {
+  align-items: center;
+  background-color: color-mix(in srgb, var(--color-text) 5%, transparent);
+  border-radius: 10px;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  height: 44px;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+}
+
+.ap-player__cover {
+  grid-row: 1 / 3;
+  height: 44px;
+  object-fit: cover;
+  width: 44px;
+}
+
+.ap-player__song {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 2px 8px 0;
+  text-align: center;
+}
+
+.ap-player__title {
+  color: var(--color-text);
+  font-size: 0.8rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-player__byline {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  a:hover {
+    text-decoration: underline;
+  }
+}
+
+.ap-player__love {
+  grid-row: 1;
+}
+
+.ap-player__progress {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+  grid-column: 2 / 4;
+  padding: 0 8px 3px;
+  --slider-fill: var(--color-text-muted);
+  --slider-fill-hover: var(--color-accent);
+
+  ::ng-deep input {
+    height: 3px;
+    min-width: 0;
+  }
+}
+
+.ap-player__time {
+  color: var(--color-text-muted);
+  font-size: 0.6rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 28px;
+
+  &:last-child {
+    text-align: right;
+  }
+}
+
+.ap-player__idle {
+  color: var(--color-text-muted);
+  grid-column: 1 / 4;
+  grid-row: 1 / 3;
+  height: 22px;
+  justify-self: center;
+  width: 22px;
+}
+
+.ap-player__volume {
+  align-items: center;
+  display: flex;
+}
+
+.ap-player__volume-slider {
+  align-items: center;
+  display: flex;
+  width: 72px;
+}

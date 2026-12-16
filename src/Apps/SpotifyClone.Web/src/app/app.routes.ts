@@ -68,6 +68,12 @@ export const routes: Routes = [
     loadComponent: () => import('@layout/skins/youtune/youtune-layout').then((m) => m.YoutuneLayout),
     children: pages,
   },
+  {
+    path: '',
+    canMatch: [skinIs('appel')],
+    loadComponent: () => import('@layout/skins/appel/appel-layout').then((m) => m.AppelLayout),
+    children: pages,
+  },
   { path: '', component: MainLayout, children: pages },
   {
     // Full-screen form like sign up, for creators and admins.

@@ -1,0 +1,64 @@
+// Appel's look for Stopify's shared building blocks and phone pieces (they keep their logic).
+// Linked only while Appel is active. `html[data-skin='appel']` in front beats the scoped styles.
+@use '../breakpoints' as bp;
+
+html[data-skin='appel'] {
+  // Cards: rounded covers, no tile behind them, quieter titles (Apple Music's shelves).
+  app-media-card {
+    padding: 0 8px 12px 0;
+
+    &:hover {
+      background-color: transparent;
+    }
+
+    .track-item__cover {
+      aspect-ratio: 1;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .track-item__cover.circle {
+      border-radius: 50%;
+    }
+
+    .track-item__title-anchor {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+  }
+
+  @include bp.mobile {
+    // The mini player and the tabs float as glass pills (Apple Music on iOS).
+    app-now-playing-bar,
+    app-mobile-nav {
+      backdrop-filter: blur(24px) saturate(1.8);
+      background: color-mix(in srgb, var(--color-menu) 78%, transparent);
+      border: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+    }
+
+    app-now-playing-bar {
+      margin: 0 12px;
+      padding: 6px 10px 6px 6px;
+
+      .now-playing-bar__img-group--btn {
+        border-radius: 50%;
+        overflow: hidden;
+      }
+
+      .now-playing-bar__mobile-progress {
+        display: none;
+      }
+    }
+
+    app-mobile-nav {
+      height: 60px;
+      padding-bottom: 0;
+    }
+
+    .mobile-nav__tab.active {
+      color: var(--color-accent);
+    }
+  }
+}

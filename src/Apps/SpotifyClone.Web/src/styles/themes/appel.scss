@@ -4,6 +4,7 @@
 // Its own stylesheet (bundle skin-appel.css), linked only while the skin is active (AppearanceStore).
 
 @use '../fonts/inter';
+@use '../skins/appel-components';
 
 :root[data-skin='appel'] {
   --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;

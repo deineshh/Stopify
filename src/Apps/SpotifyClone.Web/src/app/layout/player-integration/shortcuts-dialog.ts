@@ -58,7 +58,7 @@ const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(naviga
     }
 
     .shortcuts-dialog__label {
-      color: var(--light-gray-fg-color);
+      color: var(--color-text-muted);
       font-size: 0.875rem;
     }
 

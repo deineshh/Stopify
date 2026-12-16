@@ -2,7 +2,7 @@
 @use 'breakpoints' as bp;
 
 :host {
-  background: linear-gradient(to bottom, #232323 0%, transparent 10%);
+  background: linear-gradient(to bottom, var(--color-page-gradient) 0%, transparent 10%);
   container-type: inline-size;
   container-name: home-page;
   display: block;
@@ -38,7 +38,7 @@
   // The title's link covers the whole tile (::after below); the play button sits above it.
   position: relative;
   align-items: center;
-  background-color: rgba(255, 255, 255, .1);
+  background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
   border-radius: 4px;
   cursor: pointer;
   display: flex;
@@ -47,7 +47,7 @@
 }
 
 .home-page__recently-played-item:hover {
-  background-color: rgba(255, 255, 255, .2);
+  background-color: color-mix(in srgb, var(--color-text) 20%, transparent);
 }
 
 .home-page__recently-played-item--left-side {
@@ -61,7 +61,7 @@
 }
 
 .home-page__recently-played-item--right-side {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   display: flex;
   justify-content: space-between;
   padding: 0 7px;
@@ -159,7 +159,7 @@
 .home-page__loading-title,
 .home-page__loading-card {
   animation: home-page-pulse 1.4s ease-in-out infinite;
-  background-color: var(--primary-element-bg-color);
+  background-color: var(--color-elevated);
   border-radius: 6px;
 }
 
@@ -209,13 +209,13 @@
 }
 
 .home-page__empty-text {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
 }
 
 .home-page__empty-btn {
-  background-color: var(--primary-fg-color);
+  background-color: var(--color-text);
   border-radius: 1000px;
-  color: black;
+  color: var(--color-text-inverse);
   font-weight: bold;
   margin-top: 16px;
   padding: 12px 32px;

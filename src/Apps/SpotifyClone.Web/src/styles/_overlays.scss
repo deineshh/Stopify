@@ -8,7 +8,7 @@
 // ---------------------------------------------------------------- menus (cdkMenu)
 
 .menu {
-  background-color: #282828;
+  background-color: var(--color-menu);
   border-radius: 4px;
   box-shadow: 0 16px 24px rgba(0, 0, 0, 0.3), 0 6px 8px rgba(0, 0, 0, 0.2);
   display: flex;
@@ -26,7 +26,7 @@
   // Buttons and links are `all: unset` in the reset, which also undoes border-box:
   // without this, width: 100% plus the padding is wider than the menu.
   box-sizing: border-box;
-  color: rgba(255, 255, 255, 0.9);
+  color: color-mix(in srgb, var(--color-text) 90%, transparent);
   display: flex;
   font-size: 0.875rem;
   gap: 12px;
@@ -38,8 +38,8 @@
 .menu__item:hover,
 .menu__item:focus-visible,
 .menu__item[aria-expanded='true'] {
-  background-color: #3e3e3e;
-  color: var(--primary-fg-color);
+  background-color: var(--color-raised);
+  color: var(--color-text);
   outline: none;
 }
 
@@ -50,18 +50,18 @@
 
 .menu__item--danger:hover,
 .menu__item--danger:focus-visible {
-  color: #ff9b9b;
+  color: var(--color-danger-text);
 }
 
 .menu__icon {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   flex: 0 0 16px;
   font-size: 0.95rem;
   text-align: center;
 }
 
 .menu__icon--liked {
-  color: var(--primary-green-color);
+  color: var(--color-accent);
 }
 
 .menu__label {
@@ -77,12 +77,12 @@
 
 .menu__divider {
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
   margin: 0;
 }
 
 .menu__note {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 0.875rem;
   padding: 12px;
 }
@@ -98,10 +98,10 @@
 }
 
 .dialog {
-  background-color: #282828;
+  background-color: var(--color-menu);
   border-radius: 8px;
   box-shadow: 0 4px 60px rgba(0, 0, 0, 0.5);
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -124,7 +124,7 @@
 .dialog__close {
   align-items: center;
   border-radius: 100%;
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   display: flex;
   height: 32px;
   justify-content: center;
@@ -133,12 +133,12 @@
 
 .dialog__close:hover,
 .dialog__close:focus-visible {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: var(--primary-fg-color);
+  background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+  color: var(--color-text);
 }
 
 .dialog__text {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 0.95rem;
   line-height: 1.5;
 }
@@ -167,23 +167,23 @@
 }
 
 .dialog__btn--secondary {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .dialog__btn--primary {
-  background-color: var(--primary-fg-color);
-  color: black;
+  background-color: var(--color-text);
+  color: var(--color-text-inverse);
 }
 
 .dialog__btn--danger {
-  background-color: var(--primary-green-color);
-  color: black;
+  background-color: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .dialog__error {
-  background-color: #e91429;
+  background-color: var(--color-danger);
   border-radius: 4px;
-  color: white;
+  color: var(--color-text-on-color);
   font-size: 0.875rem;
   padding: 8px 12px;
 }

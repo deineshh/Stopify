@@ -18,14 +18,14 @@ const FALLBACK_LIFETIME_MS = 5 * 60_000;
   styles: `
     :host {
       align-items: center;
-      background-color: var(--secondary-bg-color);
+      background-color: var(--color-surface);
       display: flex;
       height: 100%;
       justify-content: center;
     }
 
     .auth-callback {
-      color: var(--light-gray-fg-color);
+      color: var(--color-text-muted);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

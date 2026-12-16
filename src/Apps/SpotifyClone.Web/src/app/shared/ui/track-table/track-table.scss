@@ -6,7 +6,7 @@
 
 .track-table {
   border-collapse: collapse;
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   display: table;
   margin-top: 34px;
   width: 100%;
@@ -19,7 +19,7 @@
 
 .track-table__header th {
   border-bottom: 1px solid;
-  border-color: #292929;
+  border-color: var(--color-border);
   font-weight: lighter;
   padding-bottom: var(--layout-section-padding);
 }
@@ -97,7 +97,7 @@
 }
 
 .track-table__header--more-btn:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   transform: scale(1.02);
 }
 
@@ -107,7 +107,7 @@
 
 .track-table__track:hover td,
 .track-table__track.menu-open td {
-  background-color: rgba(255, 255, 255, .05);
+  background-color: color-mix(in srgb, var(--color-text) 5%, transparent);
 }
 
 .track-table__track:hover .track-table__track--index-text,
@@ -122,12 +122,12 @@
 
 .track-table__track:hover
 .track-table__track--author-anchor {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .track-table__track:hover
 .track-table__track--album-anchor {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .track-table__track:hover
@@ -154,7 +154,7 @@
 }
 
 .track-table__track--play-btn {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   cursor: default;
   font-size: .9rem;
 }
@@ -183,12 +183,12 @@
 }
 
 .track-table__track--title-anchor {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   font-size: 1.05rem;
 }
 
 .track-table__track--author-anchor:not(.last-author)::after {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   content: ",";
   margin-left: -3px;
   margin-right: -1px;
@@ -203,9 +203,9 @@
 .track-table__track--save-btn {
   align-items: center;
   aspect-ratio: 1 / 1;
-  border: 1.5px solid var(--light-gray-fg-color);
+  border: 1.5px solid var(--color-text-muted);
   border-radius: 100%;
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   display: inline-flex;
   font-size: .6rem;
   justify-content: center;
@@ -217,8 +217,8 @@
 }
 
 .track-table__track--save-btn:hover {
-  border-color: var(--primary-fg-color);
-  color: var(--primary-fg-color);
+  border-color: var(--color-text);
+  color: var(--color-text);
   transform: scale(1.07);
 }
 
@@ -228,13 +228,13 @@
 }
 
 .track-table__track--save-btn.liked {
-  background-color: var(--primary-green-color);
-  border-color: var(--primary-green-color);
-  color: black;
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .track-table__track--more-btn {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   margin-left: 16px;
   opacity: 0;
   transform: scaleX(1.2);
@@ -291,7 +291,7 @@
 // The current song: green number and title (Spotify shows an equaliser instead of the number).
 .track-table__track.current .track-table__track--index-text,
 .track-table__track.current .track-table__track--title-span {
-  color: var(--primary-green-color);
+  color: var(--color-accent);
 }
 
 // ---------------------------------------------------------------- reordering (drag and drop)
@@ -299,10 +299,10 @@
 // Spotify shows the dragged song as a small label next to the pointer, and a green line where
 // it will land.
 .track-table__drag-preview {
-  background-color: var(--primary-element-bg-color-hover);
+  background-color: var(--color-elevated-hover);
   border-radius: 4px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   display: flex;
   flex-direction: column;
   max-width: 280px;
@@ -321,13 +321,13 @@
 }
 
 .track-table__drag-preview--artists {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .875rem;
 }
 
 .track-table__track.cdk-drag-placeholder td {
-  background-color: rgba(255, 255, 255, .03);
-  box-shadow: inset 0 2px 0 var(--primary-green-color);
+  background-color: color-mix(in srgb, var(--color-text) 3%, transparent);
+  box-shadow: inset 0 2px 0 var(--color-accent);
   opacity: .5;
 }
 

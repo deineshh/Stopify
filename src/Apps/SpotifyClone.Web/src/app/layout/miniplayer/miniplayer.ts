@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { AppearanceStore } from '@core/appearance/appearance.store';
 import { PlayerShortcuts } from '../player-integration/player-shortcuts';
 import { MiniplayerView } from './miniplayer-view';
 
@@ -32,6 +33,7 @@ export class Miniplayer {
   private readonly appRef = inject(ApplicationRef);
   private readonly injector = inject(EnvironmentInjector);
   private readonly shortcuts = inject(PlayerShortcuts);
+  private readonly appearance = inject(AppearanceStore);
   private readonly api: DocumentPictureInPicture | null =
     isPlatformBrowser(inject(PLATFORM_ID)) && 'documentPictureInPicture' in window
       ? (window as unknown as { documentPictureInPicture: DocumentPictureInPicture }).documentPictureInPicture
@@ -66,6 +68,8 @@ export class Miniplayer {
     const view = createComponent(MiniplayerView, { environmentInjector: this.injector });
     this.appRef.attachView(view.hostView);
     this.copyStyles(pip.document);
+    // The theme's colors are selected by attributes on <html>: give the window the same ones.
+    this.appearance.attach(pip.document);
     pip.document.body.classList.add('miniplayer-window');
     pip.document.body.append(view.location.nativeElement);
     pip.document.addEventListener('keydown', (event) => this.shortcuts.handle(event));
@@ -82,6 +86,9 @@ export class Miniplayer {
   }
 
   private destroy(): void {
+    if (this.window) {
+      this.appearance.detach(this.window.document);
+    }
     if (this.view) {
       this.appRef.detachView(this.view.hostView);
       this.view.destroy();

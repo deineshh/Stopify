@@ -6,10 +6,10 @@
 
 .global-header__user-widget--btn {
   align-items: center;
-  background-color: #19e68c;
-  border: 9px var(--primary-element-bg-color) solid;
+  background-color: var(--color-avatar);
+  border: 9px var(--color-elevated) solid;
   border-radius: 100%;
-  color: black;
+  color: var(--color-text-inverse);
   display: flex;
   font-weight: 700;
   justify-content: center;
@@ -34,7 +34,7 @@
 // ---------------------------------------------------------------- menu (not in the mockup)
 
 .user-menu {
-  background-color: #282828;
+  background-color: var(--color-menu);
   border-radius: 4px;
   box-shadow: 0 16px 24px rgba(0, 0, 0, 0.3), 0 6px 8px rgba(0, 0, 0, 0.2);
   display: flex;
@@ -50,7 +50,7 @@
 .user-menu__item {
   align-items: center;
   border-radius: 2px;
-  color: rgba(255, 255, 255, 0.9);
+  color: color-mix(in srgb, var(--color-text) 90%, transparent);
   display: flex;
   font-size: 0.9rem;
   justify-content: space-between;
@@ -59,8 +59,8 @@
 
 .user-menu__item:hover,
 .user-menu__item:focus-visible {
-  background-color: #3e3e3e;
-  color: var(--primary-fg-color);
+  background-color: var(--color-raised);
+  color: var(--color-text);
 }
 
 .user-menu__item:disabled {
@@ -74,6 +74,6 @@
 
 .user-menu__divider {
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
   margin: 0;
 }

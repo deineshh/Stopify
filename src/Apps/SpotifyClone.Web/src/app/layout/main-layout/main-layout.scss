@@ -27,7 +27,7 @@ app-global-header {
 app-library-sidebar,
 .right-sidebar__main-group,
 .main-view {
-  background-color: var(--secondary-bg-color);
+  background-color: var(--color-surface);
   border-radius: 8px;
 }
 
@@ -81,9 +81,9 @@ app-now-playing-bar {
 }
 
 .skip-link {
-  background-color: var(--primary-fg-color);
+  background-color: var(--color-text);
   border-radius: 4px;
-  color: black;
+  color: var(--color-text-inverse);
   font-weight: bold;
   left: 8px;
   padding: 8px 16px;

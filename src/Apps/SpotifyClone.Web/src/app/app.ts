@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, afterNextRender, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthStore } from '@core/auth/auth.store';
+import { AppearanceStore } from '@core/appearance/appearance.store';
 
 @Component({
   selector: 'app-root',
@@ -10,6 +11,9 @@ import { AuthStore } from '@core/auth/auth.store';
 })
 export class App {
   constructor() {
+    // Puts this device's skin and theme on <html> (also while rendering on the server).
+    inject(AppearanceStore);
+
     // The session is browser-only (HttpOnly refresh cookie). Resolving it after the first
     // render keeps the server-rendered and hydrated markup identical.
     const auth = inject(AuthStore);

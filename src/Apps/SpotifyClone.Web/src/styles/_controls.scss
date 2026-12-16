@@ -6,7 +6,7 @@
 // Native checkboxes are wiped by the reset's `all: unset`; this draws one back.
 .checkbox {
   appearance: none;
-  border: 1px solid #878787;
+  border: 1px solid var(--color-control-border);
   border-radius: 3px;
   box-sizing: border-box;
   cursor: pointer;
@@ -18,16 +18,16 @@
 }
 
 .checkbox:hover {
-  border-color: var(--primary-fg-color);
+  border-color: var(--color-text);
 }
 
 .checkbox:checked {
-  background-color: var(--button-green-color);
-  border-color: var(--button-green-color);
+  background-color: var(--color-accent-strong);
+  border-color: var(--color-accent-strong);
 }
 
 .checkbox:checked::after {
-  border: solid black;
+  border: solid var(--color-text-inverse);
   border-width: 0 2px 2px 0;
   content: '';
   height: 8px;
@@ -36,7 +36,7 @@
 }
 
 .checkbox:focus-visible {
-  outline: 2px solid var(--primary-fg-color);
+  outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }
 
@@ -44,8 +44,8 @@
 
 .lookup {
   align-items: center;
-  background-color: #2a2a2a;
-  border: 1px solid #4d4d4d;
+  background-color: var(--color-field);
+  border: 1px solid var(--color-field-border);
   border-radius: 4px;
   box-sizing: border-box;
   cursor: text;
@@ -59,17 +59,17 @@
 
 .lookup:hover,
 .lookup:focus-within {
-  border-color: var(--primary-fg-color);
+  border-color: var(--color-text);
 }
 
 // A required lookup left empty, once Save was tried.
 .lookup.is-invalid {
-  border-color: var(--primary-error-color);
+  border-color: var(--color-error);
 }
 
 .lookup__input {
   box-sizing: border-box;
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   flex: 1 1 48px;
   font-size: .875rem;
   min-width: 48px;
@@ -77,11 +77,11 @@
 }
 
 .lookup__input::placeholder {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
 }
 
 .lookup__state {
-  --state-color: var(--light-gray-fg-color);
+  --state-color: var(--color-text-muted);
   align-items: center;
   color: var(--state-color);
   display: inline-flex;
@@ -92,23 +92,23 @@
 }
 
 [data-state='existing'] {
-  --state-color: var(--button-green-color);
+  --state-color: var(--color-accent-strong);
 }
 
 [data-state='new'] {
-  --state-color: #7ab8ff;
+  --state-color: var(--color-info);
 }
 
 [data-state='unsure'],
 .is-warning {
-  --state-color: #ffa42b;
+  --state-color: var(--color-warning);
 }
 
 // ---------------------------------------------------------------- chips inside a lookup
 
 .lookup-chip {
   align-items: center;
-  background-color: #3e3e3e;
+  background-color: var(--color-raised);
   border: 1px solid var(--state-color, transparent);
   border-radius: 1000px;
   display: inline-flex;
@@ -139,20 +139,20 @@
 .lookup-chip__remove {
   border-radius: 50%;
   box-sizing: border-box;
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   display: inline-flex;
   font-size: .7rem;
   padding: 4px 8px 4px 4px;
 }
 
 .lookup-chip__remove:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 // ---------------------------------------------------------------- dropdown panel
 
 .lookup-panel {
-  background-color: #282828;
+  background-color: var(--color-menu);
   border-radius: 4px;
   box-shadow: 0 16px 24px rgba(0, 0, 0, .3), 0 6px 8px rgba(0, 0, 0, .2);
   box-sizing: border-box;
@@ -165,7 +165,7 @@
 }
 
 .lookup-panel__heading {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .7rem;
   font-weight: bold;
   letter-spacing: .05em;
@@ -186,7 +186,7 @@
 
 .lookup-panel__option:hover:not(:disabled),
 .lookup-panel__option.is-active {
-  background-color: #3e3e3e;
+  background-color: var(--color-raised);
 }
 
 .lookup-panel__option:disabled {
@@ -209,7 +209,7 @@
 
 .lookup-panel__detail,
 .lookup-panel__empty {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .75rem;
 }
 

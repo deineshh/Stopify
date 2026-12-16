@@ -8,7 +8,7 @@
 .main-footer__horizontal-rule {
   border: none;
   height: 1px;
-  background-color: var(--border-gray-color);
+  background-color: var(--color-border);
 }
 
 .main-footer__top-horizontal-rule {
@@ -51,12 +51,12 @@
 }
 
 .main-footer__ul-item {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   width: 100%;
 }
 
 .main-footer__ul-item:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .main-footer__social--group {
@@ -70,7 +70,7 @@
 .main-footer__social--anchor {
   align-items: center;
   aspect-ratio: 1 / 1;
-  background-color: #292929;
+  background-color: var(--color-border);
   border-radius: 100%;
   cursor: initial;
   display: flex;
@@ -79,7 +79,7 @@
 }
 
 .main-footer__social--anchor:hover {
-  background-color: #727272;
+  background-color: var(--color-footer-hover);
 }
 
 .main-footer__instagram--icon {
@@ -95,7 +95,7 @@
 }
 
 .main-footer__bottom-group {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .95rem;
   display: flex;
   justify-content: space-between;
@@ -109,7 +109,7 @@
 }
 
 .main-footer__bottom-link:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .main-footer__bottom-copyright {

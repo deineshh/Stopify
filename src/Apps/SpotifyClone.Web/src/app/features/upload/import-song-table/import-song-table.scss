@@ -19,7 +19,7 @@
 }
 
 .import-songs__count {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .85rem;
   font-weight: normal;
   margin-left: 8px;
@@ -34,7 +34,7 @@
 }
 
 .import-songs__bulk {
-  background-color: var(--primary-element-bg-color);
+  background-color: var(--color-elevated);
   border-radius: 6px;
   display: grid;
   gap: 12px;
@@ -69,9 +69,9 @@
 
 .import-songs__btn {
   align-self: center;
-  background-color: var(--primary-fg-color);
+  background-color: var(--color-text);
   border-radius: 1000px;
-  color: black;
+  color: var(--color-text-inverse);
   font-size: .85rem;
   font-weight: bold;
   padding: 8px 18px;
@@ -93,7 +93,7 @@
 
 .import-songs__row {
   align-items: flex-start;
-  background-color: var(--primary-element-bg-color);
+  background-color: var(--color-elevated);
   border-radius: 6px;
   display: grid;
   gap: 12px;
@@ -114,7 +114,7 @@
 }
 
 .import-songs__position {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .85rem;
 }
 
@@ -124,13 +124,13 @@
 }
 
 .import-songs__move button {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .75rem;
   padding: 2px 6px;
 }
 
 .import-songs__move button:hover:not(:disabled) {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .import-songs__move button:disabled {
@@ -141,9 +141,9 @@
 .import-songs__thumb {
   align-items: center;
   aspect-ratio: 16 / 9;
-  background-color: #2a2a2a;
+  background-color: var(--color-field);
   border-radius: 4px;
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   display: flex;
   justify-content: center;
   overflow: hidden;
@@ -190,17 +190,17 @@
 }
 
 .import-songs__label {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .75rem;
 }
 
 .import-songs__input {
-  background-color: #2a2a2a;
-  border: 1px solid #4d4d4d;
+  background-color: var(--color-field);
+  border: 1px solid var(--color-field-border);
   border-radius: 4px;
   box-sizing: border-box;
   min-height: 36px;
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   font-size: .875rem;
   min-width: 0;
   padding: 7px 9px;
@@ -208,18 +208,18 @@
 
 .import-songs__input:hover,
 .import-songs__input:focus {
-  border-color: var(--primary-fg-color);
+  border-color: var(--color-text);
   outline: none;
 }
 
 .import-songs__input.is-invalid {
-  border-color: var(--primary-error-color);
+  border-color: var(--color-error);
 }
 
 .import-songs__duplicate {
-  background-color: #ffa42b;
+  background-color: var(--color-warning);
   border-radius: 4px;
-  color: black;
+  color: var(--color-on-accent);
   font-size: .8rem;
   grid-column: 2 / -1;
   margin: 0;

@@ -38,13 +38,13 @@
 }
 
 .now-playing-view__header--hide-btn {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 1.1rem;
   padding: 5.5px 0;
 }
 
 .now-playing-view__header--hide-btn:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .now-playing-view__header--hide-icon {
@@ -84,17 +84,17 @@
 }
 
 .now-playing-view__header--btn:hover {
-  background-color: var(--primary-element-bg-color);
+  background-color: var(--color-elevated);
 }
 
 .now-playing-view__header--btn-icon {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   transition: .1s ease-in-out;
   transition-property: color;
 }
 
 .now-playing-view__header--btn:hover .now-playing-view__header--btn-icon {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .now-playing-view__main {
@@ -125,7 +125,7 @@
 
 .now-playing-view__track--title-anchor:hover,
 .now-playing-view__track--artist-anchor:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .now-playing-view__track--title-anchor {
@@ -134,7 +134,7 @@
 }
 
 .now-playing-view__track--artists {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 1.02rem;
   font-weight: 500;
   margin: 3px 0;
@@ -145,7 +145,7 @@
 }
 
 .now-playing-view__track--btn {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   transform: scale(1);
   transition: .2s ease-in-out;
 }
@@ -162,9 +162,9 @@
 .now-playing-view__track--save-btn {
   align-items: center;
   aspect-ratio: 1 / 1;
-  background-color: var(--primary-green-color);
+  background-color: var(--color-accent);
   border-radius: 100%;
-  color: black;
+  color: var(--color-on-accent);
   display: flex;
   font-size: .65rem;
   justify-content: center;
@@ -174,12 +174,12 @@
 }
 
 .now-playing-view__track--copy-link-btn:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   transform: scale(1.01);
 }
 
 .now-playing-view__section {
-  background-color: var(--primary-element-bg-color);
+  background-color: var(--color-elevated);
   border-radius: 8px;
   padding: var(--layout-section-spacing-primary);
 }
@@ -218,7 +218,7 @@
 }
 
 .now-playing-view__artist-info--monthly-listeners {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 1.1rem;
   line-height: 1.35rem;
 }
@@ -235,12 +235,12 @@
 }
 
 .now-playing-view__follow-btn:hover {
-  border-color: var(--primary-fg-color);
+  border-color: var(--color-text);
   transform: scale(1.03);
 }
 
 .now-playing-view__artist-info--description {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   line-height: 1.25rem;
   margin-bottom: 4px;
   margin-top: 2px;
@@ -257,7 +257,7 @@
 }
 
 .now-playing-view__section--more-btn {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .95rem;
   font-weight: bold;
   transform: scale(1);
@@ -266,7 +266,7 @@
 }
 
 .now-playing-view__section--more-btn:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   transform: scale(1.02);
 }
 
@@ -295,12 +295,12 @@
 }
 
 .now-playing-view__credits--artist-role {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .95rem;
 }
 
 .now-playing-view__next {
-  background-color: var(--primary-element-bg-color);
+  background-color: var(--color-elevated);
   border-radius: 8px;
   display: flex;
   flex-direction: column;
@@ -350,7 +350,7 @@
 
 .now-playing-view__empty--text,
 .now-playing-view__next--empty {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 0.9rem;
 }
 

@@ -58,7 +58,7 @@ import { ArtistNamesPipe } from '@shared/pipes/artist-names.pipe';
   styles: `
     :host {
       background-color: #121212;
-      color: var(--primary-fg-color);
+      color: var(--color-text);
       display: block;
       height: 100vh;
       overflow: hidden;
@@ -110,7 +110,7 @@ import { ArtistNamesPipe } from '@shared/pipes/artist-names.pipe';
     }
 
     .miniplayer__artists {
-      color: var(--light-gray-fg-color);
+      color: var(--color-text-muted);
       font-size: 0.8rem;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -125,22 +125,22 @@ import { ArtistNamesPipe } from '@shared/pipes/artist-names.pipe';
     }
 
     .miniplayer__btn {
-      color: var(--light-gray-fg-color);
+      color: var(--color-text-muted);
       font-size: 1.25rem;
       padding: 4px;
     }
 
     .miniplayer__btn:hover:not(:disabled) {
-      color: var(--primary-fg-color);
+      color: var(--color-text);
     }
 
     .miniplayer__btn.active {
-      color: var(--primary-green-color);
+      color: var(--color-accent);
     }
 
     .miniplayer__play-btn {
       align-items: center;
-      background-color: var(--primary-fg-color);
+      background-color: var(--color-text);
       border-radius: 50%;
       color: black;
       display: inline-flex;
@@ -162,7 +162,7 @@ import { ArtistNamesPipe } from '@shared/pipes/artist-names.pipe';
     }
 
     .miniplayer__progress-fill {
-      background-color: var(--primary-fg-color);
+      background-color: var(--color-text);
       border-radius: 2px;
       height: 100%;
     }

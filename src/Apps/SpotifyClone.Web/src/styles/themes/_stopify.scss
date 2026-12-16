@@ -1,0 +1,60 @@
+// Stopify skin. Its Dark theme is also the fallback: it applies before any theme is chosen.
+// Values come straight from the mockups (mockups/css/variables.css) and the original components.
+
+:root {
+  --font-family: 'Spotify Mix';
+}
+
+:root,
+:root[data-theme='stopify-dark'] {
+  color-scheme: dark;
+
+  // Surfaces, darkest to lightest.
+  --color-bg: black;
+  --color-surface: #121212;
+  --color-card: #181818;
+  --color-surface-2: #1a1a1a;
+  --color-elevated: #1f1f1f;
+  --color-page-gradient: #232323;
+  --color-code-bg: #242424;
+  --color-menu: #282828;
+  --color-elevated-hover: #2a2a2a;
+  --color-field: #2a2a2a;
+  --color-dialog-field: #333;
+  --color-raised: #3e3e3e;
+  --color-mini-player: #3a2f12;
+  --color-header-gradient-start: #a69771;
+  --color-header-gradient-end: #41330f;
+
+  // Text.
+  --color-text: white;
+  --color-text-hover: #f0f0f0;
+  --color-text-muted: #b3b3b3;
+  --color-text-inverse: black;
+  --color-text-on-color: white;
+
+  // Lines and scrollbars.
+  --color-border: #292929;
+  --color-field-border: #4d4d4d;
+  --color-border-strong: #535353;
+  --color-footer-hover: #727272;
+  --color-input-border: #7c7c7c;
+  --color-control-border: #878787;
+  --color-scrollbar: #5a5a5a;
+  --color-scrollbar-hover: #888888;
+
+  // Accent and states.
+  --color-accent: #1ac356;
+  --color-accent-strong: #1ed760;
+  --color-accent-hover: #3be477;
+  --color-on-accent: black;
+  --color-avatar: #19e68c;
+  --color-warning: #ffa42b;
+  --color-info: #7ab8ff;
+  --color-verified: #4cb3ff;
+  --color-toast: #2e77d0;
+  --color-danger: #e91429;
+  --color-danger-text: #ff9b9b;
+  --color-error: #f3727f;
+  --color-error-border: #ed2c3f;
+}

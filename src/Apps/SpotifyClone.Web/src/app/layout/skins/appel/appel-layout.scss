@@ -17,6 +17,7 @@
 }
 
 .ap-layout__content {
+  container-type: inline-size; // the player pill adapts to the room it has
   flex: 1;
   min-width: 0;
   position: relative;
@@ -44,18 +45,15 @@
   z-index: 3;
 }
 
+// A column of its own, so the page and the player pill make room for it.
 .ap-layout__queue {
-  backdrop-filter: blur(24px) saturate(1.8);
-  background-color: color-mix(in srgb, var(--color-menu) 88%, transparent);
+  background-color: var(--color-menu);
   border-left: 1px solid var(--color-border);
-  bottom: 0;
-  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.12);
   display: flex;
-  position: absolute;
-  right: 0;
-  top: 0;
+  flex-shrink: 0;
+  min-height: 0;
+  position: relative; // the queue panel positions its parts against this
   width: 320px;
-  z-index: 4;
 
   app-queue-panel {
     flex: 1;

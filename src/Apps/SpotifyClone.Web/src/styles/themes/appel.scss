@@ -19,7 +19,7 @@
   --color-card: #f5f5f7;
   --color-surface-2: #fafafa;
   --color-elevated: #f2f2f7;
-  --color-page-gradient: #f2f2f7;
+  --color-page-gradient: #fff; // Apple Music pages are flat
   --color-code-bg: #f2f2f7;
   --color-menu: #fff;
   --color-elevated-hover: #e8e8ed;
@@ -27,8 +27,8 @@
   --color-dialog-field: #f2f2f7;
   --color-raised: #e8e8ed;
   --color-mini-player: #f2f2f7;
-  --color-header-gradient-start: #e3e3e8;
-  --color-header-gradient-end: #f5f5f7;
+  --color-header-gradient-start: #fff;
+  --color-header-gradient-end: #fff;
 
   // Text.
   --color-text: #1d1d1f;
@@ -76,7 +76,7 @@
   --color-card: #2a2a2c;
   --color-surface-2: #242426;
   --color-elevated: #2c2c2e;
-  --color-page-gradient: #2c2c2e;
+  --color-page-gradient: #1f1f1f;
   --color-code-bg: #2c2c2e;
   --color-menu: #2c2c2e;
   --color-elevated-hover: #3a3a3c;
@@ -84,7 +84,7 @@
   --color-dialog-field: #3a3a3c;
   --color-raised: #48484a;
   --color-mini-player: #2c2c2e;
-  --color-header-gradient-start: #48484a;
+  --color-header-gradient-start: #1f1f1f;
   --color-header-gradient-end: #1f1f1f;
 
   // Text.

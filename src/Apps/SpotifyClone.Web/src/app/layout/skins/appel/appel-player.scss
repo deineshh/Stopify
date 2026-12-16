@@ -87,7 +87,9 @@
   position: relative;
 }
 
+// Explicit columns: items with only a row set are placed before auto-placed ones.
 .ap-player__cover {
+  grid-column: 1;
   grid-row: 1 / 3;
   height: 44px;
   object-fit: cover;
@@ -96,6 +98,8 @@
 
 .ap-player__song {
   display: flex;
+  grid-column: 2;
+  grid-row: 1;
   flex-direction: column;
   min-width: 0;
   padding: 2px 8px 0;
@@ -124,6 +128,7 @@
 }
 
 .ap-player__love {
+  grid-column: 3;
   grid-row: 1;
 }
 
@@ -171,4 +176,19 @@
   align-items: center;
   display: flex;
   width: 72px;
+}
+
+// Narrow content (small window, or the queue open): keep the display readable.
+@container (max-width: 640px) {
+  .ap-player__volume-slider,
+  .ap-player__controls .ap-player__btn--small {
+    display: none;
+  }
+}
+
+@container (max-width: 440px) {
+  .ap-player__love,
+  .ap-player__time {
+    display: none;
+  }
 }

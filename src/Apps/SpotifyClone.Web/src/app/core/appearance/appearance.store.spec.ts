@@ -11,12 +11,18 @@ describe('AppearanceStore', () => {
     return TestBed.inject(AppearanceStore);
   }
 
-  beforeEach(() => {
+  // Before and after: the choice lives in localStorage, a cookie and <html>, which other test
+  // files running in the same worker would otherwise inherit.
+  function reset(): void {
     localStorage.clear();
     document.cookie = 'stopify-appearance=; Path=/; Max-Age=0';
     html().removeAttribute('data-skin');
     html().removeAttribute('data-theme');
-  });
+    document.head.querySelectorAll('link[data-skin-stylesheet]').forEach((link) => link.remove());
+  }
+
+  beforeEach(reset);
+  afterEach(reset);
 
   it('starts on Stopify Dark and puts it on <html>', () => {
     const store = setup();
@@ -96,6 +102,23 @@ describe('AppearanceStore', () => {
     ]);
     expect(store.skin().id).toBe('youtune');
     expect(html().dataset['theme']).toBe('youtune-dark');
+  });
+
+  it("links the skin's stylesheet with only the DOM calls the server's DOM has", () => {
+    // Domino (the server's DOM) has no ParentNode.append() or ChildNode.remove(): a non-default
+    // skin used to crash every server render with "document.head.append is not a function".
+    const head = document.head as unknown as Record<string, unknown>;
+    head['append'] = undefined;
+    try {
+      const store = setup([
+        { provide: PLATFORM_ID, useValue: 'server' },
+        { provide: REQUEST, useValue: new Request('http://localhost/', { headers: { cookie: 'stopify-appearance=appel%3Aappel-dark' } }) },
+      ]);
+      expect(store.skin().id).toBe('appel');
+      expect(document.head.querySelector('link[data-skin-stylesheet]')?.getAttribute('href')).toBe('skin-appel.css');
+    } finally {
+      delete head['append'];
+    }
   });
 
   it('keeps another window (the miniplayer) in step until it is detached', () => {

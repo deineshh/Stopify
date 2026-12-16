@@ -27,12 +27,12 @@
     @if (!viewport.isMobile()) {
       <app-appel-player class="ap-layout__player" />
     }
-    @if (queueOpen()) {
-      <aside class="ap-layout__queue" aria-label="Playing Next">
-        <app-queue-panel />
-      </aside>
-    }
   </div>
+  @if (queueOpen()) {
+    <aside class="ap-layout__queue" aria-label="Playing Next">
+      <app-queue-panel />
+    </aside>
+  }
 </div>
 
 @if (viewport.isMobile()) {

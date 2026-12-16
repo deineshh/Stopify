@@ -101,18 +101,21 @@ export class AppearanceStore {
     document.documentElement.setAttribute('data-theme', this.theme().id);
   }
 
-  /** Links the active skin's stylesheet (on the server too, so the first HTML has it). */
+  /**
+   * Links the active skin's stylesheet (on the server too, so the first HTML has it). Only
+   * appendChild/removeChild/setAttribute: the server's DOM (domino) lacks append() and remove().
+   */
   private linkStylesheet(document: Document, href: string | undefined): void {
     let link = document.head.querySelector<HTMLLinkElement>(`link[${SKIN_STYLESHEET_ATTRIBUTE}]`);
     if (!href) {
-      link?.remove();
+      link?.parentNode?.removeChild(link);
       return;
     }
     if (!link) {
       link = document.createElement('link');
-      link.rel = 'stylesheet';
+      link.setAttribute('rel', 'stylesheet');
       link.setAttribute(SKIN_STYLESHEET_ATTRIBUTE, '');
-      document.head.append(link);
+      document.head.appendChild(link);
     }
     if (link.getAttribute('href') !== href) {
       link.setAttribute('href', href);

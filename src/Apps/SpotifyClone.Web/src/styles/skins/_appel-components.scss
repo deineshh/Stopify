@@ -27,6 +27,12 @@ html[data-skin='appel'] {
     }
   }
 
+  // Playing Next: a hairline instead of Stopify's dark header shadow.
+  .queue-view__header {
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: none;
+  }
+
   @include bp.mobile {
     // The mini player and the tabs float as glass pills (Apple Music on iOS).
     app-now-playing-bar,

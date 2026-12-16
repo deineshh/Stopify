@@ -6,6 +6,12 @@ import { provideTestDefaults } from '../../../testing/test-providers';
 import { mockAuthStore } from '../../../testing/auth-store.mock';
 
 describe('UserMenu', () => {
+  // The appearance is saved per device: start every test on the default skin.
+  beforeEach(() => {
+    localStorage.clear();
+    document.cookie = 'stopify-appearance=; Path=/; Max-Age=0';
+  });
+
   function setup() {
     const auth = mockAuthStore('authenticated');
     TestBed.configureTestingModule({ providers: [...provideTestDefaults(), auth.provider] });

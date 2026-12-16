@@ -22,6 +22,11 @@ export interface SkinDefinition {
    * Stopify's are in the main stylesheet, so it has none.
    */
   readonly stylesheet?: string;
+  /**
+   * The skin's own layout has a top bar with the account menu on phones. Without one (Stopify)
+   * the Home page shows the avatar on phones, like Spotify's app.
+   */
+  readonly phoneTopBar?: boolean;
 }
 
 export type SkinId = 'stopify' | 'youtune' | 'appel';
@@ -41,6 +46,7 @@ export const SKINS: readonly SkinDefinition[] = [
     themes: [{ id: 'youtune-dark', name: 'Dark', scheme: 'dark' }],
     defaultTheme: 'youtune-dark',
     stylesheet: 'skin-youtune.css',
+    phoneTopBar: true,
   },
   {
     id: 'appel',
@@ -51,6 +57,7 @@ export const SKINS: readonly SkinDefinition[] = [
     ],
     defaultTheme: 'appel-light',
     stylesheet: 'skin-appel.css',
+    phoneTopBar: true,
   },
 ];
 

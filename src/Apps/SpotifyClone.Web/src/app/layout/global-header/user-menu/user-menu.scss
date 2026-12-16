@@ -101,3 +101,12 @@
 .user-menu__check {
   font-size: 0.8rem;
 }
+
+:host(.align-start) .global-header__user-widget--btn {
+  margin-left: 0;
+}
+
+:host(.align-start) .user-menu {
+  left: 0;
+  right: auto;
+}

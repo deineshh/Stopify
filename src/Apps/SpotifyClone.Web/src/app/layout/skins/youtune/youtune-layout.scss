@@ -1,0 +1,73 @@
+@use 'breakpoints' as bp;
+
+:host {
+  background-color: var(--color-bg);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  position: relative;
+}
+
+.yt-layout__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.yt-layout__content {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+.yt-layout__main {
+  height: 100%;
+  outline: none;
+  overflow: auto;
+}
+
+.yt-layout__page {
+  width: 100%;
+}
+
+.yt-layout__player-page {
+  inset: 0;
+  position: absolute;
+  z-index: 3;
+}
+
+.skip-link {
+  background-color: var(--color-text);
+  border-radius: 4px;
+  color: var(--color-text-inverse);
+  font-weight: bold;
+  left: 8px;
+  padding: 8px 16px;
+  position: fixed;
+  top: -100px;
+  z-index: 100;
+
+  &:focus {
+    top: 8px;
+  }
+}
+
+// ---------------------------------------------------------------- phones
+
+@include bp.mobile {
+  // Stopify's mini player, docked right above the tabs (its YouTune look is in the skin stylesheet).
+  .yt-layout__mini-player {
+    bottom: var(--mobile-nav-height);
+    height: auto;
+    left: 0;
+    position: absolute;
+    right: 0;
+    z-index: 2;
+  }
+
+  .yt-layout__page {
+    padding-bottom: calc(var(--mobile-player-height) + 8px);
+  }
+}

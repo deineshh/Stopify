@@ -57,7 +57,7 @@ import { ArtistNamesPipe } from '@shared/pipes/artist-names.pipe';
   `,
   styles: `
     :host {
-      background-color: #121212;
+      background-color: var(--color-surface);
       color: var(--color-text);
       display: block;
       height: 100vh;
@@ -156,7 +156,7 @@ import { ArtistNamesPipe } from '@shared/pipes/artist-names.pipe';
     }
 
     .miniplayer__progress {
-      background-color: rgba(255, 255, 255, 0.3);
+      background-color: color-mix(in srgb, var(--color-text) 30%, transparent);
       border-radius: 2px;
       height: 3px;
     }

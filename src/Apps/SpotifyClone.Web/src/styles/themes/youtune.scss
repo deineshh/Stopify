@@ -3,6 +3,7 @@
 // Its own stylesheet (bundle skin-youtune.css), linked only while the skin is active (AppearanceStore).
 
 @use '../fonts/roboto';
+@use '../skins/youtune-components';
 
 :root[data-skin='youtune'] {
   --font-family: 'Roboto', Arial, sans-serif;
@@ -49,6 +50,7 @@
   --color-accent: #ff2d55;
   --color-accent-strong: #fff;
   --color-accent-hover: #e5e5e5;
+  --color-slider-hover: #ff2d55;
   --color-on-accent: #030303;
   --color-play-button: #fff;
   --color-play-button-hover: #e5e5e5;

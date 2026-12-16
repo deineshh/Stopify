@@ -28,7 +28,7 @@ import { ChangeDetectionStrategy, Component, input, output, signal } from '@angu
     :host(:hover)::after,
     :host(.dragging)::after,
     :host(:focus-visible)::after {
-      background-color: rgba(255, 255, 255, 0.3);
+      background-color: color-mix(in srgb, var(--color-text) 30%, transparent);
     }
 
     :host(:focus-visible) {

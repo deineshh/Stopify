@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
@@ -22,9 +23,12 @@ import { SkinId } from '@core/appearance/skins';
   host: {
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
     '(keydown.escape)': 'close(true)',
+    '[class.align-start]': "align() === 'start'",
   },
 })
 export class UserMenu {
+  /** Which edge of the avatar the menu lines up with: `start` opens it to the right. */
+  readonly align = input<'start' | 'end'>('end');
   protected readonly auth = inject(AuthStore);
   protected readonly appearance = inject(AppearanceStore);
   private readonly router = inject(Router);

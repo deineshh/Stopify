@@ -7,6 +7,9 @@ import { CatalogService } from '@data/services/catalog.service';
 import { FilterChip } from '@shared/ui/filter-chip/filter-chip';
 import { MediaShelf } from '@shared/ui/media-shelf/media-shelf';
 import { PlayButton } from '@shared/ui/play-button/play-button';
+import { UserMenu } from '@layout/global-header/user-menu/user-menu';
+import { AppearanceStore } from '@core/appearance/appearance.store';
+import { ViewportService } from '@core/layout/viewport.service';
 
 type HomeFilter = 'all' | 'music' | 'podcasts';
 
@@ -15,7 +18,7 @@ const HEADER_FADE_DISTANCE = 100;
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, FilterChip, MediaShelf, PlayButton],
+  imports: [RouterLink, FilterChip, MediaShelf, PlayButton, UserMenu],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -25,6 +28,13 @@ export class HomePage {
   private readonly layout = inject(LayoutStore);
   private readonly catalog = inject(CatalogService);
   private readonly auth = inject(AuthStore);
+  private readonly appearance = inject(AppearanceStore);
+  private readonly viewport = inject(ViewportService);
+
+  /** Phones have no header: the account menu sits here, like in Spotify's app (unless the skin has a top bar). */
+  protected readonly showAvatar = computed(
+    () => this.viewport.isMobile() && this.auth.isAuthenticated() && !this.appearance.skin().phoneTopBar,
+  );
 
   protected readonly shelves = rxResource({ stream: () => this.catalog.getHomeShelves() });
 

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { MainLayout } from '@layout/main-layout/main-layout';
 import { authGuard, creatorGuard, guestGuard } from '@core/auth/auth.guards';
+import { skinIs } from '@core/appearance/appearance.store';
 
 const TITLE = 'Stopify - Web Player: Music for everyone';
 
@@ -61,6 +62,12 @@ const pages: Routes = [
 export const routes: Routes = [
   // One route per skin that has its own layout (guarded by skinIs), then Stopify's, which is
   // also the fallback for any skin without one.
+  {
+    path: '',
+    canMatch: [skinIs('youtune')],
+    loadComponent: () => import('@layout/skins/youtune/youtune-layout').then((m) => m.YoutuneLayout),
+    children: pages,
+  },
   { path: '', component: MainLayout, children: pages },
   {
     // Full-screen form like sign up, for creators and admins.

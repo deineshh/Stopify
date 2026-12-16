@@ -1,0 +1,49 @@
+<div class="yt-guide__nav">
+  @for (item of items; track item.link) {
+    <a
+      class="yt-guide__item"
+      [routerLink]="item.link"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: item.exact }"
+      ariaCurrentWhenActive="page"
+      [title]="item.label"
+    >
+      <fa-icon class="yt-guide__icon" [icon]="['fas', item.icon]" />
+      <span class="yt-guide__label">{{ item.label }}</span>
+    </a>
+  }
+  @if (canUpload()) {
+    <a class="yt-guide__item" routerLink="/uploads" routerLinkActive="active" ariaCurrentWhenActive="page" title="Uploads">
+      <fa-icon class="yt-guide__icon" [icon]="['fas', 'upload']" />
+      <span class="yt-guide__label">Uploads</span>
+    </a>
+  }
+</div>
+
+@if (!layout.libraryCollapsed()) {
+  <hr class="yt-guide__divider" />
+  @switch (auth.status()) {
+    @case ('authenticated') {
+      <button class="yt-guide__new" type="button" (click)="createPlaylist()">
+        <fa-icon [icon]="['fas', 'plus']" />
+        New playlist
+      </button>
+      <div class="yt-guide__playlists" role="list" aria-label="Your playlists">
+        @for (item of playlists(); track item.id) {
+          <a class="yt-guide__playlist" role="listitem" [routerLink]="item.link" routerLinkActive="active">
+            <span class="yt-guide__playlist-title">{{ item.title }}</span>
+            @if (item.subtitle) {
+              <span class="yt-guide__playlist-sub">{{ item.subtitle }}</span>
+            }
+          </a>
+        }
+      </div>
+    }
+    @case ('anonymous') {
+      <div class="yt-guide__guest">
+        <a class="yt-guide__sign-in" routerLink="/login">Sign in</a>
+        <p class="yt-guide__guest-text">Sign in to create &amp; share playlists, save music and more.</p>
+      </div>
+    }
+  }
+}

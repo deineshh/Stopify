@@ -1,0 +1,80 @@
+// Like YouTube Music's player page: the artwork centered on the left, a ~40% column of
+// 48px uppercase tabs and 57px queue rows on the right.
+:host {
+  background-color: var(--color-bg);
+  display: flex;
+  gap: 48px;
+  padding: 32px 48px 24px;
+}
+
+.yt-page__art {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+}
+
+.yt-page__cover {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
+  max-height: 100%;
+  max-width: min(100%, 640px);
+  object-fit: cover;
+}
+
+.yt-page__side {
+  display: flex;
+  flex: 0 0 min(40%, 480px);
+  flex-direction: column;
+  min-height: 0;
+}
+
+.yt-page__tabs {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  display: flex;
+}
+
+.yt-page__tab {
+  border-bottom: 2px solid var(--color-text);
+  color: var(--color-text);
+  flex: 1;
+  font-size: 0.875rem;
+  font-weight: 500;
+  height: 48px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.yt-page__from {
+  color: var(--color-text-muted);
+  display: flex;
+  flex-direction: column;
+  font-size: 0.75rem;
+  gap: 2px;
+  padding: 16px 8px 8px;
+}
+
+.yt-page__from-link {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.yt-page__queue {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.yt-page__empty {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  padding: 16px 8px;
+}

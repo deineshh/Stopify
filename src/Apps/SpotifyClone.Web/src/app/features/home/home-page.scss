@@ -123,7 +123,14 @@
 
 @include bp.mobile {
   .home-page__header {
+    align-items: center;
+    display: flex;
+    gap: 8px;
     padding: 12px 16px;
+  }
+
+  .home-page__header-nav {
+    min-width: 0;
   }
 
   .home-page__header-nav {

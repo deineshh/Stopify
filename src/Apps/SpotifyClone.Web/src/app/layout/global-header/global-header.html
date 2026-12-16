@@ -29,8 +29,8 @@
         autocomplete="off"
         placeholder=" "
         aria-label="What do you want to play?"
-        [value]="query()"
-        (input)="onInput($any($event.target).value)"
+        [value]="search.query()"
+        (input)="search.search($any($event.target).value)"
       />
       <div class="global-header__search-bar--placeholder-group" aria-hidden="true">
         <span class="global-header__search-bar--placeholder-text">What do you want to play?</span>
@@ -39,7 +39,7 @@
         class="global-header__search-btns--clear-btn global-header__btn-base global-header__search-bar--btn"
         type="button"
         title="Clear search field"
-        (click)="clear()"
+        (click)="search.clear()"
       >
         <span class="global-header__search-btns--clear-span">
           <fa-icon [icon]="['fas', 'xmark']" />

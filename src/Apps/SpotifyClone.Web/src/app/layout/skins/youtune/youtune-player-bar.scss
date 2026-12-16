@@ -1,0 +1,176 @@
+// Measured from YouTube Music's player bar: 72px, #212121, controls 160px wide, 52px play button,
+// 14px title, 70% white byline, a thin progress line across the top edge.
+:host {
+  align-items: center;
+  background-color: var(--color-elevated);
+  display: flex;
+  height: 72px;
+  padding: 0 16px 0 8px;
+  position: relative;
+}
+
+// The red line along the top edge; it thickens on hover like the original.
+.yt-bar__progress {
+  align-items: center;
+  display: flex;
+  height: 16px;
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: -8px;
+  z-index: 1;
+  --slider-fill: var(--color-accent);
+  --slider-fill-hover: var(--color-accent);
+
+  ::ng-deep input {
+    border-radius: 0;
+    height: 2px;
+    min-width: 0;
+    transition: height 0.1s ease;
+  }
+
+  &:hover ::ng-deep input {
+    height: 4px;
+  }
+}
+
+.yt-bar__controls {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.yt-bar__btn {
+  align-items: center;
+  border-radius: 50%;
+  color: var(--color-text);
+  display: inline-flex;
+  font-size: 1.15rem;
+  height: 40px;
+  justify-content: center;
+  position: relative;
+  width: 40px;
+
+  &:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.yt-bar__play {
+  font-size: 1.75rem;
+  height: 52px;
+  width: 52px;
+}
+
+.yt-bar__time {
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  margin-left: 12px;
+  white-space: nowrap;
+}
+
+.yt-bar__song {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  gap: 16px;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 24px;
+}
+
+.yt-bar__cover {
+  border-radius: 2px;
+  flex-shrink: 0;
+  height: 40px;
+  overflow: hidden;
+  width: 40px;
+
+  img {
+    height: 100%;
+    object-fit: cover;
+    width: 100%;
+  }
+}
+
+.yt-bar__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 420px;
+  min-width: 0;
+}
+
+.yt-bar__title {
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.yt-bar__byline {
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  a:hover {
+    text-decoration: underline;
+  }
+}
+
+.yt-bar__like.active,
+.yt-bar__btn.active {
+  color: var(--color-accent);
+}
+
+.yt-bar__options {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+.yt-bar__volume {
+  align-items: center;
+  display: flex;
+}
+
+.yt-bar__volume-slider {
+  align-items: center;
+  display: flex;
+  opacity: 0;
+  overflow: hidden;
+  transition: opacity 0.15s ease, width 0.15s ease;
+  width: 0;
+}
+
+.yt-bar__volume:hover .yt-bar__volume-slider,
+.yt-bar__volume:focus-within .yt-bar__volume-slider {
+  opacity: 1;
+  width: 96px;
+}
+
+.yt-bar__repeat-one {
+  background-color: var(--color-accent);
+  border-radius: 50%;
+  color: var(--color-on-accent);
+  font-size: 0.55rem;
+  font-weight: 700;
+  height: 12px;
+  line-height: 12px;
+  position: absolute;
+  right: 6px;
+  text-align: center;
+  top: 6px;
+  width: 12px;
+}

@@ -1,0 +1,61 @@
+// YouTune's look for Stopify's shared building blocks and phone pieces (they keep their logic).
+// Linked only while YouTune is active. Component styles are scoped (`.x[_ngcontent-…]`), so
+// `html[data-skin='youtune']` in front makes these win.
+@use '../breakpoints' as bp;
+
+html[data-skin='youtune'] {
+  // Shelf cards: no tile behind them, the cover carries the hover (YouTube Music's shelves).
+  app-media-card {
+    padding: 0 8px 12px 0;
+
+    &:hover {
+      background-color: transparent;
+    }
+
+    .track-item__cover {
+      aspect-ratio: 1;
+      border-radius: 4px;
+    }
+
+    .track-item__cover.circle {
+      border-radius: 50%;
+    }
+
+    .track-item__title-anchor {
+      font-size: 1rem;
+      font-weight: 500;
+    }
+  }
+
+  @include bp.mobile {
+    // The mini player is docked full width above the tabs, with the red line along its bottom.
+    app-now-playing-bar {
+      border-radius: 0;
+      margin: 0;
+      padding: 8px 12px;
+
+      .now-playing-bar__img-group--btn {
+        border-radius: 2px;
+        overflow: hidden;
+      }
+
+      .now-playing-bar__mobile-progress {
+        left: 0;
+        right: 0;
+      }
+
+      .now-playing-bar__mobile-progress--fill {
+        background-color: var(--color-accent);
+      }
+    }
+
+    app-mobile-nav {
+      background: var(--color-elevated);
+      border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+    }
+
+    .mobile-nav__tab {
+      font-size: 0.75rem;
+    }
+  }
+}

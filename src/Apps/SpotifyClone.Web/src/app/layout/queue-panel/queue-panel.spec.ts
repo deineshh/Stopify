@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { AppearanceStore } from '@core/appearance/appearance.store';
 import { LayoutStore } from '@core/layout/layout.store';
 import { QueuePanel } from './queue-panel';
 import { playbackTestBed } from '../../testing/playback.harness';
@@ -16,6 +18,22 @@ describe('QueuePanel', () => {
     };
     return { ...bed, fixture, render, el: fixture.nativeElement as HTMLElement };
   }
+
+  afterEach(() => {
+    localStorage.clear();
+    document.cookie = 'stopify-appearance=; Path=/; Max-Age=0';
+  });
+
+  it("is titled the way the skin calls it", () => {
+    const { el, fixture } = setup();
+    const title = () => el.querySelector('.queue-view__header--title')?.textContent?.trim();
+    expect(title()).toBe('Queue');
+
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    TestBed.inject(AppearanceStore).setSkin('appel');
+    fixture.detectChanges();
+    expect(title()).toBe('Playing Next');
+  });
 
   it('says the queue is empty before anything plays', () => {
     const { el } = setup();

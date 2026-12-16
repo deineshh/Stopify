@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { AppearanceStore } from '@core/appearance/appearance.store';
 import { LayoutStore } from '@core/layout/layout.store';
 import { Track } from '@data/models/catalog.models';
 import { PlaybackTarget } from '@data/models/player.models';
@@ -21,6 +22,9 @@ export class QueuePanel {
   protected readonly layout = inject(LayoutStore);
   protected readonly player = inject(PlayerService);
   protected readonly nowPlaying = inject(NowPlayingService);
+  private readonly appearance = inject(AppearanceStore);
+
+  protected readonly title = computed(() => this.appearance.skin().queueTitle ?? 'Queue');
 
   /** A queued song plays the same album/playlist from that song. */
   protected rowTarget(track: Track): PlaybackTarget | null {

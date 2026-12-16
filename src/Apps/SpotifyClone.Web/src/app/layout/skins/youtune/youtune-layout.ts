@@ -13,6 +13,7 @@ import { setUpShell } from '@layout/player-integration/shell';
 import { YoutuneGuide } from './youtune-guide';
 import { YoutunePlayerBar } from './youtune-player-bar';
 import { YoutunePlayerPage } from './youtune-player-page';
+import { YoutuneUpNextSheet } from './youtune-up-next-sheet';
 import { YoutuneTopBar } from './youtune-top-bar';
 
 /**
@@ -33,6 +34,7 @@ import { YoutuneTopBar } from './youtune-top-bar';
     YoutuneGuide,
     YoutunePlayerBar,
     YoutunePlayerPage,
+    YoutuneUpNextSheet,
     YoutuneTopBar,
   ],
   templateUrl: './youtune-layout.html',

@@ -1,5 +1,5 @@
 <header class="queue-view__header">
-  <h1 class="queue-view__header--title">Queue</h1>
+  <h1 class="queue-view__header--title">{{ title() }}</h1>
   <button class="queue-view__header--close-btn" type="button" title="Close" (click)="layout.closeRightPanel()">
     <span class="queue-view__header--close-span">
       <fa-icon [icon]="['fas', 'xmark']" />

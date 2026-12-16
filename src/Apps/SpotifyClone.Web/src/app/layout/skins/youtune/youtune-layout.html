@@ -28,7 +28,11 @@
 @if (layout.fullScreenPlayer()) {
   <!-- Loaded the first time it opens: most sessions never use it. -->
   @defer (on immediate) {
-    <app-full-screen-player />
+    <app-full-screen-player>
+      @if (viewport.isMobile()) {
+        <app-youtune-up-next-sheet />
+      }
+    </app-full-screen-player>
   }
 }
 <app-toast />

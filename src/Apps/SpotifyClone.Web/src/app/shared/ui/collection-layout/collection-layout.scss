@@ -149,6 +149,11 @@
   margin: 44px 24px 0;
 }
 
+// Text labels for the Play and Shuffle buttons: icon-only here, a skin can show them (Appel).
+.playlist-page__btn-label {
+  display: none;
+}
+
 .playlist-page__main-section--btns-group {
   align-items: center;
   display: flex;

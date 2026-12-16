@@ -27,6 +27,198 @@ html[data-skin='youtune'] {
     }
   }
 
+  // ------------------------------------------------------------ Home
+
+  // Chips are rounded rectangles (8px), not pills.
+  .home-page__header-nav--filter-btn {
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    padding: 7px 12px;
+  }
+
+  // No shortcut tiles: YouTube Music's Home is shelves only (Liked Songs is in the guide).
+  .home-page__recently-played-section {
+    display: none;
+  }
+
+  app-media-shelf {
+    margin-top: 40px;
+
+    .track-group__header-group--title-top-text {
+      font-size: 0.875rem;
+    }
+
+    .track-group__header-group--title-text {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    // "Show all" is an outlined pill.
+    .track-group__header-group--show-all-anchor {
+      border: 1px solid color-mix(in srgb, var(--color-text) 20%, transparent);
+      border-radius: 999px;
+      color: var(--color-text);
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 6px 14px;
+
+      &:hover {
+        background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------ album / playlist / artist
+
+  // One centered column: cover, title, muted meta, then Save · Play · More around a big play button.
+  app-collection-layout {
+    .playlist-page__info-section {
+      align-items: center;
+      flex-direction: column;
+      gap: 16px;
+      padding: 24px 24px 0;
+      text-align: center;
+    }
+
+    .playlist-page__info-section--left-group {
+      border-radius: 8px;
+      max-width: 264px;
+      width: 60%;
+    }
+
+    .playlist-page__info-section--right-group {
+      align-items: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .playlist-page__info-section--header-group {
+      display: none;
+    }
+
+    .playlist-page__info-section--title {
+      font-size: 1.75rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .playlist-page__info-section--description {
+      color: var(--color-text-muted);
+      font-size: 0.875rem;
+      max-width: 560px;
+      opacity: 1;
+    }
+
+    .playlist-page__info-section--bottom-info-group {
+      font-size: 0.875rem;
+      margin-top: 0;
+    }
+
+    .playlist-page__info-section--author-anchor {
+      font-weight: 500;
+    }
+
+    .playlist-page__main-section {
+      margin-top: 20px;
+    }
+
+    .playlist-page__main-section--btns-group {
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .playlist-page__main-section--btn {
+      align-items: center;
+      aspect-ratio: 1;
+      background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+      border: 0;
+      border-radius: 50%;
+      color: var(--color-text);
+      display: flex;
+      font-size: 0.95rem;
+      justify-content: center;
+      order: 1;
+      transform: none;
+      width: 40px;
+
+      &:hover {
+        background-color: color-mix(in srgb, var(--color-text) 20%, transparent);
+        transform: none;
+      }
+    }
+
+    .playlist-page__main-section--follow-btn {
+      aspect-ratio: auto;
+      border-radius: 999px;
+      padding: 0 16px;
+      width: auto;
+    }
+
+    .playlist-page__main-section--play-btn {
+      margin: 0;
+      order: 2;
+      width: 56px;
+    }
+
+    .playlist-page__main-section--invite-btn,
+    .playlist-page__main-section--more-options-btn {
+      order: 3;
+    }
+
+    .playlist-page__main-section--download-btn,
+    .playlist-page__main-section--view-as-btn {
+      display: none;
+    }
+  }
+
+  // ------------------------------------------------------------ track lists
+
+  // No column header, roomier rows, a lighter hover; album pages drop the per-song covers.
+  // Nested in .track-table: the table's own two-part selectors (`.x th`) are scoped on both
+  // parts, so a skin needs the extra class to win.
+  app-track-table .track-table {
+    margin-top: 16px;
+
+    .track-table__header {
+      visibility: collapse;
+    }
+
+    .track-table__header th {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .track-table__track td {
+      padding-bottom: 4px;
+      padding-top: 4px;
+    }
+
+    .track-table__track:hover td,
+    .track-table__track.menu-open td {
+      background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+    }
+
+    .track-table__track--cover {
+      border-radius: 2px;
+      width: 40px;
+    }
+
+    .track-table__track--title-anchor {
+      font-size: 0.875rem;
+      font-weight: 500;
+    }
+
+    .track-table__track--authors-group {
+      font-size: 0.875rem;
+    }
+  }
+
+  app-album-page .track-table__track--cover {
+    display: none;
+  }
+
   @include bp.mobile {
     // The mini player is docked full width above the tabs, with the red line along its bottom.
     app-now-playing-bar {
@@ -46,6 +238,31 @@ html[data-skin='youtune'] {
 
       .now-playing-bar__mobile-progress--fill {
         background-color: var(--color-accent);
+      }
+    }
+
+    // The phone player: room at the bottom for the Up next tab strip; where it plays from is
+    // in the Up next sheet, as in YouTube Music's app.
+    app-full-screen-player {
+      .full-screen-player__content {
+        padding-bottom: calc(52px + 16px + env(safe-area-inset-bottom));
+      }
+
+      .full-screen-player__context {
+        visibility: hidden;
+      }
+
+      .full-screen-player__backdrop {
+        filter: blur(64px) brightness(0.35) saturate(1.2);
+      }
+
+      .full-screen-player__cover {
+        border-radius: 8px;
+      }
+
+      .full-screen-player__title {
+        font-size: 1.375rem;
+        font-weight: 700;
       }
     }
 

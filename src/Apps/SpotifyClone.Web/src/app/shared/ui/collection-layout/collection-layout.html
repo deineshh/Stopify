@@ -81,7 +81,9 @@
         class="playlist-page__main-section--play-btn"
         [target]="target()"
         [title]="'Play ' + name"
-      ></button>
+      >
+        <span class="playlist-page__btn-label" aria-hidden="true">Play</span>
+      </button>
       <button
         class="playlist-page__main-section--shuffle-btn playlist-page__main-section--btn"
         type="button"
@@ -93,6 +95,7 @@
         <span class="playlist-page__main-section--shuffle-icon">
           <fa-icon [icon]="['fas', 'shuffle']" />
         </span>
+        <span class="playlist-page__btn-label" aria-hidden="true">Shuffle</span>
       </button>
       @if (following() !== null) {
         <button

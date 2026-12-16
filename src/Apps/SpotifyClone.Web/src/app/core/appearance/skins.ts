@@ -27,6 +27,8 @@ export interface SkinDefinition {
    * the Home page shows the avatar on phones, like Spotify's app.
    */
   readonly phoneTopBar?: boolean;
+  /** What the skin calls the queue ("Playing Next" in Apple Music). Default: "Queue". */
+  readonly queueTitle?: string;
 }
 
 export type SkinId = 'stopify' | 'youtune' | 'appel';
@@ -58,6 +60,7 @@ export const SKINS: readonly SkinDefinition[] = [
     defaultTheme: 'appel-light',
     stylesheet: 'skin-appel.css',
     phoneTopBar: true,
+    queueTitle: 'Playing Next',
   },
 ];
 

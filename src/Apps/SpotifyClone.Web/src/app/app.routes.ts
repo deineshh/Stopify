@@ -4,63 +4,64 @@ import { authGuard, creatorGuard, guestGuard } from '@core/auth/auth.guards';
 
 const TITLE = 'Stopify - Web Player: Music for everyone';
 
-export const routes: Routes = [
+/** The pages shown inside the app's frame. Every skin's layout shows the same pages. */
+const pages: Routes = [
   {
     path: '',
-    component: MainLayout,
-    children: [
-      {
-        path: '',
-        title: TITLE,
-        loadComponent: () => import('@features/home/home-page').then((m) => m.HomePage),
-      },
-      {
-        path: 'search',
-        title: 'Search - Stopify',
-        loadComponent: () =>
-          import('@features/search/search-browse/search-browse-page').then((m) => m.SearchBrowsePage),
-      },
-      {
-        path: 'search/:query',
-        title: 'Search - Stopify',
-        loadComponent: () =>
-          import('@features/search/search-results/search-results-page').then((m) => m.SearchResultsPage),
-      },
-      {
-        path: 'playlist/:id',
-        title: TITLE,
-        loadComponent: () => import('@features/playlist/playlist-page').then((m) => m.PlaylistPage),
-      },
-      {
-        path: 'album/:id',
-        title: TITLE,
-        loadComponent: () => import('@features/album/album-page').then((m) => m.AlbumPage),
-      },
-      {
-        path: 'artist/:id',
-        title: TITLE,
-        loadComponent: () => import('@features/artist/artist-page').then((m) => m.ArtistPage),
-      },
-      {
-        path: 'collection',
-        title: 'Your Library - Stopify',
-        canActivate: [authGuard],
-        loadComponent: () => import('@features/library/library-page').then((m) => m.LibraryPage),
-      },
-      {
-        path: 'uploads',
-        title: 'Your uploads - Stopify',
-        canActivate: [creatorGuard],
-        loadComponent: () => import('@features/uploads/uploads-page').then((m) => m.UploadsPage),
-      },
-      {
-        path: 'uploads/:id',
-        title: 'Upload - Stopify',
-        canActivate: [creatorGuard],
-        loadComponent: () => import('@features/uploads/import-batch-page').then((m) => m.ImportBatchPage),
-      },
-    ],
+    title: TITLE,
+    loadComponent: () => import('@features/home/home-page').then((m) => m.HomePage),
   },
+  {
+    path: 'search',
+    title: 'Search - Stopify',
+    loadComponent: () =>
+      import('@features/search/search-browse/search-browse-page').then((m) => m.SearchBrowsePage),
+  },
+  {
+    path: 'search/:query',
+    title: 'Search - Stopify',
+    loadComponent: () =>
+      import('@features/search/search-results/search-results-page').then((m) => m.SearchResultsPage),
+  },
+  {
+    path: 'playlist/:id',
+    title: TITLE,
+    loadComponent: () => import('@features/playlist/playlist-page').then((m) => m.PlaylistPage),
+  },
+  {
+    path: 'album/:id',
+    title: TITLE,
+    loadComponent: () => import('@features/album/album-page').then((m) => m.AlbumPage),
+  },
+  {
+    path: 'artist/:id',
+    title: TITLE,
+    loadComponent: () => import('@features/artist/artist-page').then((m) => m.ArtistPage),
+  },
+  {
+    path: 'collection',
+    title: 'Your Library - Stopify',
+    canActivate: [authGuard],
+    loadComponent: () => import('@features/library/library-page').then((m) => m.LibraryPage),
+  },
+  {
+    path: 'uploads',
+    title: 'Your uploads - Stopify',
+    canActivate: [creatorGuard],
+    loadComponent: () => import('@features/uploads/uploads-page').then((m) => m.UploadsPage),
+  },
+  {
+    path: 'uploads/:id',
+    title: 'Upload - Stopify',
+    canActivate: [creatorGuard],
+    loadComponent: () => import('@features/uploads/import-batch-page').then((m) => m.ImportBatchPage),
+  },
+];
+
+export const routes: Routes = [
+  // One route per skin that has its own layout (guarded by skinIs), then Stopify's, which is
+  // also the fallback for any skin without one.
+  { path: '', component: MainLayout, children: pages },
   {
     // Full-screen form like sign up, for creators and admins.
     path: 'upload',

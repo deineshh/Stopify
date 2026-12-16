@@ -1,6 +1,7 @@
 // Design tokens every skin and theme shares. Colors live in the themes (styles/themes),
 // fonts and shapes in the skins: <html data-skin="…" data-theme="…"> picks them (see AppearanceStore).
 @use 'themes/stopify';
+// The other skins' themes are separate stylesheets (angular.json: skin-youtune, skin-appel).
 
 :root {
   --layout-section-margin: 8px;

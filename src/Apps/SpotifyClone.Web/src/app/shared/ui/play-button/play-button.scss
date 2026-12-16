@@ -2,9 +2,9 @@
 :host {
   align-items: center;
   aspect-ratio: 1 / 1;
-  background-color: var(--color-accent-strong);
+  background-color: var(--color-play-button);
   border-radius: 100%;
-  color: var(--color-on-accent);
+  color: var(--color-on-play-button);
   display: flex;
   font-size: 1.2rem;
   justify-content: center;
@@ -17,7 +17,7 @@
 }
 
 :host(:hover) {
-  background-color: var(--color-accent-hover);
+  background-color: var(--color-play-button-hover);
   transform: scale(1.05);
 }
 

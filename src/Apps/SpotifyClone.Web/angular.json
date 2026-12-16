@@ -31,7 +31,17 @@
               }
             ],
             "styles": [
-              "src/styles.scss"
+              "src/styles.scss",
+              {
+                "input": "src/styles/themes/youtune.scss",
+                "bundleName": "skin-youtune",
+                "inject": false
+              },
+              {
+                "input": "src/styles/themes/appel.scss",
+                "bundleName": "skin-appel",
+                "inject": false
+              }
             ],
             "server": "src/main.server.ts",
             "outputMode": "server",

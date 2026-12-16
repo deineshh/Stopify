@@ -1,11 +1,13 @@
 import { DOCUMENT, Injectable, PLATFORM_ID, REQUEST, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { CanMatchFn, Router } from '@angular/router';
 import { DEFAULT_SKIN, SKINS, SkinDefinition, SkinId, ThemeDefinition, findSkin } from './skins';
 
 const STORAGE_KEY = 'stopify.appearance';
 /** Read by the server renderer, so the first HTML already has the right skin (no flash). */
 const COOKIE_NAME = 'stopify-appearance';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+const SKIN_STYLESHEET_ATTRIBUTE = 'data-skin-stylesheet';
 
 interface SavedAppearance {
   skin: SkinId;
@@ -23,6 +25,7 @@ export class AppearanceStore {
   private readonly document = inject(DOCUMENT);
   private readonly request = inject(REQUEST, { optional: true });
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly router = inject(Router);
   /** Other windows showing this app (the miniplayer), kept in step with this one. */
   private readonly documents = new Set<Document>([this.document]);
 
@@ -46,6 +49,8 @@ export class AppearanceStore {
     }
     this.saved.update((saved) => ({ ...saved, skin: id }));
     this.save();
+    // Each skin's layout is its own route (see `skinIs`): navigating again swaps it in.
+    void this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
   }
 
   setTheme(id: string): void {
@@ -91,8 +96,27 @@ export class AppearanceStore {
   }
 
   private applyTo(document: Document): void {
+    this.linkStylesheet(document, this.skin().stylesheet);
     document.documentElement.setAttribute('data-skin', this.skin().id);
     document.documentElement.setAttribute('data-theme', this.theme().id);
+  }
+
+  /** Links the active skin's stylesheet (on the server too, so the first HTML has it). */
+  private linkStylesheet(document: Document, href: string | undefined): void {
+    let link = document.head.querySelector<HTMLLinkElement>(`link[${SKIN_STYLESHEET_ATTRIBUTE}]`);
+    if (!href) {
+      link?.remove();
+      return;
+    }
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.setAttribute(SKIN_STYLESHEET_ATTRIBUTE, '');
+      document.head.append(link);
+    }
+    if (link.getAttribute('href') !== href) {
+      link.setAttribute('href', href);
+    }
   }
 
   private restore(): SavedAppearance {
@@ -113,6 +137,15 @@ export class AppearanceStore {
     const cookie = readCookie(this.isBrowser ? this.document.cookie : this.request?.headers.get('cookie'));
     return cookie ?? fallback;
   }
+}
+
+/**
+ * Matches a route only while `id` is the active skin. app.routes.ts lists one layout route per
+ * skin with its own layout, then Stopify's without this guard: a skin without its own layout
+ * (yet) falls back to it.
+ */
+export function skinIs(id: SkinId): CanMatchFn {
+  return () => inject(AppearanceStore).skin().id === id;
 }
 
 function readCookie(header: string | null | undefined): SavedAppearance | null {

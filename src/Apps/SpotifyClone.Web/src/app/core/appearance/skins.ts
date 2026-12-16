@@ -17,9 +17,14 @@ export interface SkinDefinition {
   readonly name: string;
   readonly themes: readonly ThemeDefinition[];
   readonly defaultTheme: string;
+  /**
+   * The skin's own stylesheet bundle (angular.json, `inject: false`) with its themes and fonts.
+   * Stopify's are in the main stylesheet, so it has none.
+   */
+  readonly stylesheet?: string;
 }
 
-export type SkinId = 'stopify';
+export type SkinId = 'stopify' | 'youtune' | 'appel';
 
 export const DEFAULT_SKIN: SkinId = 'stopify';
 
@@ -29,6 +34,23 @@ export const SKINS: readonly SkinDefinition[] = [
     name: 'Stopify',
     themes: [{ id: 'stopify-dark', name: 'Dark', scheme: 'dark' }],
     defaultTheme: 'stopify-dark',
+  },
+  {
+    id: 'youtune',
+    name: 'YouTune Music',
+    themes: [{ id: 'youtune-dark', name: 'Dark', scheme: 'dark' }],
+    defaultTheme: 'youtune-dark',
+    stylesheet: 'skin-youtune.css',
+  },
+  {
+    id: 'appel',
+    name: 'Appel Music',
+    themes: [
+      { id: 'appel-light', name: 'Light', scheme: 'light' },
+      { id: 'appel-dark', name: 'Dark', scheme: 'dark' },
+    ],
+    defaultTheme: 'appel-light',
+    stylesheet: 'skin-appel.css',
   },
 ];
 

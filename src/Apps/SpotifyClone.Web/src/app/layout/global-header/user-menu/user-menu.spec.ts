@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { UserMenu } from './user-menu';
+import { AppearanceStore } from '@core/appearance/appearance.store';
 import { provideTestDefaults } from '../../../testing/test-providers';
 import { mockAuthStore } from '../../../testing/auth-store.mock';
 
@@ -24,7 +25,43 @@ describe('UserMenu', () => {
     trigger.click();
     fixture.detectChanges();
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    expect(el.querySelectorAll('[role="menuitem"]').length).toBe(3);
+    // Account, Profile, Skin, Theme, Log out.
+    expect(el.querySelectorAll('[role="menuitem"]').length).toBe(5);
+  });
+
+  it('switches skin and theme from their lists', () => {
+    const { fixture, el, trigger, navigate } = setup();
+    const appearance = TestBed.inject(AppearanceStore);
+    const item = (label: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('[role="menuitem"], [role="menuitemradio"]')].find((b) =>
+        b.textContent?.trim().startsWith(label),
+      )!;
+
+    trigger.click();
+    fixture.detectChanges();
+    expect(item('Skin').textContent).toContain('Stopify');
+    item('Skin').click();
+    fixture.detectChanges();
+    expect(item('Skin').getAttribute('aria-expanded')).toBe('true');
+    const options = el.querySelectorAll('[role="menuitemradio"]');
+    expect([...options].map((o) => o.textContent?.trim())).toEqual(['Stopify', 'YouTune Music', 'Appel Music']);
+    expect(options[0].getAttribute('aria-checked')).toBe('true');
+
+    item('Appel Music').click();
+    fixture.detectChanges();
+    expect(appearance.skin().id).toBe('appel');
+    expect(navigate).toHaveBeenCalledWith('/', { onSameUrlNavigation: 'reload' });
+    expect(el.querySelector('[role="menu"]')).toBeNull();
+
+    trigger.click();
+    fixture.detectChanges();
+    item('Theme').click();
+    fixture.detectChanges();
+    item('Dark').click();
+    fixture.detectChanges();
+    expect(appearance.theme().id).toBe('appel-dark');
+    expect(item('Theme').textContent).toContain('Dark');
+    appearance.setSkin('stopify');
   });
 
   it('closes on Escape and on outside clicks', () => {
@@ -47,7 +84,7 @@ describe('UserMenu', () => {
     const { fixture, el, trigger, auth, navigate } = setup();
     trigger.click();
     fixture.detectChanges();
-    el.querySelector<HTMLButtonElement>('button[role="menuitem"]')!.click();
+    [...el.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]')].find((b) => b.textContent?.includes('Log out'))!.click();
     expect(auth.logout).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('/');
   });

@@ -77,3 +77,27 @@
   border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
   margin: 0;
 }
+
+// ---------------------------------------------------------------- Skin and Theme lists
+
+.user-menu__value {
+  align-items: center;
+  color: var(--color-text-muted);
+  display: inline-flex;
+  font-size: 0.8rem;
+  gap: 8px;
+}
+
+.user-menu__options {
+  display: flex;
+  flex-direction: column;
+  padding-left: 8px;
+}
+
+.user-menu__option[aria-checked='true'] {
+  color: var(--color-accent);
+}
+
+.user-menu__check {
+  font-size: 0.8rem;
+}

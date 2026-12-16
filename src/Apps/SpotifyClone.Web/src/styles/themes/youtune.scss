@@ -1,0 +1,65 @@
+// YouTune Music skin (YouTube Music style). Values measured from the YouTube Music web player:
+// page #030303, raised surfaces #212121, secondary text #aaa, Roboto. The accent is our own red.
+// Its own stylesheet (bundle skin-youtune.css), linked only while the skin is active (AppearanceStore).
+
+@use '../fonts/roboto';
+
+:root[data-skin='youtune'] {
+  --font-family: 'Roboto', Arial, sans-serif;
+}
+
+:root[data-theme='youtune-dark'] {
+  color-scheme: dark;
+
+  // Surfaces, darkest to lightest.
+  --color-bg: #030303;
+  --color-surface: #0f0f0f;
+  --color-card: #1d1d1d;
+  --color-surface-2: #1d1d1d;
+  --color-elevated: #212121;
+  --color-page-gradient: #1a1a1a;
+  --color-code-bg: #212121;
+  --color-menu: #282828;
+  --color-elevated-hover: #303030;
+  --color-field: #212121;
+  --color-dialog-field: #2a2a2a;
+  --color-raised: #3a3a3a;
+  --color-mini-player: #212121;
+  --color-header-gradient-start: #4a4a4a;
+  --color-header-gradient-end: #141414;
+
+  // Text.
+  --color-text: #fff;
+  --color-text-hover: #e5e5e5;
+  --color-text-muted: #aaa;
+  --color-text-inverse: #030303;
+  --color-text-on-color: #fff;
+
+  // Lines and scrollbars.
+  --color-border: #2a2a2a;
+  --color-field-border: #3f3f3f;
+  --color-border-strong: #535353;
+  --color-footer-hover: #3f3f3f;
+  --color-input-border: #717171;
+  --color-control-border: #909090;
+  --color-scrollbar: #4a4a4a;
+  --color-scrollbar-hover: #717171;
+
+  // Accent and states. Buttons are white pills, like the original's "Play all" and "Sign in".
+  --color-accent: #ff2d55;
+  --color-accent-strong: #fff;
+  --color-accent-hover: #e5e5e5;
+  --color-on-accent: #030303;
+  --color-play-button: #fff;
+  --color-play-button-hover: #e5e5e5;
+  --color-on-play-button: #030303;
+  --color-avatar: #7e57c2;
+  --color-warning: #ffb02e;
+  --color-info: #3ea6ff;
+  --color-verified: #aaa;
+  --color-toast: #212121;
+  --color-danger: #e0243c;
+  --color-danger-text: #ff8a8a;
+  --color-error: #ff6b6b;
+  --color-error-border: #e0243c;
+}

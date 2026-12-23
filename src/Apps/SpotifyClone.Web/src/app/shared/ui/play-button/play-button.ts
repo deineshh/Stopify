@@ -12,6 +12,7 @@ import { PlayerService } from '@data/services/player.service';
  * With a `target` the button plays/pauses it and shows the pause icon while it's playing;
  * without one it only reflects `playing` and the caller handles the click.
  * With `revealOnHover` the button stays hidden until the nearest `.play-btn-parent` is hovered.
+ * Content goes after the icon (a text label that a skin can show).
  */
 @Component({
   selector: 'button[appPlayButton]',
@@ -20,6 +21,7 @@ import { PlayerService } from '@data/services/player.service';
     <span class="play-icon">
       <fa-icon [icon]="['fas', active() ? 'pause' : 'play']" />
     </span>
+    <ng-content />
   `,
   styleUrl: './play-button.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -9,9 +9,9 @@
 @use 'controls';
 
 html {
-  background-color: var(--primary-bg-color);
-  color: var(--primary-fg-color);
-  font-family: 'Spotify Mix';
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
   font-weight: normal;
   font-style: normal;
 }

@@ -1,0 +1,69 @@
+/** A look within a skin: a set of color tokens (styles/themes/_<skin>.scss, `[data-theme]`). */
+export interface ThemeDefinition {
+  /** Matches `:root[data-theme='…']` in the skin's theme file. */
+  readonly id: string;
+  /** Shown in the Theme menu. */
+  readonly name: string;
+  readonly scheme: 'dark' | 'light';
+}
+
+/**
+ * A layout: the frame around the pages, the player and the building blocks' shapes.
+ * Pages are shared; anything a skin doesn't replace falls back to Stopify's.
+ */
+export interface SkinDefinition {
+  readonly id: SkinId;
+  /** Shown in the Skin menu. */
+  readonly name: string;
+  readonly themes: readonly ThemeDefinition[];
+  readonly defaultTheme: string;
+  /**
+   * The skin's own stylesheet bundle (angular.json, `inject: false`) with its themes and fonts.
+   * Stopify's are in the main stylesheet, so it has none.
+   */
+  readonly stylesheet?: string;
+  /**
+   * The skin's own layout has a top bar with the account menu on phones. Without one (Stopify)
+   * the Home page shows the avatar on phones, like Spotify's app.
+   */
+  readonly phoneTopBar?: boolean;
+  /** What the skin calls the queue ("Playing Next" in Apple Music). Default: "Queue". */
+  readonly queueTitle?: string;
+}
+
+export type SkinId = 'stopify' | 'youtune' | 'appel';
+
+export const DEFAULT_SKIN: SkinId = 'stopify';
+
+export const SKINS: readonly SkinDefinition[] = [
+  {
+    id: 'stopify',
+    name: 'Stopify',
+    themes: [{ id: 'stopify-dark', name: 'Dark', scheme: 'dark' }],
+    defaultTheme: 'stopify-dark',
+  },
+  {
+    id: 'youtune',
+    name: 'YouTune Music',
+    themes: [{ id: 'youtune-dark', name: 'Dark', scheme: 'dark' }],
+    defaultTheme: 'youtune-dark',
+    stylesheet: 'skin-youtune.css',
+    phoneTopBar: true,
+  },
+  {
+    id: 'appel',
+    name: 'Appel Music',
+    themes: [
+      { id: 'appel-light', name: 'Light', scheme: 'light' },
+      { id: 'appel-dark', name: 'Dark', scheme: 'dark' },
+    ],
+    defaultTheme: 'appel-light',
+    stylesheet: 'skin-appel.css',
+    phoneTopBar: true,
+    queueTitle: 'Playing Next',
+  },
+];
+
+export function findSkin(id: string | null | undefined): SkinDefinition | undefined {
+  return SKINS.find((skin) => skin.id === id);
+}

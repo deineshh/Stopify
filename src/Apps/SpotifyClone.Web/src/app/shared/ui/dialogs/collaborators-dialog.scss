@@ -2,7 +2,7 @@
 
 .collaborators__search {
   align-items: center;
-  background-color: #3e3e3e;
+  background-color: var(--color-raised);
   border: 1px solid transparent;
   border-radius: 4px;
   display: flex;
@@ -11,18 +11,18 @@
 }
 
 .collaborators__search:focus-within {
-  border-color: #535353;
-  background-color: #333;
+  border-color: var(--color-border-strong);
+  background-color: var(--color-dialog-field);
 }
 
 .collaborators__search-icon {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
 }
 
 .collaborators__search-input {
   background: none;
   border: none;
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   flex: 1;
   font: inherit;
   font-size: 0.875rem;
@@ -44,7 +44,7 @@
 
 .collaborators__status,
 .collaborators__empty {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 0.875rem;
 }
 
@@ -72,7 +72,7 @@
 }
 
 .collaborators__person:hover {
-  background-color: rgba(255, 255, 255, 0.07);
+  background-color: color-mix(in srgb, var(--color-text) 7%, transparent);
 }
 
 .collaborators__avatar {
@@ -85,8 +85,8 @@
 
 .collaborators__avatar--initial {
   align-items: center;
-  background-color: #535353;
-  color: var(--primary-fg-color);
+  background-color: var(--color-border-strong);
+  color: var(--color-text);
   display: flex;
   font-weight: bold;
   justify-content: center;
@@ -101,9 +101,9 @@
 }
 
 .collaborators__btn {
-  border: 1px solid #878787;
+  border: 1px solid var(--color-control-border);
   border-radius: 1000px;
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   font-size: 0.875rem;
   font-weight: bold;
   padding: 6px 16px;
@@ -111,7 +111,7 @@
 
 .collaborators__btn:hover:not(:disabled),
 .collaborators__btn:focus-visible {
-  border-color: var(--primary-fg-color);
+  border-color: var(--color-text);
   transform: scale(1.04);
 }
 
@@ -121,9 +121,9 @@
 }
 
 .collaborators__btn--add {
-  background-color: var(--primary-fg-color);
-  border-color: var(--primary-fg-color);
-  color: black;
+  background-color: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-text-inverse);
 }
 
 @include bp.mobile {

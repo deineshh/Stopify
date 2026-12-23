@@ -13,10 +13,10 @@
 
 .toast__message {
   animation: toast-in 0.2s ease-out;
-  background-color: #2e77d0;
+  background-color: var(--color-toast);
   border-radius: 8px;
   box-shadow: 0 8px 24px rgb(0 0 0 / 50%);
-  color: white;
+  color: var(--color-text-on-color);
   cursor: default;
   font-size: 0.95rem;
   max-width: min(90vw, 520px);

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input, model, output, signal } from '@angular/core';
 
 /**
- * Thin progress/volume slider. The filled part turns green while hovered
+ * Thin progress/volume slider. The filled part takes the theme's slider color while hovered
  * (replaces mockups/js/slider.js).
  */
 @Component({
@@ -43,8 +43,12 @@ export class RangeSlider {
 
   protected readonly background = computed(() => {
     const percent = (this.value() / this.max()) * 100;
-    const fill = this.hovered() && !this.disabled() ? '#1db954' : '#ffffff';
-    return `linear-gradient(to right, ${fill} ${percent}%, #535353 ${percent}%)`;
+    // A skin can recolor one slider with --slider-fill (e.g. YouTune's red progress line).
+    const fill =
+      this.hovered() && !this.disabled()
+        ? 'var(--slider-fill-hover, var(--color-slider-hover))'
+        : 'var(--slider-fill, var(--color-text))';
+    return `linear-gradient(to right, ${fill} ${percent}%, var(--slider-track, var(--color-border-strong)) ${percent}%)`;
   });
 
   protected onInput(event: Event): void {

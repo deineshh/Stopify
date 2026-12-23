@@ -1,0 +1,159 @@
+// Measured from Apple Music's web player: 260px, translucent with a blur, 14px items 36px high
+// with an 8px radius, section headings in small muted caps.
+:host {
+  backdrop-filter: saturate(2.2) blur(16px);
+  background-color: color-mix(in srgb, var(--color-elevated) 60%, transparent);
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px 12px 12px;
+  width: 260px;
+}
+
+.ap-side__logo {
+  align-self: flex-start;
+  margin: 0 8px 16px;
+}
+
+.ap-side__search {
+  align-items: center;
+  background-color: color-mix(in srgb, var(--color-text) 8%, transparent);
+  border-radius: 8px;
+  display: flex;
+  gap: 6px;
+  height: 32px;
+  margin: 0 8px 12px;
+  padding: 0 10px;
+
+  &:focus-within {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 40%, transparent);
+  }
+}
+
+.ap-side__search-icon {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.ap-side__search-input {
+  background: none;
+  border: none;
+  color: var(--color-text);
+  flex: 1;
+  font: inherit;
+  font-size: 0.875rem;
+  min-width: 0;
+  outline: none;
+
+  &::placeholder {
+    color: var(--color-text-muted);
+  }
+}
+
+.ap-side__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ap-side__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ap-side__heading {
+  color: var(--color-text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin: 20px 12px 6px;
+}
+
+.ap-side__item {
+  align-items: center;
+  border-radius: 8px;
+  color: var(--color-text);
+  display: flex;
+  font-size: 0.875rem;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 12px;
+  text-align: left;
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--color-text) 6%, transparent);
+  }
+
+  &.active {
+    background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+    font-weight: 600;
+  }
+}
+
+.ap-side__icon {
+  color: var(--color-accent);
+  text-align: center;
+  width: 18px;
+}
+
+.ap-side__playlist {
+  min-height: 40px;
+}
+
+.ap-side__cover {
+  border-radius: 4px;
+  flex-shrink: 0;
+  height: 24px;
+  object-fit: cover;
+  width: 24px;
+}
+
+.ap-side__cover--empty {
+  align-items: center;
+  background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+  color: var(--color-text-muted);
+  display: flex;
+  font-size: 0.65rem;
+  justify-content: center;
+}
+
+.ap-side__playlist-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-side__new {
+  color: var(--color-text-muted);
+}
+
+.ap-side__account {
+  align-items: center;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 12px 8px 0;
+}
+
+.ap-side__name {
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ap-side__sign-in {
+  align-items: center;
+  background-color: var(--color-text);
+  border-radius: 999px;
+  color: var(--color-text-inverse);
+  display: flex;
+  flex: 1;
+  font-size: 0.875rem;
+  font-weight: 600;
+  gap: 6px;
+  justify-content: center;
+  padding: 8px 16px;
+}

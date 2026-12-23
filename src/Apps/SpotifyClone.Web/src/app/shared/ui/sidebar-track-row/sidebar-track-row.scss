@@ -10,7 +10,7 @@
 }
 
 :host(:hover) {
-  background-color: var(--primary-element-bg-color-hover);
+  background-color: var(--color-elevated-hover);
 }
 
 :host(:hover) .right-sidebar__track-item--play-btn,
@@ -58,7 +58,7 @@
 }
 
 .right-sidebar__track-item--artists {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .95rem;
   max-height: 1.2em;
   overflow: hidden;
@@ -69,11 +69,11 @@
 }
 
 .right-sidebar__track-item--artist-anchor:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .right-sidebar__track-item--more-btn {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   visibility: collapse;
 }
 
@@ -87,7 +87,7 @@
 }
 
 .right-sidebar__track-item--more-btn:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   transform: scale(1.02);
   transform: scaleX(1.25);
 }
@@ -105,5 +105,5 @@
 }
 
 :host(.current) .right-sidebar__track-item--title-span {
-  color: var(--primary-green-color);
+  color: var(--color-accent);
 }

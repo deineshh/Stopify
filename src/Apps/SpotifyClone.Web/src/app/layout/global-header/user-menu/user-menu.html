@@ -24,6 +24,73 @@
     </a>
     <a class="user-menu__item" role="menuitem" routerLink="/collection" (click)="close()">Profile</a>
     <hr class="user-menu__divider" />
+    @let skin = appearance.skin();
+    @let theme = appearance.theme();
+    <button
+      class="user-menu__item"
+      role="menuitem"
+      type="button"
+      aria-haspopup="true"
+      [attr.aria-expanded]="section() === 'skin'"
+      (click)="toggleSection('skin')"
+    >
+      <span>Skin</span>
+      <span class="user-menu__value">
+        {{ skin.name }}
+        <fa-icon [icon]="['fas', section() === 'skin' ? 'chevron-up' : 'chevron-down']" />
+      </span>
+    </button>
+    @if (section() === 'skin') {
+      <div class="user-menu__options" role="group" aria-label="Skin">
+        @for (option of appearance.skins; track option.id) {
+          <button
+            class="user-menu__item user-menu__option"
+            role="menuitemradio"
+            type="button"
+            [attr.aria-checked]="option.id === skin.id"
+            (click)="chooseSkin(option.id)"
+          >
+            <span>{{ option.name }}</span>
+            @if (option.id === skin.id) {
+              <fa-icon class="user-menu__check" [icon]="['fas', 'check']" />
+            }
+          </button>
+        }
+      </div>
+    }
+    <button
+      class="user-menu__item"
+      role="menuitem"
+      type="button"
+      aria-haspopup="true"
+      [attr.aria-expanded]="section() === 'theme'"
+      (click)="toggleSection('theme')"
+    >
+      <span>Theme</span>
+      <span class="user-menu__value">
+        {{ theme.name }}
+        <fa-icon [icon]="['fas', section() === 'theme' ? 'chevron-up' : 'chevron-down']" />
+      </span>
+    </button>
+    @if (section() === 'theme') {
+      <div class="user-menu__options" role="group" aria-label="Theme">
+        @for (option of skin.themes; track option.id) {
+          <button
+            class="user-menu__item user-menu__option"
+            role="menuitemradio"
+            type="button"
+            [attr.aria-checked]="option.id === theme.id"
+            (click)="chooseTheme(option.id)"
+          >
+            <span>{{ option.name }}</span>
+            @if (option.id === theme.id) {
+              <fa-icon class="user-menu__check" [icon]="['fas', 'check']" />
+            }
+          </button>
+        }
+      </div>
+    }
+    <hr class="user-menu__divider" />
     <button class="user-menu__item" role="menuitem" type="button" [disabled]="loggingOut()" (click)="logOut()">
       Log out
     </button>

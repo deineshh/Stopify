@@ -1,0 +1,13 @@
+@let track = player.track();
+<div class="yt-page__art">
+  @if (track) {
+    <img class="yt-page__cover" [src]="track.cover" [alt]="track.title + ' cover'" />
+  }
+</div>
+
+<section class="yt-page__side" aria-label="Up next">
+  <div class="yt-page__tabs" role="tablist">
+    <button class="yt-page__tab" role="tab" type="button" aria-selected="true">Up next</button>
+  </div>
+  <app-youtune-up-next class="yt-page__up-next" />
+</section>

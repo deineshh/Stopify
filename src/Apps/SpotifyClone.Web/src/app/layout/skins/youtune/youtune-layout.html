@@ -1,0 +1,38 @@
+<nav aria-label="Skip links"><a class="skip-link" href="#main-content">Skip to main content</a></nav>
+
+<app-youtune-top-bar />
+
+<div class="yt-layout__body">
+  @if (!viewport.isMobile()) {
+    <app-youtune-guide />
+  }
+  <div class="yt-layout__content">
+    <main appMainView id="main-content" class="yt-layout__main" tabindex="-1">
+      <div class="yt-layout__page">
+        <router-outlet />
+      </div>
+    </main>
+    @if (playerPage() && !viewport.isMobile()) {
+      <app-youtune-player-page class="yt-layout__player-page" />
+    }
+  </div>
+</div>
+
+@if (viewport.isMobile()) {
+  <app-now-playing-bar class="yt-layout__mini-player" />
+  <app-mobile-nav [tabs]="tabs" />
+} @else {
+  <app-youtune-player-bar [expanded]="playerPage()" (toggleExpanded)="playerPage.set(!playerPage())" />
+}
+
+@if (layout.fullScreenPlayer()) {
+  <!-- Loaded the first time it opens: most sessions never use it. -->
+  @defer (on immediate) {
+    <app-full-screen-player>
+      @if (viewport.isMobile()) {
+        <app-youtune-up-next-sheet />
+      }
+    </app-full-screen-player>
+  }
+}
+<app-toast />

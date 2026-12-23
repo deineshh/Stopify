@@ -54,11 +54,11 @@ const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(naviga
     }
 
     .shortcuts-dialog__row:hover {
-      background-color: rgba(255, 255, 255, 0.07);
+      background-color: color-mix(in srgb, var(--color-text) 7%, transparent);
     }
 
     .shortcuts-dialog__label {
-      color: var(--light-gray-fg-color);
+      color: var(--color-text-muted);
       font-size: 0.875rem;
     }
 
@@ -70,7 +70,7 @@ const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(naviga
     }
 
     .shortcuts-dialog__key {
-      background-color: #3e3e3e;
+      background-color: var(--color-raised);
       border-radius: 4px;
       font-family: inherit;
       font-size: 0.8125rem;

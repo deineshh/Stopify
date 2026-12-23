@@ -19,7 +19,7 @@
 .page-state__skeleton-line,
 .page-state__skeleton-row {
   animation: page-state-pulse 1.4s ease-in-out infinite;
-  background-color: var(--primary-element-bg-color);
+  background-color: var(--color-elevated);
   border-radius: 4px;
 }
 
@@ -91,13 +91,13 @@
 }
 
 .page-state__text {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
 }
 
 .page-state__btn {
-  background-color: var(--primary-fg-color);
+  background-color: var(--color-text);
   border-radius: 1000px;
-  color: black;
+  color: var(--color-text-inverse);
   font-weight: bold;
   margin-top: 16px;
   padding: 12px 32px;

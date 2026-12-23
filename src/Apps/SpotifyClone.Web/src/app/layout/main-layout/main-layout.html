@@ -16,13 +16,7 @@
     />
   </section>
 
-  <main
-    #mainView
-    id="main-content"
-    class="main-view main-section"
-    tabindex="-1"
-    (scroll)="onMainScroll($event)"
-  >
+  <main appMainView id="main-content" class="main-view main-section" tabindex="-1">
     <div class="main-page__main">
       <router-outlet />
     </div>

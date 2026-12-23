@@ -6,7 +6,7 @@
 }
 
 .search-results__header-nav {
-  background-color: var(--secondary-bg-color);
+  background-color: var(--color-surface);
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -46,7 +46,7 @@
 }
 
 .search-results__top-result-item {
-  background-color: #181818;
+  background-color: var(--color-card);
   border-radius: 8px;
   cursor: pointer;
   height: 226px;
@@ -56,7 +56,7 @@
 }
 
 .search-results__top-result-item:hover {
-  background-color: var(--primary-element-bg-color-hover);
+  background-color: var(--color-elevated-hover);
 }
 
 .search-results__top-result-item--cover {
@@ -79,7 +79,7 @@
 }
 
 .search-results__top-result-item--type {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
 }
 
 .search-results__top-result-item--play-btn {
@@ -115,11 +115,11 @@
 
 .search-results__songs-item:hover,
 .search-results__songs-item.menu-open {
-  background-color: var(--primary-element-bg-color-hover);
+  background-color: var(--color-elevated-hover);
 }
 
 .search-results__songs-item:hover .search-results__songs-item--author {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .search-results__songs-item:hover .search-results__songs-item--save-btn {
@@ -168,7 +168,7 @@
 }
 
 .search-results__songs-item--authors {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
 }
 
 .search-results__songs-item--author-separator {
@@ -185,9 +185,9 @@
 .search-results__songs-item--save-btn {
   align-items: center;
   aspect-ratio: 1 / 1;
-  border: 2px solid var(--light-gray-fg-color);
+  border: 2px solid var(--color-text-muted);
   border-radius: 100%;
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   display: flex;
   font-size: .6rem;
   justify-content: center;
@@ -200,8 +200,8 @@
 }
 
 .search-results__songs-item--save-btn:hover {
-  border-color: var(--primary-fg-color);
-  color: var(--primary-fg-color);
+  border-color: var(--color-text);
+  color: var(--color-text);
   transform: scale(1.01);
 }
 
@@ -212,13 +212,13 @@
 }
 
 .search-results__songs-item--save-btn.liked {
-  background-color: var(--primary-green-color);
-  border-color: var(--primary-green-color);
-  color: black;
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .search-results__songs-item--duration {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   margin-right: 2px;
 }
 
@@ -275,7 +275,7 @@
 }
 
 .track-item:hover {
-  background-color: var(--primary-element-bg-color);
+  background-color: var(--color-elevated);
 }
 
 .track-item__cover {
@@ -358,9 +358,9 @@
 }
 
 .search-results__empty-text {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
 }
 
 .search-results__songs-item.current .search-results__songs-item--title-span {
-  color: var(--primary-green-color);
+  color: var(--color-accent);
 }

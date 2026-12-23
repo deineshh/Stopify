@@ -3,14 +3,17 @@ import {
   Component,
   ElementRef,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { AuthStore } from '@core/auth/auth.store';
+import { AppearanceStore } from '@core/appearance/appearance.store';
+import { SkinId } from '@core/appearance/skins';
 
-/** Avatar button with the account menu (Account, Profile, Log out). */
+/** Avatar button with the account menu (Account, Profile, Skin, Theme, Log out). */
 @Component({
   selector: 'app-user-menu',
   imports: [RouterLink, FaIconComponent],
@@ -20,19 +23,42 @@ import { AuthStore } from '@core/auth/auth.store';
   host: {
     '(document:pointerdown)': 'onDocumentPointerDown($event)',
     '(keydown.escape)': 'close(true)',
+    '[class.align-start]': "align() === 'start'",
+    '[class.open-up]': 'openUp()',
   },
 })
 export class UserMenu {
+  /** Which edge of the avatar the menu lines up with: `start` opens it to the right. */
+  readonly align = input<'start' | 'end'>('end');
+  /** Opens above the avatar (an avatar at the bottom of the screen). */
+  readonly openUp = input(false);
   protected readonly auth = inject(AuthStore);
+  protected readonly appearance = inject(AppearanceStore);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
 
   protected readonly open = signal(false);
   protected readonly loggingOut = signal(false);
+  /** The Skin or Theme list opened inside the menu. */
+  protected readonly section = signal<'skin' | 'theme' | null>(null);
 
   protected toggle(): void {
     this.open.update((open) => !open);
+    this.section.set(null);
+  }
+
+  protected toggleSection(section: 'skin' | 'theme'): void {
+    this.section.update((open) => (open === section ? null : section));
+  }
+
+  protected chooseSkin(id: SkinId): void {
+    this.close();
+    this.appearance.setSkin(id);
+  }
+
+  protected chooseTheme(id: string): void {
+    this.appearance.setTheme(id);
   }
 
   close(restoreFocus = false): void {

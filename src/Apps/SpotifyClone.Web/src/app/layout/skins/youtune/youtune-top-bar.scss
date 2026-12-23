@@ -1,0 +1,119 @@
+// Measured from YouTube Music's web player: a 64px bar, the search box lined up with the content.
+@use 'breakpoints' as bp;
+
+:host {
+  align-items: center;
+  background-color: var(--color-bg);
+  border-bottom: 1px solid transparent;
+  display: flex;
+  gap: 16px;
+  height: 64px;
+  padding: 0 16px 0 8px;
+  transition: border-color 0.2s ease;
+}
+
+:host(.scrolled) {
+  border-bottom-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+}
+
+.yt-top__start {
+  align-items: center;
+  display: flex;
+  flex: 0 0 224px;
+  gap: 8px;
+}
+
+.yt-top__logo {
+  display: inline-flex;
+  padding: 4px;
+}
+
+.yt-icon-btn {
+  align-items: center;
+  border-radius: 50%;
+  color: var(--color-text);
+  display: inline-flex;
+  font-size: 1.15rem;
+  height: 40px;
+  justify-content: center;
+  width: 40px;
+
+  &:hover {
+    background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+  }
+}
+
+.yt-search {
+  align-items: center;
+  background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text) 15%, transparent);
+  border-radius: 8px;
+  display: flex;
+  flex: 0 1 480px;
+  height: 40px;
+  margin-left: 16px;
+  padding: 0 4px 0 14px;
+
+  &:focus-within {
+    background-color: var(--color-elevated);
+    border-color: color-mix(in srgb, var(--color-text) 30%, transparent);
+  }
+}
+
+.yt-search__icon {
+  color: var(--color-text-muted);
+}
+
+.yt-search__input {
+  background: none;
+  border: none;
+  color: var(--color-text);
+  flex: 1;
+  font: inherit;
+  font-size: 1rem;
+  height: 100%;
+  min-width: 0;
+  outline: none;
+  padding: 0 12px;
+
+  &::placeholder {
+    color: color-mix(in srgb, var(--color-text) 50%, transparent);
+  }
+}
+
+.yt-search__clear {
+  font-size: 1rem;
+  height: 32px;
+  width: 32px;
+}
+
+.yt-top__end {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.yt-pill {
+  background-color: var(--color-accent-strong);
+  border-radius: 18px;
+  color: var(--color-on-accent);
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 9px 16px;
+
+  &:hover {
+    background-color: var(--color-accent-hover);
+  }
+}
+
+@include bp.mobile {
+  :host {
+    height: 56px;
+    padding: 0 8px 0 12px;
+  }
+
+  .yt-top__start {
+    flex: 0 0 auto;
+  }
+}

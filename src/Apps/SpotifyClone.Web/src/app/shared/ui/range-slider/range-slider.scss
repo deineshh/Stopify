@@ -9,7 +9,7 @@
 .now-playing-bar__slider--input {
   -webkit-appearance: none;
   appearance: none;
-  background: linear-gradient(to right, #ffffff 32%, #535353 32%);
+  background: linear-gradient(to right, var(--color-text) 32%, var(--color-border-strong) 32%);
   border-radius: 2px;
   cursor: pointer;
   flex-grow: 1;
@@ -24,7 +24,7 @@
   -webkit-appearance: none;
   appearance: none;
   aspect-ratio: 1 / 1;
-  background: #ffffff;
+  background: var(--color-text);
   border-radius: 50%;
   cursor: pointer;
   opacity: 0;
@@ -43,7 +43,7 @@
 }
 
 .now-playing-bar__slider--input::-moz-range-thumb {
-  background: #ffffff;
+  background: var(--color-text);
   border-radius: 50%;
   border: none;
   cursor: pointer;

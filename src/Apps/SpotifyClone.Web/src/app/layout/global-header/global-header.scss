@@ -36,7 +36,7 @@
 }
 
 .global-header__btn-base {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 1.35rem;
   transform: scale(1);
   transition-duration: .1s;
@@ -45,19 +45,19 @@
 }
 
 .global-header__btn-base:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   transform: scale(1.05);
 }
 
 .global-header__home-btn {
-  background-color: var(--primary-element-bg-color);
+  background-color: var(--color-elevated);
   border-radius: 100%;
   margin-left: 9px;
   padding: 11.5px;
 }
 
 .global-header__home-btn:focus {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .global-header__search-form {
@@ -66,7 +66,7 @@
 
 .global-header__search-bar--group {
   align-items: center;
-  background-color: var(--primary-element-bg-color);
+  background-color: var(--color-elevated);
   border: 2px transparent solid;
   border-radius: 1.5em;
   display: flex;
@@ -79,24 +79,24 @@
 }
 
 .global-header__search-bar--group:hover {
-  background-color: var(--primary-element-bg-color-hover);
+  background-color: var(--color-elevated-hover);
   cursor: text;
 }
 
 .global-header__search-bar--group:focus-within {
-  background-color: var(--primary-element-bg-color-hover);
+  background-color: var(--color-elevated-hover);
 }
 
 .global-header__search-bar--group:hover .global-header__search-btn {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .global-header__search-bar--group:focus, .global-header__search-bar--group:focus-within {
-  border-color: white;
+  border-color: var(--color-text);
 }
 
 .global-header__search-bar--group:focus, .global-header__search-bar--group:focus-within .global-header__search-btn {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .global-header__search-btn {
@@ -111,7 +111,7 @@
 }
 
 .global-header__search-bar--placeholder-group {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 1.1rem;
   font-weight: 500;
   pointer-events: none;
@@ -161,7 +161,7 @@
 
 .global-header__install-app--span {
   align-items: center;
-  border: 2px var(--light-gray-fg-color) solid;
+  border: 2px var(--color-text-muted) solid;
   border-radius: 100%;
   display: flex;
   font-size: .7rem;
@@ -171,7 +171,7 @@
 }
 
 .global-header__right-group--btn {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   margin: 0 2px;
   padding: 7px;
   transform: scale(1);
@@ -179,7 +179,7 @@
 }
 
 .global-header__right-group--btn:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   transform: scale(1.05);
 }
 
@@ -221,7 +221,7 @@
 }
 
 .global-header__sign-up-btn {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-weight: bold;
   padding: 8px 16px;
   transition: 0.1s ease-in-out;
@@ -229,15 +229,15 @@
 }
 
 .global-header__sign-up-btn:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   transform: scale(1.04);
 }
 
 .global-header__log-in-btn {
   align-items: center;
-  background-color: var(--primary-fg-color);
+  background-color: var(--color-text);
   border-radius: 1000px;
-  color: black;
+  color: var(--color-text-inverse);
   display: flex;
   font-weight: bold;
   height: 48px;
@@ -247,7 +247,7 @@
 }
 
 .global-header__log-in-btn:hover {
-  background-color: #f0f0f0;
+  background-color: var(--color-text-hover);
   transform: scale(1.04);
 }
 

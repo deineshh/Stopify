@@ -1,5 +1,8 @@
 <h1 class="visually-hidden">Home</h1>
 <header class="home-page__header" [style.background-color]="headerBackground()">
+  @if (showAvatar()) {
+    <app-user-menu class="home-page__avatar" align="start" />
+  }
   <nav class="home-page__header-nav" aria-label="Filter the home feed">
     @for (filter of filters; track filter.id) {
       <button

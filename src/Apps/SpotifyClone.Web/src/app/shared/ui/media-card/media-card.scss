@@ -22,7 +22,7 @@
 }
 
 :host(:hover) {
-  background-color: var(--primary-element-bg-color);
+  background-color: var(--color-elevated);
 }
 
 .track-item__cover-group {
@@ -76,7 +76,7 @@
 }
 
 .track-item__description {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   display: flex;
   gap: 3px;
 }

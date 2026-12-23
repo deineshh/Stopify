@@ -1,0 +1,21 @@
+@let track = player.track();
+@if (nowPlaying.context(); as context) {
+  <p class="yt-up-next__from">
+    Playing from
+    <a class="yt-up-next__from-link" [routerLink]="context.link">{{ context.name }}</a>
+  </p>
+}
+
+<div class="yt-up-next__queue" role="list">
+  @if (track) {
+    <app-sidebar-track-row role="listitem" [track]="track" [current]="true" />
+  }
+  @for (queued of nowPlaying.queue(); track $index) {
+    <app-sidebar-track-row role="listitem" [track]="queued" [target]="rowTarget(queued)" />
+  }
+</div>
+@if (!track) {
+  <p class="yt-up-next__empty">Nothing playing yet.</p>
+} @else if (!nowPlaying.queue().length && !nowPlaying.queueLoading()) {
+  <p class="yt-up-next__empty">Nothing else in the queue.</p>
+}

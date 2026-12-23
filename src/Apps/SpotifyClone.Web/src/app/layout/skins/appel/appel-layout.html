@@ -1,0 +1,49 @@
+<nav aria-label="Skip links"><a class="skip-link" href="#main-content">Skip to main content</a></nav>
+
+@if (viewport.isMobile()) {
+  <header class="ap-layout__top" role="banner">
+    <a routerLink="/" aria-label="Appel Music home"><app-appel-logo /></a>
+    @switch (auth.status()) {
+      @case ('authenticated') {
+        <app-user-menu />
+      }
+      @case ('anonymous') {
+        <a class="ap-layout__sign-in" routerLink="/login">Sign In</a>
+      }
+    }
+  </header>
+}
+
+<div class="ap-layout__body">
+  @if (!viewport.isMobile()) {
+    <app-appel-sidebar />
+  }
+  <div class="ap-layout__content">
+    <main appMainView id="main-content" class="ap-layout__main" tabindex="-1">
+      <div class="ap-layout__page">
+        <router-outlet />
+      </div>
+    </main>
+    @if (!viewport.isMobile()) {
+      <app-appel-player class="ap-layout__player" />
+    }
+  </div>
+  @if (queueOpen()) {
+    <aside class="ap-layout__queue" aria-label="Playing Next">
+      <app-queue-panel />
+    </aside>
+  }
+</div>
+
+@if (viewport.isMobile()) {
+  <app-now-playing-bar class="ap-layout__mini-player" />
+  <app-mobile-nav class="ap-layout__tabs" [tabs]="tabs" />
+}
+
+@if (layout.fullScreenPlayer()) {
+  <!-- Loaded the first time it opens: most sessions never use it. -->
+  @defer (on immediate) {
+    <app-full-screen-player />
+  }
+}
+<app-toast />

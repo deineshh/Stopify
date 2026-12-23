@@ -16,7 +16,7 @@
 .edit-playlist__cover {
   align-items: center;
   aspect-ratio: 1;
-  background-color: #333;
+  background-color: var(--color-dialog-field);
   border-radius: 4px;
   box-shadow: 0 4px 60px rgba(0, 0, 0, 0.5);
   display: flex;
@@ -26,7 +26,7 @@
 }
 
 .edit-playlist__remove-photo {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 0.8125rem;
   font-weight: bold;
   padding: 4px 8px;
@@ -34,12 +34,12 @@
 
 .edit-playlist__remove-photo:hover:not(:disabled),
 .edit-playlist__remove-photo:focus-visible {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 // The cover is a button: Spotify shows "Choose photo" over it on hover.
 .edit-playlist__cover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   cursor: pointer;
   padding: 0;
   position: relative;
@@ -68,7 +68,7 @@
 }
 
 .edit-playlist__cover:focus-visible {
-  outline: 2px solid var(--primary-fg-color);
+  outline: 2px solid var(--color-text);
   outline-offset: 2px;
 }
 
@@ -112,7 +112,7 @@
 }
 
 .edit-playlist__cover-icon {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 3rem;
 }
 
@@ -140,23 +140,23 @@
 }
 
 .edit-playlist__input {
-  background-color: #3e3e3e;
+  background-color: var(--color-raised);
   border: 1px solid transparent;
   border-radius: 4px;
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   font: inherit;
   font-size: 0.875rem;
   padding: 10px 12px;
 }
 
 .edit-playlist__input:focus {
-  background-color: #333;
-  border-color: #535353;
+  background-color: var(--color-dialog-field);
+  border-color: var(--color-border-strong);
   outline: none;
 }
 
 .edit-playlist__input[aria-invalid='true'] {
-  border-color: #e91429;
+  border-color: var(--color-danger);
 }
 
 .edit-playlist__textarea {
@@ -167,13 +167,13 @@
 
 .edit-playlist__hint {
   align-self: flex-end;
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: 0.75rem;
 }
 
 .edit-playlist__hint--error {
   align-self: flex-start;
-  color: #f3727f;
+  color: var(--color-error);
 }
 
 @include bp.mobile {

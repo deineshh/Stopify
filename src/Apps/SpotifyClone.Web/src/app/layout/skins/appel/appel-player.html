@@ -1,0 +1,109 @@
+@let track = player.track();
+<div class="ap-player__controls">
+  <button
+    class="ap-player__btn ap-player__btn--small"
+    type="button"
+    [class.active]="player.shuffle()"
+    [title]="player.shuffle() ? 'Shuffle off' : 'Shuffle'"
+    [attr.aria-pressed]="player.shuffle()"
+    [disabled]="!track"
+    (click)="player.toggleShuffle()"
+  >
+    <fa-icon [icon]="['fas', 'shuffle']" />
+  </button>
+  <button class="ap-player__btn" type="button" title="Previous" [disabled]="!track" (click)="player.previous()">
+    <fa-icon [icon]="['fas', 'backward-step']" />
+  </button>
+  <button
+    class="ap-player__btn ap-player__play"
+    type="button"
+    [title]="player.isPlaying() ? 'Pause' : 'Play'"
+    [disabled]="!track"
+    [attr.aria-busy]="player.isBuffering()"
+    (click)="player.togglePlay()"
+  >
+    <fa-icon [icon]="['fas', player.isPlaying() ? 'pause' : 'play']" />
+  </button>
+  <button class="ap-player__btn" type="button" title="Next" [disabled]="!track" (click)="player.next()">
+    <fa-icon [icon]="['fas', 'forward-step']" />
+  </button>
+  <button
+    class="ap-player__btn ap-player__btn--small"
+    type="button"
+    [class.active]="player.repeat() !== 'off'"
+    [title]="repeatTitle()"
+    [attr.aria-label]="'Repeat: ' + player.repeat()"
+    [disabled]="!track"
+    (click)="player.cycleRepeat()"
+  >
+    <fa-icon [icon]="['fas', 'repeat']" />
+    @if (player.repeat() === 'one') {
+      <span class="ap-player__repeat-one" aria-hidden="true">1</span>
+    }
+  </button>
+</div>
+
+<div class="ap-player__display">
+  @if (track) {
+    <img class="ap-player__cover" [src]="track.cover" alt="" />
+    <div class="ap-player__song">
+      <span class="ap-player__title" [title]="track.title">{{ track.title }}</span>
+      <span class="ap-player__byline">
+        @for (artist of track.artists; track artist.id; let last = $last) {
+          <a [routerLink]="['/artist', artist.id]">{{ artist.name }}</a>@if (!last) {,&ngsp;}
+        }
+        @if (track.album.id) {
+          &ngsp;—&ngsp;<a [routerLink]="['/album', track.album.id]">{{ track.album.name }}</a>
+        }
+      </span>
+    </div>
+    @let liked = likedSongs.isLiked(track.id);
+    <button
+      class="ap-player__btn ap-player__btn--small ap-player__love"
+      type="button"
+      [class.active]="liked"
+      [title]="liked ? 'Remove from Liked Songs' : 'Add to Liked Songs'"
+      [attr.aria-pressed]="liked"
+      (click)="likedSongs.toggle(track)"
+    >
+      <fa-icon [icon]="['fas', liked ? 'check' : 'plus']" />
+    </button>
+    <div class="ap-player__progress">
+      <span class="ap-player__time">{{ player.positionSeconds() | duration }}</span>
+      <app-range-slider
+        label="Change progress"
+        [step]="0.1"
+        [value]="player.progress()"
+        [valueText]="player.positionSeconds() | duration"
+        (valueChange)="player.scrub($event)"
+        (committed)="player.seek($event)"
+      />
+      <span class="ap-player__time">-{{ player.durationSeconds() - player.positionSeconds() | duration }}</span>
+    </div>
+  } @else {
+    <svg class="ap-player__idle" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M15.8 5.2 9.6 6.6v8.1a2.5 2.5 0 1 0 1.6 2.3V9.8l4.6-1v4.7a2.5 2.5 0 1 0 1.6 2.3V5z" fill="currentColor" />
+    </svg>
+  }
+</div>
+
+<div class="ap-player__extras">
+  <button
+    class="ap-player__btn ap-player__btn--small"
+    type="button"
+    [class.active]="queueOpen()"
+    [title]="queueOpen() ? 'Hide Playing Next' : 'Playing Next'"
+    [attr.aria-pressed]="queueOpen()"
+    (click)="layout.toggleRightPanel('queue')"
+  >
+    <fa-icon [icon]="['fas', 'list-ul']" />
+  </button>
+  <div class="ap-player__volume">
+    <button class="ap-player__btn ap-player__btn--small" type="button" [title]="player.effectiveVolume() === 0 ? 'Unmute' : 'Mute'" (click)="player.toggleMute()">
+      <fa-icon [icon]="['fas', volumeIcon()]" />
+    </button>
+    <div class="ap-player__volume-slider">
+      <app-range-slider label="Change volume" [value]="player.effectiveVolume()" (valueChange)="player.setVolume($event)" />
+    </div>
+  </div>
+</div>

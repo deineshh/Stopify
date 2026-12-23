@@ -1,4 +1,4 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Observable, map, switchMap } from 'rxjs';
 import { imageUrl } from '@core/api/media';
@@ -56,11 +56,14 @@ export class NowPlayingService {
   });
   readonly artist = computed(() => (this.artistResource.hasValue() ? this.artistResource.value() : null));
 
+  /** Views other than the right panel that show the queue right now (see `openQueueView`). */
+  private readonly queueViews = signal(0);
+
   /** Upcoming songs. Reloaded when the song, shuffle or repeat changes, or a song is queued. */
   private readonly queueResource = rxResource({
     params: () => {
       const track = this.player.track();
-      return track && this.layout.isRightPanelVisible()
+      return track && (this.layout.isRightPanelVisible() || this.queueViews() > 0)
         ? {
             trackId: track.id,
             shuffle: this.player.shuffle(),
@@ -74,6 +77,21 @@ export class NowPlayingService {
   readonly queue = computed(() => (this.queueResource.hasValue() ? this.queueResource.value() : []));
   readonly queueLoading = computed(() => this.queueResource.isLoading());
   readonly next = computed(() => this.queue()[0] ?? null);
+
+  /**
+   * Keeps the queue loaded while a view other than Stopify's right panel shows it (a skin's
+   * player page). Call the returned function when that view closes.
+   */
+  openQueueView(): () => void {
+    this.queueViews.update((count) => count + 1);
+    let closed = false;
+    return () => {
+      if (!closed) {
+        closed = true;
+        this.queueViews.update((count) => count - 1);
+      }
+    };
+  }
 
   private loadContext(context: PlaybackContextRef): Observable<PlayingContext> {
     return context.kind === 'album'

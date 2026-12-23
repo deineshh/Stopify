@@ -211,6 +211,9 @@ describe('PlaylistPage', () => {
     const { el } = await setup('u1', [], [{ id: 'u3', name: 'Bence', avatarImageId: null }]);
     el.querySelector<HTMLButtonElement>('.playlist-page__main-section--invite-btn')!.click();
     await settle();
-    expect([...document.querySelectorAll('.collaborators__name')].map((n) => n.textContent?.trim())).toEqual(['Bence']);
+    // The dialog is loaded with import() on first use, which whenStable() doesn't wait for.
+    await vi.waitFor(() =>
+      expect([...document.querySelectorAll('.collaborators__name')].map((n) => n.textContent?.trim())).toEqual(['Bence']),
+    );
   });
 });

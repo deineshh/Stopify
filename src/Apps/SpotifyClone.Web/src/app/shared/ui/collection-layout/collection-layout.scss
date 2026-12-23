@@ -2,7 +2,7 @@
 // Ported from mockups/css/pages/playlist.css (moved here from playlist-page.scss).
 @use 'breakpoints' as bp;
 :host {
-  background: linear-gradient(to bottom, #a69771 0%, #41330f 350px, transparent 500px);
+  background: linear-gradient(to bottom, var(--color-header-gradient-start) 0%, var(--color-header-gradient-end) 350px, transparent 500px);
   container-type: inline-size;
   container-name: collection;
   display: block;
@@ -11,7 +11,7 @@
 
 .playlist-page__header {
   align-items: center;
-  background-color: #41330f;
+  background-color: var(--color-header-gradient-end);
   display: flex;
   gap: 8px;
   opacity: 0;
@@ -101,7 +101,7 @@
 }
 
 .playlist-page__info-section--verification-icon {
-  color: #4cb3ff;
+  color: var(--color-verified);
   font-size: 1.3rem;
 }
 
@@ -129,24 +129,29 @@
 }
 
 .playlist-page__info-section--bottom-info-group {
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   font-size: .97rem;
   margin-top: 9px;
 }
 
 .playlist-page__info-section--author-anchor {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   font-weight: bold;
 }
 
 .playlist-page__info-section--monthly-listeners {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   display: none; /* display: block; - to display monthly listeners */
   font-size: 1.15rem;
 }
 
 .playlist-page__main-section {
   margin: 44px 24px 0;
+}
+
+// Text labels for the Play and Shuffle buttons: icon-only here, a skin can show them (Appel).
+.playlist-page__btn-label {
+  display: none;
 }
 
 .playlist-page__main-section--btns-group {
@@ -161,14 +166,14 @@
 
 .playlist-page__main-section--btn {
   border: 0px solid transparent;
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   transition: .1s ease-in-out;
   transition-property: color transform;
 }
 
 .playlist-page__main-section--btn:hover {
-  border-color: var(--primary-fg-color);
-  color: var(--primary-fg-color);
+  border-color: var(--color-text);
+  color: var(--color-text);
   transform: scale(1.05);
 }
 
@@ -177,13 +182,13 @@
 }
 
 .playlist-page__main-section--shuffle-btn.shuffling {
-  color: var(--button-green-color);
+  color: var(--color-accent-strong);
 }
 
 .playlist-page__main-section--follow-btn {
-  border: 1px solid #7b7b7b;
+  border: 1px solid var(--color-input-border);
   border-radius: 20px;
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   font-weight: bold;
   padding: 6px 15px;
 }
@@ -192,7 +197,7 @@
 .playlist-page__main-section--save-btn {
   align-items: end;
   aspect-ratio: 1 / 1;
-  border: 3px solid var(--light-gray-fg-color);
+  border: 3px solid var(--color-text-muted);
   border-radius: 100%;
   display: flex;
   font-size: .9rem;
@@ -203,7 +208,7 @@
 
 .playlist-page__main-section--download-btn:hover,
 .playlist-page__main-section--save-btn:hover {
-  border-color: var(--primary-fg-color);
+  border-color: var(--color-text);
 }
 
 .playlist-page__main-section--invite-btn {
@@ -218,7 +223,7 @@
 
 .playlist-page__main-section--view-as-btn {
   align-items: center;
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   display: flex;
   gap: 9px;
   font-size: .9rem;
@@ -230,7 +235,7 @@
 }
 
 .playlist-page__main-section--view-as-btn:hover {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   transform: scale(1.01);
 }
 
@@ -268,16 +273,16 @@
 // ---------------------------------------------------------------- states (not in the mockup)
 
 .playlist-page__main-section--save-btn.saved {
-  background-color: var(--primary-green-color);
-  border-color: var(--primary-green-color);
-  color: black;
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 // ---------------------------------------------------------------- phones
 
 @include bp.mobile {
   :host {
-    background: linear-gradient(to bottom, #a69771 0%, #41330f 300px, transparent 420px);
+    background: linear-gradient(to bottom, var(--color-header-gradient-start) 0%, var(--color-header-gradient-end) 300px, transparent 420px);
   }
 
   .playlist-page__info-section {

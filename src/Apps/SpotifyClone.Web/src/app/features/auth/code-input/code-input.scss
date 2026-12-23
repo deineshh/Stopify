@@ -9,7 +9,7 @@
 }
 
 .sign-up-page__verification-group--code-input {
-  border: 1px solid #7d7d7d;
+  border: 1px solid var(--color-input-border);
   border-radius: 4px;
   box-sizing: border-box;
   caret-color: transparent;
@@ -23,16 +23,16 @@
 }
 
 .sign-up-page__verification-group--code-input:focus {
-  border-color: var(--primary-fg-color);
+  border-color: var(--color-text);
   border-width: 4px;
 }
 
 .sign-up-page__verification-group--code-input:valid {
-  border-color: var(--primary-fg-color);
+  border-color: var(--color-text);
 }
 
 .sign-up-page__verification-group--code-input.invalid {
-  border-color: #ed2c3f;
+  border-color: var(--color-error-border);
 }
 
 @media (max-width: 767.98px) {

@@ -1,0 +1,118 @@
+@use 'breakpoints' as bp;
+
+:host {
+  background-color: var(--color-bg);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  position: relative;
+}
+
+.ap-layout__body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.ap-layout__content {
+  container-type: inline-size; // the player pill adapts to the room it has
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+.ap-layout__main {
+  height: 100%;
+  outline: none;
+  overflow: auto;
+}
+
+// Room under the content so the floating player never covers the last row.
+.ap-layout__page {
+  padding-bottom: 96px;
+  width: 100%;
+}
+
+.ap-layout__player {
+  bottom: 16px;
+  left: 50%;
+  max-width: calc(100% - 48px);
+  position: absolute;
+  transform: translateX(-50%);
+  width: 720px;
+  z-index: 3;
+}
+
+// A column of its own, so the page and the player pill make room for it.
+.ap-layout__queue {
+  background-color: var(--color-menu);
+  border-left: 1px solid var(--color-border);
+  display: flex;
+  flex-shrink: 0;
+  min-height: 0;
+  position: relative; // the queue panel positions its parts against this
+  width: 320px;
+
+  app-queue-panel {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.skip-link {
+  background-color: var(--color-text);
+  border-radius: 4px;
+  color: var(--color-text-inverse);
+  font-weight: bold;
+  left: 8px;
+  padding: 8px 16px;
+  position: fixed;
+  top: -100px;
+  z-index: 100;
+
+  &:focus {
+    top: 8px;
+  }
+}
+
+// ---------------------------------------------------------------- phones
+
+.ap-layout__top {
+  align-items: center;
+  display: flex;
+  height: 52px;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+
+.ap-layout__sign-in {
+  color: var(--color-accent);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+@include bp.mobile {
+  .ap-layout__page {
+    padding-bottom: calc(var(--mobile-nav-height) + var(--mobile-player-height) + 32px);
+  }
+
+  // Both float over the content as pills (their Appel look is in the skin stylesheet).
+  .ap-layout__mini-player {
+    bottom: calc(var(--mobile-nav-height) + 18px);
+    height: auto;
+    left: 0;
+    position: absolute;
+    right: 0;
+    z-index: 2;
+  }
+
+  .ap-layout__tabs {
+    bottom: 10px;
+    left: 12px;
+    position: absolute;
+    right: 12px;
+    z-index: 2;
+  }
+}

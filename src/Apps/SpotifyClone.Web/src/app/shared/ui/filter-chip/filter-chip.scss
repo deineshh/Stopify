@@ -1,9 +1,9 @@
 // Ported from mockups/css/components/filter-btn.css
 :host {
   align-items: center;
-  background-color: rgba(255, 255, 255, 0.1);
+  background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
   border-radius: 16px;
-  color: var(--primary-fg-color);
+  color: var(--color-text);
   display: flex;
   flex-shrink: 0;
   font-size: 0.96rem;
@@ -14,14 +14,14 @@
 }
 
 :host(:hover) {
-  background-color: rgba(255, 255, 255, 0.15);
+  background-color: color-mix(in srgb, var(--color-text) 15%, transparent);
 }
 
 :host(.active) {
-  background-color: white;
-  color: black;
+  background-color: var(--color-text);
+  color: var(--color-text-inverse);
 }
 
 :host(.active:hover) {
-  background-color: #f0f0f0;
+  background-color: var(--color-text-hover);
 }

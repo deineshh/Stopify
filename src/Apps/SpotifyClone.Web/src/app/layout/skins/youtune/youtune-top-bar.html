@@ -1,0 +1,52 @@
+<div class="yt-top__start">
+  @if (!viewport.isMobile()) {
+    <button
+      class="yt-icon-btn"
+      type="button"
+      [title]="layout.libraryCollapsed() ? 'Expand menu' : 'Collapse menu'"
+      [attr.aria-expanded]="!layout.libraryCollapsed()"
+      (click)="layout.toggleLibrary()"
+    >
+      <fa-icon [icon]="['fas', 'bars']" />
+    </button>
+  }
+  <a class="yt-top__logo" routerLink="/" aria-label="YouTune Music home">
+    <app-youtune-logo />
+  </a>
+</div>
+
+@if (!viewport.isMobile()) {
+  <form class="yt-search" role="search" (submit)="$event.preventDefault()">
+    <fa-icon class="yt-search__icon" [icon]="['fas', 'magnifying-glass']" />
+    <input
+      class="yt-search__input"
+      type="text"
+      autocomplete="off"
+      placeholder="Search songs, albums, artists"
+      aria-label="Search songs, albums, artists"
+      [value]="search.query()"
+      (input)="search.search($any($event.target).value)"
+    />
+    @if (search.query()) {
+      <button class="yt-icon-btn yt-search__clear" type="button" title="Clear search" (click)="search.clear()">
+        <fa-icon [icon]="['fas', 'xmark']" />
+      </button>
+    }
+  </form>
+}
+
+<div class="yt-top__end">
+  @if (viewport.isMobile()) {
+    <a class="yt-icon-btn" routerLink="/search" title="Search" aria-label="Search">
+      <fa-icon [icon]="['fas', 'magnifying-glass']" />
+    </a>
+  }
+  @switch (auth.status()) {
+    @case ('authenticated') {
+      <app-user-menu />
+    }
+    @case ('anonymous') {
+      <a class="yt-pill" routerLink="/login">Sign in</a>
+    }
+  }
+</div>

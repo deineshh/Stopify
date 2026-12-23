@@ -1,6 +1,6 @@
 :host {
   align-items: center;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), black 40%);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--color-bg) 60%, transparent), var(--color-bg) 40%);
   display: flex;
   height: var(--mobile-nav-height);
   justify-content: space-around;
@@ -9,7 +9,7 @@
 
 .mobile-nav__tab {
   align-items: center;
-  color: var(--light-gray-fg-color);
+  color: var(--color-text-muted);
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -20,7 +20,7 @@
 }
 
 .mobile-nav__tab.active {
-  color: var(--primary-fg-color);
+  color: var(--color-text);
 }
 
 .mobile-nav__icon {

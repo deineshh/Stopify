@@ -120,6 +120,13 @@ internal sealed class ArtistEfCoreReadService(
             var status = ArtistStatus.From(filters.Status);
             query = query.Where(a => a.Status == status);
         }
+        if (filters.Ids?.Any() ?? false)
+        {
+            var requestedIds = filters.Ids
+                .Select(id => ArtistId.From(id))
+                .ToList();
+            query = query.Where(a => requestedIds.Contains(a.Id));
+        }
         if ((filters.GenreIds?.Any() ?? false) ||
             (filters.MoodIds?.Any() ?? false))
         {

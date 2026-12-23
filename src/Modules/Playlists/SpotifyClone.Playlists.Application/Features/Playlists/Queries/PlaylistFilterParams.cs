@@ -6,6 +6,7 @@ public sealed record PlaylistFilterParams(
     Guid? OwnerId = null,
     string? Type = null,
     bool? IsPublic = null,
+    IEnumerable<Guid>? Ids = null,
     IEnumerable<Guid>? CollaboratorIds = null,
     IEnumerable<Guid>? TrackIds = null,
     IEnumerable<Guid>? GenreIds = null,

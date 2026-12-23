@@ -151,6 +151,13 @@ internal sealed class PlaylistEfCoreReadService(
         {
             query = query.Where(p => p.IsPublic == filters.IsPublic);
         }
+        if (filters.Ids is not null && filters.Ids.Any())
+        {
+            var requestedIds = filters.Ids
+                .Select(id => PlaylistId.From(id))
+                .ToList();
+            query = query.Where(p => requestedIds.Contains(p.Id));
+        }
         if (filters.CollaboratorIds is not null)
         {
             query = query.Where(p => p.Collaborators.Any(c => filters.CollaboratorIds.Any(id => id == c.Value)));

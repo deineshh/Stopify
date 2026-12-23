@@ -151,6 +151,8 @@ partial class StreamingAppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("UserId", "PlayedAtUtc");
+
                 b.ToTable("playback_history_entries", "streaming");
             });
 

@@ -25,6 +25,10 @@ partial class PlaylistsAppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("SpotifyClone.Playlists.Domain.Aggregates.Playlists.Entities.PlaylistTrack", b =>
             {
+                b.Property<Guid>("PlaylistId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("playlist_id");
+
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("track_id");
@@ -33,15 +37,11 @@ partial class PlaylistsAppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("creator_id");
 
-                b.Property<Guid>("PlaylistId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("playlist_id");
-
                 b.Property<int>("Position")
                     .HasColumnType("integer")
                     .HasColumnName("position");
 
-                b.HasKey("Id");
+                b.HasKey("PlaylistId", "Id");
 
                 b.HasIndex("Id", "PlaylistId")
                     .IsUnique();

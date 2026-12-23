@@ -35,6 +35,8 @@
     <ProjectReference Include="..\..\Modules\Catalog\SpotifyClone.Catalog.Infrastructure\SpotifyClone.Catalog.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Ingestion\SpotifyClone.Ingestion.Application\SpotifyClone.Ingestion.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Ingestion\SpotifyClone.Ingestion.Infrastructure\SpotifyClone.Ingestion.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Library\SpotifyClone.Library.Application\SpotifyClone.Library.Application.csproj" />
+    <ProjectReference Include="..\..\Modules\Library\SpotifyClone.Library.Infrastructure\SpotifyClone.Library.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Playlists\SpotifyClone.Playlists.Application\SpotifyClone.Playlists.Application.csproj" />
     <ProjectReference Include="..\..\Modules\Playlists\SpotifyClone.Playlists.Infrastructure\SpotifyClone.Playlists.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Search\SpotifyClone.Search.Application\SpotifyClone.Search.Application.csproj" />

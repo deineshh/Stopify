@@ -162,13 +162,12 @@ Base URL: `/api/v1`
 
 ### History & Likes
 
-| Method   | Endpoint                            | Description                   | Request Body                       | Response                    |
-| :------- | :---------------------------------- | :---------------------------- | :--------------------------------- | :-------------------------- |
-| `POST`   | `/streaming/history`                | Record playback history entry | `RecordPlaybackRequest`            | `RecordPlaybackResponse`    |
-| `GET`    | `/streaming/history/recent`         | Get recently played tracks    | `GetRecentlyPlayedRequest` (Query) | `GetRecentlyPlayedResponse` |
-| `POST`   | `/streaming/likes/tracks/{trackId}` | Like a track                  | -                                  | `LikeTrackResponse`         |
-| `DELETE` | `/streaming/likes/tracks/{trackId}` | Unlike a track                | -                                  | `UnlikeTrackResponse`       |
-| `GET`    | `/streaming/likes/tracks`           | List liked tracks             | `ListLikedTracksRequest` (Query)   | `ListLikedTracksResponse`   |
+| Method   | Endpoint                            | Description                               | Request Body                     | Response                   |
+| :------- | :---------------------------------- | :---------------------------------------- | :------------------------------- | :------------------------- |
+| `GET`    | `/me/playback/history`              | List recently played albums and playlists | Pagination (Query)               | `RecentlyPlayedResponse[]` |
+| `POST`   | `/streaming/likes/tracks/{trackId}` | Like a track                              | -                                | `LikeTrackResponse`        |
+| `DELETE` | `/streaming/likes/tracks/{trackId}` | Unlike a track                            | -                                | `UnlikeTrackResponse`      |
+| `GET`    | `/streaming/likes/tracks`           | List liked tracks                         | `ListLikedTracksRequest` (Query) | `ListLikedTracksResponse`  |
 
 ### Media Assets (Internal/Admin)
 
@@ -208,21 +207,21 @@ _Endpoints for managing the user's personal collection (Saved Albums, Followed A
 
 ### Saved Albums
 
-| Method   | Endpoint              | Description                             | Request Body                      | Response                   |
-| :------- | :-------------------- | :-------------------------------------- | :-------------------------------- | :------------------------- |
-| `PUT`    | `/me/albums`          | Save one or more albums to library      | `SaveAlbumsRequest` (IDs)         | -                          |
-| `DELETE` | `/me/albums`          | Remove albums from library              | `RemoveAlbumsRequest` (IDs)       | -                          |
-| `GET`    | `/me/albums`          | Get user's saved albums                 | -                                 | `GetSavedAlbumsResponse`   |
-| `GET`    | `/me/albums/contains` | Check if user has saved specific albums | `CheckSavedAlbumsRequest` (Query) | `CheckSavedAlbumsResponse` |
+| Method   | Endpoint               | Description                             | Request Body                      | Response                   |
+| :------- | :--------------------- | :-------------------------------------- | :-------------------------------- | :------------------------- |
+| `GET`    | `/me/albums`           | List the user's saved albums            | Pagination (Query)                | `SavedAlbumResponse[]`     |
+| `PUT`    | `/me/albums/{albumId}` | Save an album to library                | -                                 | -                          |
+| `DELETE` | `/me/albums/{albumId}` | Remove an album from library            | -                                 | -                          |
+| `GET`    | `/me/albums/contains`  | Check if user has saved specific albums | `CheckSavedAlbumsRequest` (Query) | `CheckSavedAlbumsResponse` |
 
-### Follows (Consolidated)
+### Followed Artists
 
-| Method   | Endpoint                 | Description                                     | Request Body                              | Response                 |
-| :------- | :----------------------- | :---------------------------------------------- | :---------------------------------------- | :----------------------- |
-| `GET`    | `/me/following`          | Get followed artists or users                   | `GetFollowingRequest` (Type: artist/user) | `GetFollowingResponse`   |
-| `PUT`    | `/me/following`          | Follow artists or users                         | `FollowRequest` (Type, IDs)               | -                        |
-| `DELETE` | `/me/following`          | Unfollow artists or users                       | `UnfollowRequest` (Type, IDs)             | -                        |
-| `GET`    | `/me/following/contains` | Check if current user follows specific entities | `CheckFollowingRequest` (Type, IDs)       | `CheckFollowingResponse` |
+| Method   | Endpoint                           | Description                            | Request Body                          | Response                       |
+| :------- | :--------------------------------- | :------------------------------------- | :------------------------------------ | :----------------------------- |
+| `GET`    | `/me/following/artists`            | List the artists the user follows      | Pagination (Query)                    | `FollowedArtistResponse[]`     |
+| `PUT`    | `/me/following/artists/{artistId}` | Follow an artist                       | -                                     | -                              |
+| `DELETE` | `/me/following/artists/{artistId}` | Unfollow an artist                     | -                                     | -                              |
+| `GET`    | `/me/following/artists/contains`   | Check if user follows specific artists | `CheckFollowedArtistsRequest` (Query) | `CheckFollowedArtistsResponse` |
 
 ---
 
@@ -266,8 +265,6 @@ _Additions to the Streaming module for real-time playback control._
 | :------- | :--------------------------------- | :----------------- | :----------- | :------- |
 | `POST`   | `/social/follow/user/{userId}`     | Follow a user      | -            | -        |
 | `DELETE` | `/social/follow/user/{userId}`     | Unfollow a user    | -            | -        |
-| `POST`   | `/social/follow/artist/{artistId}` | Follow an artist   | -            | -        |
-| `DELETE` | `/social/follow/artist/{artistId}` | Unfollow an artist | -            | -        |
 
 ---
 

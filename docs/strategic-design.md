@@ -128,6 +128,21 @@ Supporting because it only feeds the catalog: the music itself stays owned by th
 - Live progress per song and album
 - Retry failed songs, publish without them, cancel before anything is created
 
+## User Library Subdomain (Supporting)
+
+Capabilities for keeping a personal collection next to the user's playlists.
+Supporting because it only points to the catalog: albums and artists stay owned by the Music Catalog subdomain.
+
+### Saved Albums
+
+- Save/remove album
+- List saved albums
+
+### Followed Artists
+
+- Follow/unfollow artist
+- List followed artists
+
 ## Search Subdomain (Generic)
 
 Capabilities for music search.
@@ -164,7 +179,6 @@ With AI - Core subdomain.
 
 “How does a user express preference or interact with content?”
 
-- Follow artists
 - Follow other users
 - See artist/user activity
 - Share playlist/album/track/artist

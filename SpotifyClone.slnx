@@ -31,6 +31,11 @@
     <Project Path="src/Modules/Ingestion/SpotifyClone.Ingestion.Domain/SpotifyClone.Ingestion.Domain.csproj" />
     <Project Path="src/Modules/Ingestion/SpotifyClone.Ingestion.Infrastructure/SpotifyClone.Ingestion.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Library/">
+    <Project Path="src/Modules/Library/SpotifyClone.Library.Application/SpotifyClone.Library.Application.csproj" />
+    <Project Path="src/Modules/Library/SpotifyClone.Library.Domain/SpotifyClone.Library.Domain.csproj" />
+    <Project Path="src/Modules/Library/SpotifyClone.Library.Infrastructure/SpotifyClone.Library.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Playlists/">
     <Project Path="src/Modules/Playlists/SpotifyClone.Playlists.Application/SpotifyClone.Playlists.Application.csproj" Id="73d19173-323a-4533-bbd2-e2e8556298a9" />
     <Project Path="src/Modules/Playlists/SpotifyClone.Playlists.Domain/SpotifyClone.Playlists.Domain.csproj" Id="4b57c68a-0aec-4535-b41e-e6d24c61843c" />
@@ -68,6 +73,11 @@
     <Project Path="tests/Modules/Accounts/SpotifyClone.Accounts.Arch.Tests/SpotifyClone.Accounts.Arch.Tests.csproj" Id="d2777d3c-d2fc-4f6b-a7f2-beaab97fe9c0" />
     <Project Path="tests/Modules/Accounts/SpotifyClone.Accounts.Domain.Tests/SpotifyClone.Accounts.Domain.Tests.csproj" Id="ef98caff-7514-4e13-8dc0-abf43f9b447b" />
     <Project Path="tests/Modules/Accounts/SpotifyClone.Accounts.Infrastructure.Tests/SpotifyClone.Accounts.Infrastructure.Tests.csproj" Id="0b74994c-5473-433b-a32b-98cada1bf421" />
+  </Folder>
+  <Folder Name="/tests/Modules/Library/">
+    <Project Path="tests/Modules/Library/SpotifyClone.Library.Application.Tests/SpotifyClone.Library.Application.Tests.csproj" />
+    <Project Path="tests/Modules/Library/SpotifyClone.Library.Arch.Tests/SpotifyClone.Library.Arch.Tests.csproj" />
+    <Project Path="tests/Modules/Library/SpotifyClone.Library.Domain.Tests/SpotifyClone.Library.Domain.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Shared/" />
   <Folder Name="/tests/Shared/BuildingBlocks/">

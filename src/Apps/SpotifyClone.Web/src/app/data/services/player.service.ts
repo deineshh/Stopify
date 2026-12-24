@@ -19,6 +19,8 @@ import { TrackLookup } from './track-lookup.service';
 const SYNC_INTERVAL_MS = 10_000;
 /** "Previous" restarts the song instead once it has played this long (like Spotify). */
 const RESTART_THRESHOLD_SECONDS = 3;
+/** As many as the API queues when an artist is played. */
+const MAX_ARTIST_TRACKS = 100;
 const VOLUME_KEY = 'stopify.volume';
 
 /**
@@ -39,9 +41,7 @@ export class PlayerService {
 
   /** The current song; null until something has been played (or a session restored). */
   readonly track = signal<Track | null>(null);
-  readonly context = signal<PlaybackContextRef | null>(null);
-  /** What the user pressed play on (an artist resolves to an album context). */
-  private readonly source = signal<PlaybackTarget | null>(null);
+  readonly context = signal<PlaybackContextRef | null>(null, { equal: isSameContext });
 
   readonly isPlaying = this.engine.playing.asReadonly();
   readonly isBuffering = this.engine.buffering.asReadonly();
@@ -124,15 +124,11 @@ export class PlayerService {
   }
 
   isCurrentTarget(target: PlaybackTarget): boolean {
-    if (target.kind === 'artist') {
-      const source = this.source();
-      return source?.kind === 'artist' && source.id === target.id;
-    }
     const context = this.context();
-    if (context?.kind !== target.kind || context.id !== target.id) {
-      return false;
-    }
-    return !target.trackId || this.track()?.id === target.trackId;
+    // The same song found by another search is still the one that's playing.
+    const sameContext =
+      target.kind === 'search' ? context?.kind === 'search' : context?.kind === target.kind && context.id === target.id;
+    return sameContext && (!target.trackId || this.track()?.id === target.trackId);
   }
 
   // ---------------------------------------------------------------- controls
@@ -152,25 +148,11 @@ export class PlayerService {
       return;
     }
     this.run(
-      this.resolve(target).pipe(
-        switchMap((context) => {
-          if (!context) {
-            return throwError(() => new NothingToPlayError());
-          }
-          return this.api
-            .play({
-              deviceId: this.deviceId,
-              contextType: context.kind,
-              contextExternalId: context.id,
-              startTrackId: context.trackId ?? null,
-            })
-            .pipe(
-              tap(() => {
-                this.context.set({ kind: context.kind, id: context.id });
-                this.source.set(target);
-                this.applyShuffleChoice();
-              }),
-            );
+      this.withStart(target).pipe(
+        switchMap((start) => this.start(start)),
+        tap(() => {
+          this.context.set(toContext(target));
+          this.applyShuffleChoice();
         }),
       ),
     );
@@ -379,8 +361,7 @@ export class PlayerService {
     }
     const position = this.restoredPosition();
     this.loading?.unsubscribe();
-    this.loading = this.api
-      .play({ deviceId: this.deviceId, contextType: context.kind, contextExternalId: context.id, startTrackId: track.id })
+    this.loading = this.start({ ...context, trackId: track.id })
       .pipe(
         switchMap((stream) => {
           const seek: Observable<unknown> = position > 0 ? this.api.seek(this.deviceId, position * 1000) : of(null);
@@ -413,28 +394,42 @@ export class PlayerService {
     );
   }
 
+  private start(target: PlaybackTarget): Observable<PlaybackStreamDto> {
+    return this.api.play({
+      deviceId: this.deviceId,
+      contextType: target.kind,
+      startTrackId: target.trackId ?? null,
+      ...(target.kind === 'search'
+        ? { contextExternalId: null, trackIds: target.trackIds }
+        : { contextExternalId: target.id }),
+    });
+  }
+
   /**
-   * Albums and playlists play as they are; an artist plays their newest track's album from that
-   * track. With shuffle on and no song picked, a random one starts, like on Spotify. (A session
-   * that is already shuffled does that on the server too, but a new session starts unshuffled
-   * and is switched to shuffle after the first song has been picked.)
+   * With shuffle on and no song picked, a random one starts, like on Spotify. (A session that is
+   * already shuffled does that on the server too, but a new session starts unshuffled and is
+   * switched to shuffle after the first song has been picked.)
    */
-  private resolve(target: PlaybackTarget): Observable<{ kind: 'album' | 'playlist'; id: string; trackId?: string } | null> {
-    if (target.kind === 'artist') {
-      return this.catalog.tracks({ mainArtistIds: [target.id] }, { pageSize: 1 }).pipe(
-        map(({ items: [track] }) => (track?.albumId ? { kind: 'album' as const, id: track.albumId, trackId: track.id } : null)),
-      );
-    }
-    if (target.trackId || !this.shuffle()) {
+  private withStart(target: PlaybackTarget): Observable<PlaybackTarget> {
+    if (target.kind === 'search' || target.trackId || !this.shuffle()) {
       return of(target);
     }
-    const trackIds =
-      target.kind === 'album'
-        ? this.catalog.album(target.id).pipe(map((album) => album.tracks.filter((t) => t.status !== 'draft').map((t) => t.id)))
-        : this.catalog.playlist(target.id).pipe(map((playlist) => playlist.tracks.map((t) => t.id)));
-    return trackIds.pipe(
-      map((ids) => ({ kind: target.kind, id: target.id, trackId: ids.length ? ids[Math.floor(Math.random() * ids.length)] : undefined })),
+    return this.trackIds(target).pipe(
+      map((ids) => ({ ...target, trackId: ids.length ? ids[Math.floor(Math.random() * ids.length)] : undefined })),
     );
+  }
+
+  private trackIds({ kind, id }: Exclude<PlaybackTarget, { kind: 'search' }>): Observable<string[]> {
+    switch (kind) {
+      case 'album':
+        return this.catalog
+          .album(id)
+          .pipe(map((album) => album.tracks.filter((track) => track.status !== 'draft').map((track) => track.id)));
+      case 'playlist':
+        return this.catalog.playlist(id).pipe(map((playlist) => playlist.tracks.map((track) => track.id)));
+      case 'artist':
+        return this.catalog.artistTopTracks(id, MAX_ARTIST_TRACKS).pipe(map((tracks) => tracks.map((track) => track.id)));
+    }
   }
 
   /** A new session starts unshuffled: switch it on if the user chose shuffle before playing. */
@@ -460,10 +455,7 @@ export class PlayerService {
   }
 
   private applySession(session: PlaybackSessionDto, trackId: string): void {
-    const kind = session.contextType.toLowerCase();
-    this.context.set(
-      (kind === 'album' || kind === 'playlist') && session.contextExternalId ? { kind, id: session.contextExternalId } : null,
-    );
+    this.restoreContext(session, trackId);
     this.shuffle.set(session.isShuffled);
     this.serverShuffle = session.isShuffled;
     this.repeat.set(toRepeatMode(session.repeatMode));
@@ -473,6 +465,23 @@ export class PlayerService {
     // or reloaded mid-song. Say so, or the session looks busy to every other device.
     if (session.isPlaying && session.deviceId === this.deviceId) {
       this.reportStopped(session.currentPositionMs / 1000);
+    }
+  }
+
+  private restoreContext({ contextType, contextExternalId }: PlaybackSessionDto, trackId: string): void {
+    const kind = contextType.toLowerCase();
+    if (kind === 'album' || kind === 'playlist' || kind === 'artist') {
+      this.context.set(contextExternalId ? { kind, id: contextExternalId } : null);
+      return;
+    }
+    this.context.set(null);
+    if (kind === 'search') {
+      // The session doesn't say what the search found, but what's left of it is in the queue.
+      this.api.queue().subscribe({
+        next: ({ tracksInQueue }) =>
+          this.context.set({ kind: 'search', trackIds: [trackId, ...tracksInQueue.map((track) => track.id)] }),
+        error: () => undefined,
+      });
     }
   }
 
@@ -489,12 +498,24 @@ export class PlayerService {
     this.engine.stop();
     this.track.set(null);
     this.context.set(null);
-    this.source.set(null);
     this.shuffle.set(false);
     this.serverShuffle = null;
     this.repeat.set('off');
     this.restoredPosition.set(0);
   }
+}
+
+function toContext(target: PlaybackTarget): PlaybackContextRef {
+  return target.kind === 'search'
+    ? { kind: 'search', query: target.query, trackIds: target.trackIds }
+    : { kind: target.kind, id: target.id };
+}
+
+function isSameContext(a: PlaybackContextRef | null, b: PlaybackContextRef | null): boolean {
+  if (!a || !b || a.kind === 'search' || b.kind === 'search') {
+    return a === b;
+  }
+  return a.kind === b.kind && a.id === b.id;
 }
 
 function toRepeatMode(mode: string): RepeatMode {
@@ -510,12 +531,7 @@ function toRepeatMode(mode: string): RepeatMode {
   }
 }
 
-class NothingToPlayError extends Error {}
-
 function playbackErrorMessage(error: unknown): string {
-  if (error instanceof NothingToPlayError) {
-    return 'There is nothing to play here yet.';
-  }
   const apiError = toApiError(error);
   if (apiError.isNetworkError) {
     return "Couldn't reach Stopify. Check your connection.";
@@ -523,7 +539,7 @@ function playbackErrorMessage(error: unknown): string {
   if (apiError.status === 404) {
     return "This song isn't available right now.";
   }
-  if (apiError.has('Playback.EmptyQueue')) {
+  if (apiError.has('Playback.EmptyQueue') || apiError.has('Validation.TrackIds')) {
     return 'There is nothing to play here yet.';
   }
   return "Couldn't start playback.";

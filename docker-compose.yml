@@ -60,6 +60,9 @@ services:
       MeiliSearch__MasterKey: meilikey
       ConnectionStrings__MainDb: Host=postgres;Port=5432;Database=spotifyclone_dev;Username=postgres;Password=postgres
       ConnectionStrings__Redis: redis:6379
+      # The web container forwards the browser's requests; Docker's networks are in these ranges.
+      ReverseProxy__KnownNetworks__0: 172.16.0.0/12
+      ReverseProxy__KnownNetworks__1: 192.168.0.0/16
     ports:
       - "5000:8080"
     volumes:

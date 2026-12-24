@@ -13,10 +13,13 @@ using SpotifyClone.Api.Contracts.v1.Streaming.Playback.StartPlayback;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ToggleRepeatMode;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ToggleShuffle;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.UpdatePosition;
+using SpotifyClone.Api.Extensions;
 using SpotifyClone.Api.Mappers;
 using SpotifyClone.Catalog.Application.Features.Albums.Queries;
 using SpotifyClone.Catalog.Application.Features.Albums.Queries.GetDetails;
 using SpotifyClone.Catalog.Application.Features.Albums.Queries.List;
+using SpotifyClone.Catalog.Application.Features.Artists.Queries;
+using SpotifyClone.Catalog.Application.Features.Artists.Queries.List;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.GetSummary;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListByIds;
@@ -53,8 +56,11 @@ namespace SpotifyClone.Api.Controllers.Streaming;
 public sealed class PlaybackController(IMediator mediator)
     : ApiController(mediator)
 {
+    /// <summary>Playing an artist queues up to this many of their songs, the most played first.</summary>
+    private const int MaxArtistTracks = 100;
+
     [EndpointSummary("Start Playback")]
-    [EndpointDescription("With the current User, modifies an existing Playback session or create a new one.")]
+    [EndpointDescription("With the current User, modifies an existing Playback session or create a new one. An Artist plays their most played Tracks.")]
     [ProducesResponseType(typeof(StartPlaybackResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -161,7 +167,7 @@ public sealed class PlaybackController(IMediator mediator)
     }
 
     [EndpointSummary("List Recently Played")]
-    [EndpointDescription("Returns the Albums and Playlists the current User played from, each once, the last played first, with pagination support. Ones the User can't see (unpublished, private, deleted) are left out of the page but still count in X-Pagination.")]
+    [EndpointDescription("Returns the Albums, Playlists and Artists the current User played from, each once, the last played first, with pagination support. Ones the User can't see (unpublished, private, deleted) are left out of the page but still count in X-Pagination.")]
     [ProducesResponseType(typeof(IEnumerable<RecentlyPlayedResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -202,6 +208,15 @@ public sealed class PlaybackController(IMediator mediator)
             return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
         }
 
+        Result<Dictionary<Guid, ArtistSummary>> artistsResult = await GetArtistsByIdAsync(
+            GetExternalIds(contexts.Items, PlaybackContext.ArtistType), cancellationToken);
+        if (artistsResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                artistsResult, HttpContext);
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
         Response.Headers.Append("X-Pagination", JsonSerializer.Serialize(new
         {
             page = contexts.Page,
@@ -216,8 +231,9 @@ public sealed class PlaybackController(IMediator mediator)
                 c.ContextType,
                 c.PlayedAtUtc,
                 albumsResult.Value.GetValueOrDefault(c.ContextExternalId),
-                playlistsResult.Value.GetValueOrDefault(c.ContextExternalId)))
-            .Where(r => r.Album is not null || r.Playlist is not null)
+                playlistsResult.Value.GetValueOrDefault(c.ContextExternalId),
+                artistsResult.Value.GetValueOrDefault(c.ContextExternalId)))
+            .Where(r => r.Album is not null || r.Playlist is not null || r.Artist is not null)
             .ToList());
     }
 
@@ -714,6 +730,28 @@ public sealed class PlaybackController(IMediator mediator)
         return playlistsResult.Value.Playlists.Items.ToDictionary(p => p.Id);
     }
 
+    private async Task<Result<Dictionary<Guid, ArtistSummary>>> GetArtistsByIdAsync(
+        List<Guid> artistIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (artistIds.Count == 0)
+        {
+            return new Dictionary<Guid, ArtistSummary>();
+        }
+
+        Result<ArtistList> artistsResult = await Mediator.Send(
+            new ListArtistsQuery(
+                new ArtistFilterParams(Ids: artistIds),
+                new PaginationParams { PageSize = artistIds.Count }),
+            cancellationToken);
+        if (artistsResult.IsFailure)
+        {
+            return Result.Failure<Dictionary<Guid, ArtistSummary>>(artistsResult.Errors);
+        }
+
+        return artistsResult.Value.Artists.Items.ToDictionary(a => a.Id);
+    }
+
     private async Task<Result<IEnumerable<Guid>>> GetTracksByContextAsync(
         PlaybackContext context,
         Guid? startTrackId,
@@ -724,6 +762,8 @@ public sealed class PlaybackController(IMediator mediator)
             PlaybackContext.AlbumType => await GetTracksByAlbumContextTypeAsync(
                 context.ExternalId!.Value, cancellationToken),
             PlaybackContext.PlaylistType => await GetTracksByPlaylistContextTypeAsync(
+                context.ExternalId!.Value, cancellationToken),
+            PlaybackContext.ArtistType => await GetTracksByArtistContextTypeAsync(
                 context.ExternalId!.Value, cancellationToken),
             PlaybackContext.SearchType => await GetTracksBySearchContextTypeAsync(
                 startTrackId!.Value, searchTrackIds, cancellationToken),
@@ -760,6 +800,20 @@ public sealed class PlaybackController(IMediator mediator)
         }
 
         return playlistResult.Value.Tracks.Select(t => t.Id).ToList();
+    }
+
+    private async Task<Result<IEnumerable<Guid>>> GetTracksByArtistContextTypeAsync(
+        Guid contextExternalId,
+        CancellationToken cancellationToken = default)
+    {
+        Result<IReadOnlyList<Guid>> tracksResult = await Mediator.GetArtistTopTrackIdsAsync(
+            contextExternalId, MaxArtistTracks, cancellationToken);
+        if (tracksResult.IsFailure)
+        {
+            return Result.Failure<IEnumerable<Guid>>(tracksResult.Errors);
+        }
+
+        return tracksResult.Value.ToList();
     }
 
     /// <summary>

@@ -83,6 +83,10 @@
     <Project Path="tests/Modules/Library/SpotifyClone.Library.Arch.Tests/SpotifyClone.Library.Arch.Tests.csproj" />
     <Project Path="tests/Modules/Library/SpotifyClone.Library.Domain.Tests/SpotifyClone.Library.Domain.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/Modules/Streaming/">
+    <Project Path="tests/Modules/Streaming/SpotifyClone.Streaming.Application.Tests/SpotifyClone.Streaming.Application.Tests.csproj" />
+    <Project Path="tests/Modules/Streaming/SpotifyClone.Streaming.Domain.Tests/SpotifyClone.Streaming.Domain.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/Shared/" />
   <Folder Name="/tests/Shared/BuildingBlocks/">
     <Project Path="tests/Shared/BuildingBlocks/SpotifyClone.Shared.BuildingBlocks.Application.Tests/SpotifyClone.Shared.BuildingBlocks.Application.Tests.csproj" />

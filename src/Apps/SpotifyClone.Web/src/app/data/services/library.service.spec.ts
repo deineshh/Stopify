@@ -12,6 +12,7 @@ import {
   flushLikedSongsLookup,
   isCollaborativePlaylistsRequest,
   isFollowedArtistsRequest,
+  isHistoryRequest,
   isLikedSongsRequest,
   isOwnPlaylistsRequest,
   isSavedAlbumsRequest,
@@ -25,6 +26,7 @@ const playlist = (id: string, name: string, extra: object = {}) => ({
   ownerId: 'u1',
   customCover: null,
   generatedCoverImageIds: [],
+  createdAtUtc: '2026-12-01T00:00:00Z',
   ...extra,
 });
 
@@ -78,6 +80,7 @@ describe('LibraryService', () => {
         title: 'Road trip',
         kind: 'playlist',
         cover: '/images/g1/image.webp',
+        addedAt: Date.UTC(2026, 11, 1),
         subtitle: 'Aqua Studios',
         link: ['/playlist', 'p1'],
         owned: true,
@@ -91,6 +94,7 @@ describe('LibraryService', () => {
         title: 'Shared mix',
         kind: 'playlist',
         cover: undefined,
+        addedAt: Date.UTC(2026, 11, 1),
         subtitle: undefined,
         link: ['/playlist', 'p2'],
         owned: false,
@@ -104,6 +108,7 @@ describe('LibraryService', () => {
         title: 'Band practice',
         kind: 'playlist',
         cover: undefined,
+        addedAt: Date.UTC(2026, 11, 1),
         subtitle: 'Collaborative',
         link: ['/playlist', 'p3'],
         owned: false,
@@ -191,6 +196,18 @@ describe('LibraryService', () => {
     expect(service.visibleItems().length).toBe(2);
   });
 
+  it('starts with what was played or added last', async () => {
+    const { service, http } = setup();
+    http.expectOne(isHistoryRequest).flush([
+      { contextType: 'playlist', playedAtUtc: '2026-12-24T12:00:00Z', album: null, playlist: playlist('p2', 'Old'), artist: null },
+    ]);
+    // Followed and saved on Dec 24 at 10:00.
+    flushLibraryEntries(http, [artistDto('desh', 'DESH')]);
+    flushLibrary(http, [playlist('p1', 'New', { createdAtUtc: '2026-12-24T11:00:00Z' }), playlist('p2', 'Old'), playlist('p3', 'Older')]);
+    await settle();
+    expect(service.visibleItems().map((item) => item.title)).toEqual(['Old', 'New', 'DESH', 'Older']);
+  });
+
   it('sorts by title or creator, and remembers the order', async () => {
     const { service, http } = setup();
     flushLibraryEntries(
@@ -201,7 +218,7 @@ describe('LibraryService', () => {
     flushLibrary(http, [playlist('p1', 'Road trip'), playlist('p2', 'evening')]);
     await settle();
     const titles = () => service.visibleItems().map((item) => item.title);
-    expect(titles()).toEqual(['Road trip', 'evening', 'DESH', 'Bakpakk']);
+    expect(titles()).toEqual(['DESH', 'Bakpakk', 'Road trip', 'evening']);
 
     service.sort.set('alphabetical');
     expect(titles()).toEqual(['Bakpakk', 'DESH', 'evening', 'Road trip']);

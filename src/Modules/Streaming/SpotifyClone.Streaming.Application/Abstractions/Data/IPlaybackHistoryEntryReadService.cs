@@ -12,11 +12,21 @@ public interface IPlaybackHistoryEntryReadService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// The albums and playlists the user played from, each once, the last played first.
+    /// The albums, playlists and artists the user played from, each once, the last played first.
     /// Searches are left out: there is nothing to go back to.
     /// </summary>
     Task<PagedList<RecentlyPlayedContextSummary>> ListRecentContextsAsync(
         UserId userId,
         PaginationParams pagination,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The tracks with the most plays since <paramref name="recentSinceUtc"/>, then the ones with
+    /// the most plays ever. Looks at <paramref name="trackIds"/> only, or at every track without them.
+    /// </summary>
+    Task<IReadOnlyList<TrackPlaysSummary>> ListMostPlayedTracksAsync(
+        IReadOnlyCollection<TrackId>? trackIds,
+        DateTimeOffset recentSinceUtc,
+        int limit,
         CancellationToken cancellationToken = default);
 }

@@ -84,8 +84,8 @@ export class CollectionService {
     return this.api.artist(id).pipe(
       switchMap((artist) =>
         forkJoin({
-          tracks: this.api.tracks({ mainArtistIds: [id] }, { pageSize: POPULAR_TRACKS_LIMIT }).pipe(
-            map((page) => page.items.map((track) => trackToViewModel(track))),
+          tracks: this.api.artistTopTracks(id, POPULAR_TRACKS_LIMIT).pipe(
+            map((tracks) => tracks.map((track) => trackToViewModel(track))),
             catchError(() => of<Track[]>([])),
           ),
           albums: this.api.albums({ mainArtistIds: [id] }, { pageSize: 20 }).pipe(

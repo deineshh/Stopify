@@ -1,11 +1,10 @@
 using System.Text;
-using System.Threading.RateLimiting;
 using Hangfire;
 using Hangfire.Redis.StackExchange;
 
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Primitives;
@@ -17,6 +16,7 @@ using SpotifyClone.Accounts.Infrastructure.Persistence.Accounts.Database;
 using SpotifyClone.Accounts.Infrastructure.Persistence.Accounts.Initialization;
 using SpotifyClone.Accounts.Infrastructure.Persistence.Identity;
 using SpotifyClone.Accounts.Infrastructure.Persistence.Identity.Database;
+using SpotifyClone.Api.Extensions;
 using SpotifyClone.Billing.Infrastructure.DependencyInjection;
 using SpotifyClone.Billing.Infrastructure.Persistence.Database;
 using SpotifyClone.Catalog.Infrastructure.DependencyInjection;
@@ -146,29 +146,22 @@ builder.Services.AddHealthChecks();
 
 builder.Services.AddRateLimiter(options =>
 {
-    options.AddFixedWindowLimiter("verification-limits", opt =>
-    {
-        opt.Window = TimeSpan.FromMinutes(15);
-        opt.PermitLimit = 5;
-        opt.QueueLimit = 0;
-        opt.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-    });
-
-    options.AddFixedWindowLimiter("send-limits", opt =>
-    {
-        opt.Window = TimeSpan.FromHours(1);
-        opt.PermitLimit = 3;
-        opt.QueueLimit = 0;
-    });
-
-    options.AddFixedWindowLimiter("login-limits", opt =>
-    {
-        opt.Window = TimeSpan.FromMinutes(15);
-        opt.PermitLimit = 5;
-        opt.QueueLimit = 0;
-    });
+    options.AddFixedWindowLimiterPerClient("verification-limits", permitLimit: 5, TimeSpan.FromMinutes(15));
+    options.AddFixedWindowLimiterPerClient("send-limits", permitLimit: 3, TimeSpan.FromHours(1));
+    options.AddFixedWindowLimiterPerClient("login-limits", permitLimit: 5, TimeSpan.FromMinutes(15));
 
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+});
+
+// The client's IP address, when the request comes through a proxy in one of these networks.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+    options.ForwardLimit = null;
+    foreach (string network in builder.Configuration.GetSection("ReverseProxy:KnownNetworks").Get<string[]>() ?? [])
+    {
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+    }
 });
 
 builder.Host.UseSerilog((ctx, lc) => lc
@@ -203,6 +196,8 @@ else
 }
 
 WebApplication app = builder.Build();
+
+app.UseForwardedHeaders();
 
 var provider = new FileExtensionContentTypeProvider();
 provider.Mappings[".m3u8"] = "application/vnd.apple.mpegurl";

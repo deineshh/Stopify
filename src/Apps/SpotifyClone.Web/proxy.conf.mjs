@@ -8,6 +8,8 @@ export default {
     target: api,
     secure: false,
     changeOrigin: true,
+    // Tells the API who is asking (X-Forwarded-For): login attempts are limited per client.
+    xfwd: true,
     logLevel: 'warn',
   },
   // SignalR (playback moved to another device). WebSockets need `ws: true`.

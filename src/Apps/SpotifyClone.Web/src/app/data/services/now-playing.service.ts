@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Observable, map, switchMap } from 'rxjs';
+import { Observable, map, of, switchMap } from 'rxjs';
 import { imageUrl } from '@core/api/media';
 import { LayoutStore } from '@core/layout/layout.store';
 import { CatalogApi } from '../api/catalog-api';
@@ -12,7 +12,8 @@ import { TrackLookup } from './track-lookup.service';
 
 export interface PlayingContext {
   name: string;
-  link: readonly string[];
+  /** Null for a search from before the page was loaded: what was searched for isn't known any more. */
+  link: readonly string[] | null;
 }
 
 export interface ArtistSpotlight {
@@ -23,8 +24,8 @@ export interface ArtistSpotlight {
 }
 
 /**
- * What the right-hand panels show about the current song: the album or playlist it plays from,
- * its first artist and the queue. Each part loads on its own; the queue only while a panel is on screen.
+ * What the right-hand panels show about the current song: what it plays from (an album, a
+ * playlist, an artist or a search), its first artist and the queue. Each part loads on its own; the queue only while a panel is on screen.
  */
 @Injectable({ providedIn: 'root' })
 export class NowPlayingService {
@@ -94,8 +95,19 @@ export class NowPlayingService {
   }
 
   private loadContext(context: PlaybackContextRef): Observable<PlayingContext> {
-    return context.kind === 'album'
-      ? this.catalog.album(context.id).pipe(map((album) => ({ name: album.title, link: ['/album', album.id] })))
-      : this.catalog.playlist(context.id).pipe(map((playlist) => ({ name: playlist.name, link: ['/playlist', playlist.id] })));
+    switch (context.kind) {
+      case 'album':
+        return this.catalog.album(context.id).pipe(map(({ id, title }) => ({ name: title, link: ['/album', id] })));
+      case 'playlist':
+        return this.catalog.playlist(context.id).pipe(map(({ id, name }) => ({ name, link: ['/playlist', id] })));
+      case 'artist':
+        return this.catalog.artist(context.id).pipe(map(({ id, name }) => ({ name, link: ['/artist', id] })));
+      case 'search':
+        return of(
+          context.query
+            ? { name: `“${context.query}” in Search`, link: ['/search', context.query] }
+            : { name: 'Search', link: null },
+        );
+    }
   }
 }

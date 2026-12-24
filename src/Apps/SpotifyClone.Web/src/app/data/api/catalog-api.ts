@@ -87,6 +87,18 @@ export class CatalogApi {
     return this.http.get<ArtistDetailsDto>(this.url(`/artists/${encodeURIComponent(id)}`));
   }
 
+  /** The artists whose songs are played the most. Can be fewer than `limit`: only ones somebody played. */
+  popularArtists(limit: number): Observable<ArtistSummaryDto[]> {
+    return this.http.get<ArtistSummaryDto[]>(this.url('/artists/popular'), { params: toParams({ limit }) });
+  }
+
+  /** An artist's songs, the most played first, then the ones nobody has played yet (at most 100). */
+  artistTopTracks(id: string, limit: number): Observable<TrackSummaryDto[]> {
+    return this.http.get<TrackSummaryDto[]>(this.url(`/artists/${encodeURIComponent(id)}/top-tracks`), {
+      params: toParams({ limit }),
+    });
+  }
+
   tracks(filters: TrackFilters = {}, page: PageRequest = {}): Observable<Page<TrackSummaryDto>> {
     return this.list<TrackSummaryDto>('/tracks', { ...filters }, page);
   }

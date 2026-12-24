@@ -24,6 +24,8 @@ export interface LibraryItem {
   albumType?: string;
   /** Library items without artwork show the solid placeholder tile. */
   cover?: string;
+  /** When the user added it (or the playlist was made), in milliseconds since 1970. */
+  addedAt: number;
   /** Second line after the kind: the playlist's owner or the album's artists. */
   subtitle?: string;
   link: readonly string[];

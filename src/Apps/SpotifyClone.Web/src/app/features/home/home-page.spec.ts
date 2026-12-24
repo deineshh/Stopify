@@ -47,6 +47,7 @@ describe('HomePage', () => {
   /** The shelves and the guest shortcuts both read /albums. */
   function flushFeed(http: HttpTestingController, albums = [album('a1')]) {
     for (const req of http.match((r) => r.url === '/api/v1/albums')) req.flush(albums);
+    http.expectOne((r) => r.url === '/api/v1/artists/popular').flush([]);
     http.expectOne((r) => r.url === '/api/v1/artists').flush([]);
     http.expectOne((r) => r.url === '/api/v1/playlists').flush([]);
   }

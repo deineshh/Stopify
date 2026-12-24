@@ -50,6 +50,7 @@
   border: 1px solid;
   border-color: var(--color-input-border); /* #ed2c3f; - on error */
   border-radius: 4px;
+  box-sizing: border-box; // as wide as the buttons below it
   margin-top: var(--layout-section-margin);
   padding: 12px;
   width: 100%;
@@ -275,7 +276,7 @@
 }
 
 .sign-up-page__birth-date-group--day-input {
-  width: 40px;
+  width: 66px;
 }
 
 .sign-up-page__birth-date-group--month-select {
@@ -301,7 +302,7 @@
 }
 
 .sign-up-page__birth-date-group--year-input {
-  width: 60px;
+  width: 86px;
 }
 
 .sign-up-page__gender-group {
@@ -386,9 +387,6 @@
   display: block;
 }
 
-.sign-up-page__login-with-password-input-group--username-input {
-  width: 93.3%;
-}
 
 .sign-up-page__login-with-password-input-group--username-error-group {
   display: block;

@@ -4,7 +4,7 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { switchMap, timer } from 'rxjs';
-import { CatalogService } from '@data/services/catalog.service';
+import { CatalogService, SearchResults } from '@data/services/catalog.service';
 import { MediaCard as MediaCardModel, Track } from '@data/models/catalog.models';
 import { PlaybackTarget } from '@data/models/player.models';
 import { LikedSongs } from '@data/services/liked-songs.service';
@@ -20,6 +20,8 @@ import { DurationPipe } from '@shared/pipes/duration.pipe';
 import { ArtistNamesPipe } from '@shared/pipes/artist-names.pipe';
 
 const SEARCH_DEBOUNCE_MS = 250;
+/** Next to the top result; the Songs filter shows all of them. */
+const SONGS_IN_OVERVIEW = 4;
 
 type ResultFilter = 'all' | 'albums' | 'playlists' | 'songs' | 'genres' | 'artists' | 'profiles';
 
@@ -87,6 +89,11 @@ export class SearchResultsPage {
   ];
   protected readonly activeFilter = signal<ResultFilter>('all');
 
+  protected readonly songs = computed<readonly Track[]>(() => {
+    const songs = this.results.hasValue() ? this.results.value().songs : [];
+    return this.activeFilter() === 'songs' ? songs : songs.slice(0, SONGS_IN_OVERVIEW);
+  });
+
   /** Card sections in mockup order: Artists, Albums, Playlists, Profiles. */
   protected readonly cardSections = computed<readonly CardSection[]>(() => {
     const data = this.results.hasValue() ? this.results.value() : undefined;
@@ -113,8 +120,8 @@ export class SearchResultsPage {
     }
   }
 
-  /** Search has no playback context of its own yet, so a song plays from its album. */
-  protected songTarget(song: Track): PlaybackTarget | null {
-    return song.album.id ? { kind: 'album', id: song.album.id, trackId: song.id } : null;
+  /** Plays the song, then the other ones that were found. */
+  protected songTarget(song: Track, { query, songs }: SearchResults): PlaybackTarget {
+    return { kind: 'search', query, trackIds: songs.map(({ id }) => id), trackId: song.id };
   }
 }

@@ -76,7 +76,7 @@ export class TrackTable {
   readonly reorderable = input(false, { transform: booleanAttribute });
   readonly reorder = output<TrackReorder>();
 
-  /** The album or playlist the rows play in; without one each row plays from its own album. */
+  /** The album, playlist or artist the rows play in; without one each row plays from its own album. */
   readonly context = input<PlaybackContextRef | null>(null);
 
   protected readonly player = inject(PlayerService);

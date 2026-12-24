@@ -51,6 +51,7 @@ internal sealed class PlaybackHistoryEntryEfCoreConfiguration
             .HasColumnName("played_at_utc")
             .IsRequired();
         builder.HasIndex(e => new { e.UserId, e.PlayedAtUtc });
+        builder.HasIndex(e => new { e.TrackId, e.PlayedAtUtc });
 
         builder.Ignore(e => e.DomainEvents);
     }

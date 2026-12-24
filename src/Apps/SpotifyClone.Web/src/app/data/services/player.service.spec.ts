@@ -77,7 +77,10 @@ describe('PlayerService', () => {
     for (const req of http.match(`/api/v1/albums/${albumId}`)) req.flush(album(albumId));
   }
 
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    TestBed.inject(HttpTestingController).verify();
+  });
 
   it('sends guests to log in instead of playing', () => {
     const { player, http } = setup('anonymous');
@@ -352,18 +355,88 @@ describe('PlayerService', () => {
     expect(player.repeat()).toBe('all');
   });
 
-  it("plays an artist from their latest track's album", async () => {
+  it('plays an artist (their most played songs, which the server knows)', async () => {
     const { player, http } = signedIn();
     player.play({ kind: 'artist', id: 'desh' });
-    const tracks = http.expectOne((r) => r.url === '/api/v1/tracks');
-    expect(tracks.request.params.get('mainArtistIds')).toBe('desh');
-    tracks.flush([track('t9', 'a9')]);
     const play = expectPost(http, 'play');
-    expect(play.request.body).toMatchObject({ contextType: 'album', contextExternalId: 'a9', startTrackId: 't9' });
+    expect(play.request.body).toEqual({ deviceId: DEVICE, contextType: 'artist', contextExternalId: 'desh', startTrackId: null });
     play.flush(stream('t9'));
     flushTrack(http, 't9', 'a9');
     await settle();
     expect(player.isPlayingTarget({ kind: 'artist', id: 'desh' })).toBe(true);
+    expect(player.isPlayingTarget({ kind: 'album', id: 'a9' })).toBe(false);
+  });
+
+  it('starts a random song when shuffle was turned on before playing', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    const { player, http } = signedIn();
+    player.toggleShuffle();
+    player.play({ kind: 'artist', id: 'desh' });
+    const top = http.expectOne((r) => r.url === '/api/v1/artists/desh/top-tracks');
+    expect(top.request.params.get('limit')).toBe('100');
+    top.flush([track('t1'), track('t2')]);
+    const play = expectPost(http, 'play');
+    expect(play.request.body).toMatchObject({ contextType: 'artist', contextExternalId: 'desh', startTrackId: 't2' });
+    play.flush(stream('t2'));
+    http.expectOne('/api/v1/me/playback/shuffle').flush({ isShuffled: true });
+    flushTrack(http, 't2');
+    await settle();
+    expect(player.context()).toEqual({ kind: 'artist', id: 'desh' });
+  });
+
+  it('plays a song from search results, then the other results', async () => {
+    const { player, http } = signedIn();
+    player.play({ kind: 'search', query: 'pan', trackIds: ['t1', 't2', 't3'], trackId: 't2' });
+    const play = expectPost(http, 'play');
+    expect(play.request.body).toEqual({
+      deviceId: DEVICE,
+      contextType: 'search',
+      contextExternalId: null,
+      startTrackId: 't2',
+      trackIds: ['t1', 't2', 't3'],
+    });
+    play.flush(stream('t2'));
+    flushTrack(http, 't2');
+    await settle();
+    expect(player.context()).toEqual({ kind: 'search', query: 'pan', trackIds: ['t1', 't2', 't3'] });
+    expect(player.isPlayingTarget({ kind: 'search', query: 'pannonia', trackIds: ['t2'], trackId: 't2' })).toBe(true);
+    expect(player.isPlayingTarget({ kind: 'search', query: 'pan', trackIds: ['t1', 't2', 't3'], trackId: 't1' })).toBe(false);
+  });
+
+  it('continues a restored search with what is left in its queue', async () => {
+    const { player, http } = setup();
+    http.expectOne('/api/v1/me/playback').flush({
+      id: 's1',
+      userId: 'u1',
+      trackId: 't2',
+      deviceId: 'other-device',
+      contextType: 'search',
+      contextExternalId: null,
+      currentPositionMs: 0,
+      isPlaying: false,
+      isShuffled: false,
+      repeatMode: 'Off',
+      updatedAtUtc: '2026-12-24T00:00:00Z',
+    });
+    http.expectOne('/api/v1/me/playback/queue').flush({ currentTrack: track('t2'), tracksInQueue: [track('t1'), track('t3')] });
+    flushTrack(http, 't2');
+    await settle();
+
+    player.togglePlay();
+    const play = expectPost(http, 'play');
+    expect(play.request.body).toMatchObject({ contextType: 'search', startTrackId: 't2', trackIds: ['t2', 't1', 't3'] });
+    play.flush(stream('t2'));
+    await settle();
+  });
+
+  it('says so when there are no songs to play', () => {
+    const { player, http } = signedIn();
+    player.play({ kind: 'artist', id: 'new' });
+    expectPost(http, 'play').flush(
+      { title: 'Validation.TrackIds', errors: [{ code: 'Validation.TrackIds', description: 'Tracks IDs are required.' }] },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    expect(TestBed.inject(ToastService).current()?.text).toBe('There is nothing to play here yet.');
   });
 
   it('says so when a song has no audio', () => {

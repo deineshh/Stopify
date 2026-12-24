@@ -51,6 +51,20 @@ describe('CatalogApi', () => {
     expect(await firstValueFrom(api.tracksByIds([]))).toEqual([]);
   });
 
+  it('asks for popular artists and an artist’s top songs', async () => {
+    const popular = firstValueFrom(api.popularArtists(12));
+    const popularRequest = http.expectOne((req) => req.url === '/api/v1/artists/popular');
+    expect(popularRequest.request.params.get('limit')).toBe('12');
+    popularRequest.flush([{ id: 'desh' }]);
+    expect((await popular).map((artist) => artist.id)).toEqual(['desh']);
+
+    const top = firstValueFrom(api.artistTopTracks('desh', 10));
+    const topRequest = http.expectOne((req) => req.url === '/api/v1/artists/desh/top-tracks');
+    expect(topRequest.request.params.get('limit')).toBe('10');
+    topRequest.flush([{ id: 't1' }]);
+    expect((await top).map((track) => track.id)).toEqual(['t1']);
+  });
+
   it('hits the detail, me and search endpoints', () => {
     api.playlist('p1').subscribe();
     api.myPlaylists().subscribe();

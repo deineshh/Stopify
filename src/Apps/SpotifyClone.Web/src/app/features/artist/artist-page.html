@@ -13,7 +13,12 @@
   >
     @if (data.popularTracks.length) {
       <h2 class="artist-page__section-title">Popular</h2>
-      <app-track-table [tracks]="data.popularTracks" [showHeader]="false" [showDateAdded]="false" />
+      <app-track-table
+        [tracks]="data.popularTracks"
+        [context]="{ kind: 'artist', id: data.id }"
+        [showHeader]="false"
+        [showDateAdded]="false"
+      />
     }
 
     @if (data.discography; as shelf) {

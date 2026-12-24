@@ -28,7 +28,15 @@ describe('SavedPlaylists', () => {
     await TestBed.inject(ApplicationRef).whenStable();
 
     expect(service.items()).toEqual([
-      { id: 'p1', title: 'Focus', kind: 'playlist', cover: '/images/g1/image.webp', link: ['/playlist', 'p1'], saved: true },
+      {
+        id: 'p1',
+        title: 'Focus',
+        kind: 'playlist',
+        cover: '/images/g1/image.webp',
+        addedAt: Date.UTC(2026, 11, 24, 10),
+        link: ['/playlist', 'p1'],
+        saved: true,
+      },
       expect.objectContaining({ id: 'p2', cover: '/images/c1/image.webp' }),
     ]);
 

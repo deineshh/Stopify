@@ -9,4 +9,5 @@ public sealed record PlaylistSummary(
     bool IsPublic,
     Guid OwnerId,
     ImageMetadataDetails? CustomCover,
-    IEnumerable<Guid> GeneratedCoverImageIds);
+    IEnumerable<Guid> GeneratedCoverImageIds,
+    DateTimeOffset CreatedAtUtc);

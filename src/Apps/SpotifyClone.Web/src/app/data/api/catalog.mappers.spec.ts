@@ -51,6 +51,7 @@ describe('catalog mappers', () => {
       ownerId: 'u1',
       customCover: null,
       generatedCoverImageIds: ['g1'],
+      createdAtUtc: '2026-12-01T00:00:00Z',
     });
     expect(playlist.cover).toBe('/images/g1/image.webp');
     expect(playlist.text).toEqual(['Playlist']);

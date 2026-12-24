@@ -17,7 +17,7 @@ describe('FollowedArtists', () => {
     flushLibraryEntries(http, [artistDto('desh', 'DESH')]);
     await TestBed.inject(ApplicationRef).whenStable();
     expect(service.items()).toEqual([
-      { id: 'desh', title: 'DESH', kind: 'artist', cover: undefined, link: ['/artist', 'desh'] },
+      { id: 'desh', title: 'DESH', kind: 'artist', cover: undefined, addedAt: Date.UTC(2026, 11, 24, 10), link: ['/artist', 'desh'] },
     ]);
 
     service.toggle({ id: 'desh' });

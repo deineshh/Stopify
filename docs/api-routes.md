@@ -86,6 +86,8 @@ Base URL: `/api/v1`
 | :------- | :-------------------------------------- | :-------------------------       | :-------------------------------- | :--------------------------- |
 | `POST`   | `/artists`                              | Create a new artist              | `CreateArtistRequest`             | `CreateArtistResponse`       |
 | `GET`    | `/artists/{id}`                         | Get artist details               | -                                 | `ArtistDetails`              |
+| `GET`    | `/artists/popular?limit={n}`            | List the artists played the most | -                                 | `ArtistSummary[]`            |
+| `GET`    | `/artists/{id}/top-tracks?limit={n}`    | List artist's most played tracks | -                                 | `TrackSummary[]`             |
 | `GET`    | `/artists/{id}/albums`                  | List artist's albums             | -                                 | `ArtistAlbumsList`           |
 | `PUT`    | `/artists/{id}/avatar`                  | Link artist to new avatar        | `LinkArtistToNewAvatarRequest`    | -                            |
 | `DELETE` | `/artists/{id}/avatar`                  | Unlink artist from avatar        | -                                 | -                            |
@@ -167,7 +169,7 @@ Base URL: `/api/v1`
 
 | Method   | Endpoint                            | Description                               | Request Body                     | Response                   |
 | :------- | :---------------------------------- | :---------------------------------------- | :------------------------------- | :------------------------- |
-| `GET`    | `/me/playback/history`              | List recently played albums and playlists | Pagination (Query)               | `RecentlyPlayedResponse[]` |
+| `GET`    | `/me/playback/history`              | List recently played albums, playlists and artists | Pagination (Query)      | `RecentlyPlayedResponse[]` |
 | `POST`   | `/streaming/likes/tracks/{trackId}` | Like a track                              | -                                | `LikeTrackResponse`        |
 | `DELETE` | `/streaming/likes/tracks/{trackId}` | Unlike a track                            | -                                | `UnlikeTrackResponse`      |
 | `GET`    | `/streaming/likes/tracks`           | List liked tracks                         | `ListLikedTracksRequest` (Query) | `ListLikedTracksResponse`  |
@@ -261,6 +263,7 @@ _Additions to the Streaming module for real-time playback control._
 | `GET`    | `/search`         | Main search endpoint (tracks, albums, artists, playlists) | `SearchRequest` (Query, Types) | `SearchResponse`        |
 | `GET`    | `/search/suggest` | Autocomplete suggestions for search bar                   | `SearchSuggestRequest` (Query) | `SearchSuggestResponse` |
 | `DELETE` | `/search/recent`  | Clear recent search history                               | -                              | -                       |
+| `POST`   | `/search/reindex` | Rebuild the search index in the background (Admin)        | -                              | -                       |
 
 ---
 

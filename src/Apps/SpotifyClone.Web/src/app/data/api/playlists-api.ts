@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { injectApiUrl } from '@core/api/api.config';
-import { UploadedImage } from './media-api';
+import { UploadedImage, toImageLink } from './media-api';
 
 export interface PlaylistDetailsChange {
   name: string;
@@ -57,20 +57,10 @@ export class PlaylistsApi {
 
   /** Owner only: makes an uploaded image the playlist's cover (see `MediaApi`). */
   linkCover(id: string, image: UploadedImage): Observable<void> {
-    return this.http.put<void>(this.url(`/playlists/${encodeURIComponent(id)}/cover`), {
-      imageId: image.imageId,
-      imageWidth: image.width,
-      imageHeight: image.height,
-      imageFileType: image.fileType,
-      imageSizeInBytes: image.sizeInBytes,
-    });
+    return this.http.put<void>(this.url(`/playlists/${encodeURIComponent(id)}/cover`), toImageLink(image));
   }
 
-  /**
-   * Owner only: drops the uploaded photo, so the cover is made from the songs again.
-   * `DELETE /playlists/{id}/cover` mirrors the genre and mood endpoints; until the API has it,
-   * it answers 405 (the route only allows PUT).
-   */
+  /** Owner only: drops the uploaded photo, so the cover is made from the songs again. */
   removeCover(id: string): Observable<void> {
     return this.http.delete<void>(this.url(`/playlists/${encodeURIComponent(id)}/cover`));
   }

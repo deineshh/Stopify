@@ -1,0 +1,126 @@
+@use 'breakpoints' as bp;
+
+:host {
+  align-items: center;
+  display: flex;
+  flex: 0 0 180px;
+  flex-direction: column;
+  gap: 8px;
+}
+
+// The photo is a button: Spotify shows "Choose photo" over it on hover.
+.photo-field__photo {
+  align-items: center;
+  aspect-ratio: 1;
+  background-color: var(--color-dialog-field);
+  border-radius: 4px;
+  box-shadow: 0 4px 60px rgba(0, 0, 0, 0.5);
+  color: var(--color-text);
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  padding: 0;
+  position: relative;
+  width: 100%;
+}
+
+.photo-field__photo.circle {
+  border-radius: 100%;
+}
+
+.photo-field__photo:disabled {
+  cursor: default;
+}
+
+.photo-field__overlay {
+  align-items: center;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inset: 0;
+  justify-content: center;
+  opacity: 0;
+  position: absolute;
+  transition: opacity 0.15s ease-in-out;
+}
+
+.photo-field__photo:hover:not(:disabled) .photo-field__overlay,
+.photo-field__photo:focus-visible .photo-field__overlay {
+  opacity: 1;
+}
+
+.photo-field__photo:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.photo-field__overlay-icon {
+  font-size: 2.5rem;
+}
+
+.photo-field__overlay-text {
+  font-size: 0.875rem;
+  font-weight: bold;
+}
+
+.photo-field__file {
+  display: none;
+}
+
+// No hover on touch screens: show that the photo can be changed.
+@media (hover: none) {
+  .photo-field__overlay {
+    background-color: transparent;
+    justify-content: flex-end;
+    opacity: 1;
+    padding-bottom: 8px;
+  }
+
+  .photo-field__overlay-icon {
+    display: none;
+  }
+
+  .photo-field__overlay-text {
+    background-color: rgba(0, 0, 0, 0.7);
+    border-radius: 1000px;
+    padding: 4px 10px;
+  }
+}
+
+.photo-field__img {
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.photo-field__icon {
+  color: var(--color-text-muted);
+  font-size: 3rem;
+}
+
+.photo-field__remove {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  font-weight: bold;
+  padding: 4px 8px;
+}
+
+.photo-field__remove:hover:not(:disabled),
+.photo-field__remove:focus-visible {
+  color: var(--color-text);
+}
+
+@include bp.mobile {
+  :host {
+    align-self: center;
+    flex: none;
+  }
+
+  .photo-field__photo {
+    box-shadow: none;
+    height: 140px;
+    width: 140px;
+  }
+}

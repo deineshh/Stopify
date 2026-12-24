@@ -1,0 +1,33 @@
+<button
+  #choose
+  class="photo-field__photo"
+  type="button"
+  [class.circle]="shape() === 'circle'"
+  [disabled]="disabled()"
+  aria-describedby="photo-field-hint"
+  (click)="file.click()"
+>
+  @if (shown(); as photo) {
+    <img class="photo-field__img" [src]="photo" alt="" />
+  } @else {
+    <fa-icon class="photo-field__icon" [icon]="['fas', icon()]" />
+  }
+  <span class="photo-field__overlay">
+    <fa-icon class="photo-field__overlay-icon" [icon]="['fas', 'pen']" />
+    <span class="photo-field__overlay-text">Choose photo</span>
+  </span>
+</button>
+@if (canRemove()) {
+  <button class="photo-field__remove" type="button" [disabled]="disabled()" (click)="remove()">Remove photo</button>
+}
+<span id="photo-field-hint" class="visually-hidden">JPEG, PNG or WebP, up to 10 MB.</span>
+<input
+  #file
+  class="photo-field__file"
+  type="file"
+  name="photo"
+  tabindex="-1"
+  aria-hidden="true"
+  [accept]="types"
+  (change)="choosePhoto($event)"
+/>

@@ -80,7 +80,7 @@ describe('PlaylistPage', () => {
     expect(title?.textContent?.trim()).toBe('Road trip');
     title!.click();
     await settle();
-    expect(document.querySelector<HTMLInputElement>('.edit-playlist__input[name="name"]')?.value).toBe('Road trip');
+    expect(document.querySelector<HTMLInputElement>('.dialog__input[name="name"]')?.value).toBe('Road trip');
   });
 
   it('gives the owner a playlist menu on "…"', async () => {

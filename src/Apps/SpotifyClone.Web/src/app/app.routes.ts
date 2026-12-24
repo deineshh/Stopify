@@ -62,6 +62,12 @@ const pages: Routes = [
     loadComponent: () => import('@features/profile/profile-page').then((m) => m.ProfilePage),
   },
   {
+    path: 'settings',
+    title: 'Settings - Stopify',
+    canActivate: [authGuard],
+    loadComponent: () => import('@features/settings/settings-page').then((m) => m.SettingsPage),
+  },
+  {
     path: 'collection',
     title: 'Your Library - Stopify',
     canActivate: [authGuard],

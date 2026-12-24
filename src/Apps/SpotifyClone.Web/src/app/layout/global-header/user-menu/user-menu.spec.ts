@@ -33,9 +33,9 @@ describe('UserMenu', () => {
     trigger.click();
     fixture.detectChanges();
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    // Profile, Skin, Theme, Log out.
-    expect(el.querySelectorAll('[role="menuitem"]').length).toBe(4);
-    expect([...el.querySelectorAll('a[role="menuitem"]')].map((a) => a.getAttribute('href'))).toEqual(['/user/u1']);
+    // Profile, Settings, Skin, Theme, Log out.
+    expect(el.querySelectorAll('[role="menuitem"]').length).toBe(5);
+    expect([...el.querySelectorAll('a[role="menuitem"]')].map((a) => a.getAttribute('href'))).toEqual(['/user/u1', '/settings']);
   });
 
   it("shows the user's photo when they have one", () => {

@@ -1,0 +1,85 @@
+<h1 class="settings-page__title">Settings</h1>
+
+@if (auth.user(); as user) {
+  <section class="settings-page__section" aria-labelledby="settings-account">
+    <h2 id="settings-account" class="settings-page__heading">Account</h2>
+    <div class="settings-page__row">
+      <img class="settings-page__avatar" [src]="auth.avatar() ?? noPhoto" alt="" />
+      <div class="settings-page__text">
+        <span class="settings-page__label">{{ user.displayName }}</span>
+        <span class="settings-page__hint settings-page__email" [title]="user.email">{{ user.email }}</span>
+      </div>
+      <button class="settings-page__btn" type="button" aria-haspopup="dialog" (click)="dialogs.edit()">Edit profile</button>
+    </div>
+    <div class="settings-page__row">
+      <div class="settings-page__text">
+        <span class="settings-page__label">Your plan</span>
+        <span class="settings-page__hint">{{ auth.isPremium() ? 'Premium' : 'Free' }}</span>
+      </div>
+    </div>
+    <div class="settings-page__row">
+      <div class="settings-page__text">
+        <span class="settings-page__label">Log out</span>
+        <span class="settings-page__hint">Only on this device.</span>
+      </div>
+      <button class="settings-page__btn" type="button" [disabled]="loggingOut()" (click)="logOut()">Log out</button>
+    </div>
+    <div class="settings-page__row">
+      <div class="settings-page__text">
+        <span class="settings-page__label">Log out everywhere</span>
+        <span class="settings-page__hint">On all your devices, this one too. Useful if you have lost one.</span>
+      </div>
+      <button
+        class="settings-page__btn"
+        type="button"
+        aria-haspopup="dialog"
+        [disabled]="loggingOut()"
+        (click)="logOutEverywhere()"
+      >
+        Log out everywhere
+      </button>
+    </div>
+  </section>
+}
+
+<section class="settings-page__section" aria-labelledby="settings-appearance">
+  <h2 id="settings-appearance" class="settings-page__heading">Appearance</h2>
+  <p class="settings-page__hint">Every device has its own.</p>
+  @let skin = appearance.skin();
+  <div class="settings-page__row">
+    <span id="settings-skin" class="settings-page__label settings-page__text">Skin</span>
+    <div class="settings-page__choices" role="group" aria-labelledby="settings-skin">
+      @for (option of appearance.skins; track option.id) {
+        <button appFilterChip [active]="option.id === skin.id" (click)="appearance.setSkin(option.id)">{{ option.name }}</button>
+      }
+    </div>
+  </div>
+  <div class="settings-page__row">
+    <span id="settings-theme" class="settings-page__label settings-page__text">Theme</span>
+    <div class="settings-page__choices" role="group" aria-labelledby="settings-theme">
+      @for (option of skin.themes; track option.id) {
+        <button appFilterChip [active]="option.id === appearance.theme().id" (click)="appearance.setTheme(option.id)">
+          {{ option.name }}
+        </button>
+      }
+    </div>
+  </div>
+</section>
+
+<section class="settings-page__section" aria-labelledby="settings-playback">
+  <h2 id="settings-playback" class="settings-page__heading">Playback</h2>
+  <app-autoplay-toggle class="settings-page__toggle" />
+</section>
+
+@if (installApp.available()) {
+  <section class="settings-page__section" aria-labelledby="settings-app">
+    <h2 id="settings-app" class="settings-page__heading">App</h2>
+    <div class="settings-page__row">
+      <div class="settings-page__text">
+        <span class="settings-page__label">Install app</span>
+        <span class="settings-page__hint">Opens from your home screen, in a window of its own.</span>
+      </div>
+      <button class="settings-page__btn" type="button" (click)="installApp.install()">Install</button>
+    </div>
+  </section>
+}

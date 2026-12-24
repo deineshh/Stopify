@@ -3,12 +3,13 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MediaCard as MediaCardModel } from '@data/models/catalog.models';
 import { PlaybackTarget } from '@data/models/player.models';
+import { CoverLabel } from '../cover-label/cover-label';
 import { PlayButton } from '../play-button/play-button';
 
 /** Album / playlist / artist tile used inside shelves (mockup `.track-item`). */
 @Component({
   selector: 'app-media-card',
-  imports: [NgTemplateOutlet, RouterLink, PlayButton],
+  imports: [NgTemplateOutlet, RouterLink, CoverLabel, PlayButton],
   templateUrl: './media-card.html',
   styleUrl: './media-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,7 +23,7 @@ import { PlayButton } from '../play-button/play-button';
 export class MediaCard {
   readonly item = input.required<MediaCardModel>();
 
-  /** Albums, singles and EPs open the album page, artists the artist page, everything else a playlist. */
+  /** Albums, singles and EPs open the album page, the others the page of their kind. */
   protected readonly link = computed(() => cardLink(this.item()));
   protected readonly target = computed(() => cardTarget(this.item()));
 }
@@ -37,8 +38,9 @@ export function cardTarget(card: MediaCardModel): PlaybackTarget | null {
     case 'artist':
       return { kind: 'artist', id: card.id };
     case 'playlist':
-    case 'mix':
       return { kind: 'playlist', id: card.id };
+    case 'mix':
+      return { kind: 'mix', id: card.id };
     case 'profile':
       return null;
   }
@@ -53,8 +55,9 @@ export function cardLink(card: MediaCardModel): string[] | null {
     case 'artist':
       return ['/artist', card.id];
     case 'playlist':
-    case 'mix':
       return ['/playlist', card.id];
+    case 'mix':
+      return ['/mix', card.id];
     case 'profile':
       return null; // no profile page yet
   }

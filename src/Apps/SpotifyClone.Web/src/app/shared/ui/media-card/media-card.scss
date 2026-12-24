@@ -39,7 +39,8 @@
   border-radius: 100%;
 }
 
-.track-item__cover.rounded {
+.track-item__cover.rounded,
+app-cover-label {
   border-radius: 6px;
 }
 

@@ -51,6 +51,12 @@ const pages: Routes = [
     loadComponent: () => import('@features/genre/genre-page').then((m) => m.GenrePage),
   },
   {
+    path: 'mix/:id',
+    title: TITLE,
+    canActivate: [authGuard],
+    loadComponent: () => import('@features/mix/mix-page').then((m) => m.MixPage),
+  },
+  {
     path: 'collection',
     title: 'Your Library - Stopify',
     canActivate: [authGuard],

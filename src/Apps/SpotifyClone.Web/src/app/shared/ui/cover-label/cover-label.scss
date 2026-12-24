@@ -1,0 +1,21 @@
+// At the top: the play button of cards is at the bottom.
+:host {
+  background: linear-gradient(to bottom, var(--cover-label-color) 14%, transparent 68%);
+  // The text grows with the cover.
+  container-type: size;
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.cover-label__text {
+  color: #fff;
+  display: block;
+  font-size: clamp(1rem, 12cqi, 2.2rem);
+  font-weight: bold;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  padding: 7cqi;
+  text-align: start;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}

@@ -1,0 +1,17 @@
+@if (mix.hasValue() ? mix.value() : null; as data) {
+  <app-collection-layout
+    [title]="name(data)"
+    [cover]="data.cover"
+    [coverLabel]="label(data)"
+    [eyebrow]="eyebrow()"
+    [description]="description(data)"
+    [meta]="meta()"
+    [showDownload]="false"
+    [showViewAs]="false"
+    [target]="{ kind: 'mix', id: data.id }"
+  >
+    <app-track-table [tracks]="data.tracks" [context]="{ kind: 'mix', id: data.id }" [showDateAdded]="false" />
+  </app-collection-layout>
+} @else {
+  <app-page-state thing="mix" [loading]="mix.isLoading()" [error]="mix.error()" (retry)="mix.reload()" />
+}

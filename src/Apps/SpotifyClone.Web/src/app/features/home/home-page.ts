@@ -3,9 +3,12 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '@core/auth/auth.store';
 import { LayoutStore } from '@core/layout/layout.store';
+import { MediaCard } from '@data/models/catalog.models';
 import { LIKED_SONGS_COVER } from '@data/models/library.models';
+import { Mix, mixArtists, mixLabel } from '@data/models/mix.models';
 import { CatalogService, HomeShelf } from '@data/services/catalog.service';
 import { LikedSongs } from '@data/services/liked-songs.service';
+import { MixesService } from '@data/services/mixes.service';
 import { FilterChip } from '@shared/ui/filter-chip/filter-chip';
 import { MediaShelf } from '@shared/ui/media-shelf/media-shelf';
 import { PlayButton } from '@shared/ui/play-button/play-button';
@@ -29,6 +32,7 @@ const HEADER_FADE_DISTANCE = 100;
 export class HomePage {
   private readonly layout = inject(LayoutStore);
   private readonly catalog = inject(CatalogService);
+  private readonly mixes = inject(MixesService);
   private readonly auth = inject(AuthStore);
   private readonly appearance = inject(AppearanceStore);
   private readonly viewport = inject(ViewportService);
@@ -47,12 +51,34 @@ export class HomePage {
     stream: ({ params: signedIn }) => this.catalog.getHomePicks(signedIn),
   });
 
+  /** On its own, so the rest doesn't wait: the first look of the day makes new mixes. */
+  private readonly madeForYou = rxResource({
+    params: () => this.auth.isAuthenticated() || undefined,
+    stream: () => this.mixes.getMadeForYou(),
+  });
+
   protected readonly filters: readonly { id: HomeFilter; label: string }[] = [
     { id: 'all', label: 'All' },
     { id: 'music', label: 'Music' },
     { id: 'podcasts', label: 'Podcasts' },
   ];
   protected readonly activeFilter = signal<HomeFilter>('all');
+
+  private readonly madeForYouShelves = computed<HomeShelf[]>(() => {
+    const { mixes, albums } = this.madeForYou.hasValue() ? this.madeForYou.value() : { mixes: [], albums: [] };
+    const skinTitle = this.appearance.skin().mixesTitle;
+    const userName = this.auth.user()?.displayName;
+    return [
+      {
+        id: 'mixes',
+        eyebrow: skinTitle || !userName ? undefined : 'Made for',
+        title: skinTitle ?? userName ?? 'Made for you',
+        items: mixes.map((mix) => this.mixCard(mix)),
+        category: 'music',
+      },
+      { id: 'recommended', title: 'Albums you might like', items: albums, category: 'music' },
+    ];
+  });
 
   private readonly recentlyPlayed = computed<HomeShelf>(() => ({
     id: 'recently-played',
@@ -62,9 +88,9 @@ export class HomePage {
   }));
 
   protected readonly visibleShelves = computed(() => {
-    const recentlyPlayed = this.recentlyPlayed();
+    const [mixes, recommended] = this.madeForYouShelves();
     const shelves = [
-      ...(recentlyPlayed.items.length ? [recentlyPlayed] : []),
+      ...[mixes, this.recentlyPlayed(), recommended].filter((shelf) => shelf.items.length > 0),
       ...(this.shelves.hasValue() ? this.shelves.value() : []),
     ];
     const filter = this.activeFilter();
@@ -81,6 +107,17 @@ export class HomePage {
     const opacity = Math.min(this.layout.mainScrollTop() / HEADER_FADE_DISTANCE, 1);
     return `rgba(0, 0, 0, ${opacity})`;
   });
+
+  private mixCard(mix: Mix): MediaCard {
+    return {
+      id: mix.id,
+      kind: 'mix',
+      cover: mix.cover,
+      coverLabel: mixLabel(mix, this.appearance.skin()),
+      shape: 'rounded',
+      text: [mixArtists(mix)],
+    };
+  }
 
   private withLikedSongsCover<T extends { id: string; cover: string }>(item: T): T {
     return this.likedSongs.isLikedSongs(item.id) ? { ...item, cover: LIKED_SONGS_COVER } : item;

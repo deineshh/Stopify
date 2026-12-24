@@ -9,6 +9,7 @@ import { AudioEngine } from '@core/playback/audio-engine';
 import { DEVICE_ID } from '@core/playback/device-id';
 import { PlaybackSignals } from '@core/playback/playback-signals';
 import { CatalogApi } from '../api/catalog-api';
+import { MixesApi } from '../api/mixes-api';
 import { PlaybackApi } from '../api/playback-api';
 import { DeviceDto, PlaybackSessionDto, PlaybackStreamDto } from '../api/playback.dtos';
 import { Track } from '../models/catalog.models';
@@ -40,6 +41,7 @@ const NO_STREAM: PlaybackStreamDto = { hlsUrl: null, dashUrl: null, startPositio
 export class PlayerService {
   private readonly api = inject(PlaybackApi);
   private readonly catalog = inject(CatalogApi);
+  private readonly mixes = inject(MixesApi);
   private readonly lookup = inject(TrackLookup);
   private readonly engine = inject(AudioEngine);
   private readonly auth = inject(AuthStore);
@@ -600,6 +602,8 @@ export class PlayerService {
         return this.catalog
           .genreTopTracks(kind, id, MAX_TOP_TRACKS)
           .pipe(map((tracks) => tracks.map((track) => track.id)));
+      case 'mix':
+        return this.mixes.mix(id).pipe(map((mix) => mix.tracks.map((track) => track.id)));
       case 'radio':
         return of([]); // Its order is random already.
     }

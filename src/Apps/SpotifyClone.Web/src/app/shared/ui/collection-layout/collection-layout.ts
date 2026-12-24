@@ -13,7 +13,9 @@ import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { AppearanceStore } from '@core/appearance/appearance.store';
 import { LayoutStore } from '@core/layout/layout.store';
+import { CoverLabel } from '../cover-label/cover-label';
 import { PlayButton } from '../play-button/play-button';
+import { CoverLabel as CoverLabelModel } from '@data/models/catalog.models';
 import { PlaybackTarget } from '@data/models/player.models';
 import { PlayerService } from '@data/services/player.service';
 
@@ -30,14 +32,14 @@ export interface CollectionMetaItem {
 const HEADER_FADE_DISTANCE = 300;
 
 /**
- * Frame shared by playlist, album, artist and genre pages: sticky mini header, hero (cover, title,
+ * Frame shared by playlist, album, artist, genre and mix pages: sticky mini header, hero (cover, title,
  * meta line) and the action bar. Page-specific content (track list, shelves, about) is projected
  * below the action bar. Buttons are rendered here — set `following` / `saved` to `null` to hide them.
  * The page changes them (`follow`, `save`), so a button only shows what really happened.
  */
 @Component({
   selector: 'app-collection-layout',
-  imports: [RouterLink, FaIconComponent, PlayButton, CdkMenuTrigger],
+  imports: [RouterLink, FaIconComponent, CoverLabel, PlayButton, CdkMenuTrigger],
   templateUrl: './collection-layout.html',
   styleUrl: './collection-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +54,8 @@ export class CollectionLayout {
   /** An empty one leaves only the title (genres without a picture). */
   readonly cover = input.required<string>();
   readonly coverShape = input<'square' | 'circle'>('square');
+  /** The name on the cover (mixes). */
+  readonly coverLabel = input<CoverLabelModel | null>(null);
   /** Small label above the title ("Public Playlist", "Album", "Verified Artist"). */
   readonly eyebrow = input<string>();
   readonly verified = input(false, { transform: booleanAttribute });

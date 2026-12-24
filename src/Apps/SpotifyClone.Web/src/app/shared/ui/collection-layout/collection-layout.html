@@ -17,6 +17,9 @@
         <div class="playlist-page__info-section--cover-group custom-cover">
           <img class="playlist-page__info-section--cover" [src]="cover()" [alt]="name" />
         </div>
+        @if (coverLabel(); as label) {
+          <app-cover-label [label]="label" aria-hidden="true" />
+        }
         @if (editableCover()) {
           <button
             class="playlist-page__info-section--choose-photo-btn"

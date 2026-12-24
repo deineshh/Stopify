@@ -330,10 +330,6 @@ export class PlayerService {
       },
       error: (error: unknown) => {
         const apiError = toApiError(error);
-        if (apiError.has('Playback.NotAllowed')) {
-          this.toast.show('Adding songs to the queue is a Premium feature.');
-          return;
-        }
         this.toast.show(
           apiError.isNetworkError ? "Couldn't reach Stopify. Check your connection." : "Couldn't add this song to the queue.",
         );
@@ -347,12 +343,7 @@ export class PlayerService {
         this.queueRevision.update((revision) => revision + 1);
         this.toast.show('Removed from queue.');
       },
-      error: (error: unknown) =>
-        this.toast.show(
-          toApiError(error).has('Playback.NotAllowed')
-            ? 'Removing songs from the queue is a Premium feature.'
-            : "Couldn't remove this song from the queue.",
-        ),
+      error: () => this.toast.show("Couldn't remove this song from the queue."),
     });
   }
 

@@ -250,12 +250,6 @@ describe('PlayerService', () => {
     player.removeFromQueue(queued);
     http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/v1/me/playback/queue/t5').flush(null);
     expect(player.queueRevision()).toBe(2);
-
-    player.removeFromQueue(queued);
-    http
-      .expectOne((r) => r.method === 'DELETE' && r.url === '/api/v1/me/playback/queue/t5')
-      .flush({ title: 'Playback.NotAllowed' }, { status: 400, statusText: 'Bad Request' });
-    expect(TestBed.inject(ToastService).current()?.text).toBe('Removing songs from the queue is a Premium feature.');
   });
 
   it('never pauses from a tap on the song that is playing', async () => {

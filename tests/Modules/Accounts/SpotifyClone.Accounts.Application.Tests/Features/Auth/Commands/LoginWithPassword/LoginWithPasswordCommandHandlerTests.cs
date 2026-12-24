@@ -51,59 +51,6 @@ public sealed class LoginWithPasswordCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_Should_ReturnFailure_When_RevokeRefreshTokensFails()
-    {
-        // Arrange
-        var command = new LoginUserWithPasswordCommand("test@test.com", "Password123!");
-        var userId = UserId.New();
-        var identityInfo = new IdentityUserInfo(userId, "test@test.com", null, true, false, false);
-
-        _identityMock
-            .Setup(x => x.ValidateUserAsync(command.Identifier, command.Password, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success(identityInfo));
-
-        _identityMock
-            .Setup(x => x.GetUserRolesAsync(userId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success<IReadOnlyCollection<string>>(Array.Empty<string>()));
-
-        _identityMock
-            .Setup(x => x.GetUserClaimsAsync(userId))
-            .ReturnsAsync(Result.Success<IReadOnlyCollection<Claim>>(Array.Empty<Claim>()));
-
-        _tokenServiceMock
-            .Setup(x => x.GenerateAccessToken(identityInfo, It.IsAny<IReadOnlyCollection<string>>()))
-            .Returns(new AccessToken("accessToken", DateTimeOffset.UtcNow.AddMinutes(5)));
-
-        _tokenServiceMock
-            .Setup(x => x.GenerateRefreshToken(userId))
-            .Returns(new RefreshTokenEnvelope(userId, "rawRefreshToken", DateTimeOffset.UtcNow.AddDays(30), true));
-
-        _tokenHasherMock
-            .Setup(x => x.Hash("rawRefreshToken"))
-            .Returns("hashedRefreshToken");
-
-        _unitMock
-            .Setup(x => x.RefreshTokens.RevokeAllAsync(
-                userId,
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Failure());
-
-        // Act
-        Result<LoginUserCommandResult> result = await _handler.Handle(command, CancellationToken.None);
-
-        // Assert
-        result.IsFailure.Should().BeTrue();
-
-        _unitMock.Verify(
-            x => x.RefreshTokens.RevokeAllAsync(
-                userId,
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()),
-            Times.Once);
-    }
-
-    [Fact]
     public async Task Handle_Should_ReturnFailure_When_RefreshTokenStoreFails()
     {
         // Arrange
@@ -138,13 +85,6 @@ public sealed class LoginWithPasswordCommandHandlerTests
         Error error = RefreshTokenErrors.InvalidToken;
 
         _unitMock
-            .Setup(x => x.RefreshTokens.RevokeAllAsync(
-                userId,
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success());
-
-        _unitMock
             .Setup(x => x.RefreshTokens.StoreAsync(
                 userId,
                 "hashedRefreshToken",
@@ -159,12 +99,13 @@ public sealed class LoginWithPasswordCommandHandlerTests
         result.IsFailure.Should().BeTrue();
         result.Errors.Should().ContainSingle(e => e == error);
 
+        // The other devices stay logged in.
         _unitMock.Verify(
             x => x.RefreshTokens.RevokeAllAsync(
-                userId,
-                It.IsAny<string>(),
+                It.IsAny<UserId>(),
+                It.IsAny<string?>(),
                 It.IsAny<CancellationToken>()),
-            Times.Once);
+            Times.Never);
 
         _unitMock.Verify(
             x => x.RefreshTokens.StoreAsync(
@@ -206,13 +147,6 @@ public sealed class LoginWithPasswordCommandHandlerTests
         _tokenHasherMock
             .Setup(x => x.Hash("rawRefreshToken123"))
             .Returns("hashedRefreshToken123");
-
-        _unitMock
-            .Setup(x => x.RefreshTokens.RevokeAllAsync(
-                userId,
-                It.IsAny<string>(),
-                It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Result.Success());
 
         _unitMock
             .Setup(x => x.RefreshTokens.StoreAsync(

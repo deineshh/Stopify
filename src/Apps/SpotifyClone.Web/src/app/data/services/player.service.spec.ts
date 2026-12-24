@@ -2,7 +2,9 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController, TestRequest } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
+import { of } from 'rxjs';
 import { DEVICE_ID } from '@core/playback/device-id';
+import { PlaybackSignals } from '@core/playback/playback-signals';
 import { ToastService } from '@core/notifications/toast.service';
 import { PlayerService } from './player.service';
 import { provideTestDefaults } from '../../testing/test-providers';
@@ -325,6 +327,16 @@ describe('PlayerService', () => {
     flushTrack(http, 't7');
     await settle();
     http.expectNone('/api/v1/me/playback/pause');
+  });
+
+  it('leaves the session alone when another tab is playing it', async () => {
+    const { player, http } = setup();
+    vi.spyOn(TestBed.inject(PlaybackSignals), 'anotherTabPlays').mockReturnValue(of(true));
+    http.expectOne('/api/v1/me/playback').flush(session({ deviceId: DEVICE, isPlaying: true }));
+    flushTrack(http, 't7');
+    await settle();
+    expect(player.isPlaying()).toBe(false);
+    http.expectNone((r) => r.url.endsWith('/pause'));
   });
 
   it('restarts the song on "previous" once it has played a few seconds', async () => {

@@ -124,6 +124,11 @@ export class PlayerService {
       }),
       this.signals.stop.subscribe((by) => this.onMovedAway(by)),
       this.signals.start.subscribe(() => this.playHere()),
+      this.signals.tabAsked.subscribe(() => {
+        if (this.isPlaying()) {
+          this.signals.answerTab();
+        }
+      }),
     ];
     const browser = isPlatformBrowser(inject(PLATFORM_ID));
     const sync = (browser ? interval(SYNC_INTERVAL_MS) : EMPTY).subscribe(() => {
@@ -627,10 +632,17 @@ export class PlayerService {
     this.sessionPosition = session.currentPositionMs / 1000;
     this.restoredPosition.set(this.sessionPosition);
     this.lookup.track(trackId).subscribe((track) => this.track.set(track));
-    // "Playing" on this device, but this page just loaded and plays nothing: the tab was closed
-    // or reloaded mid-song. Say so, or the session looks busy to every other device.
+    // "Playing" on this device, but this page just loaded and plays nothing: either another tab
+    // does, or the tab was closed or reloaded mid-song. Then say so, or the session looks busy to
+    // every other device.
     if (session.isPlaying && session.deviceId === this.deviceId) {
-      this.reportStopped(session.currentPositionMs / 1000);
+      this.signals.anotherTabPlays().subscribe((playing) => {
+        if (playing) {
+          this.movedAway = true;
+        } else if (!this.isPlaying()) {
+          this.reportStopped(session.currentPositionMs / 1000);
+        }
+      });
     }
   }
 

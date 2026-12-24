@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
 import { DEVICE_ID } from './device-id';
 import { DEVICE_INFO } from './device-info';
 import { PlaybackSignals, TABS_CHANNEL } from './playback-signals';
@@ -57,12 +58,27 @@ describe('PlaybackSignals', () => {
   it('tells the other tabs when this one plays, and stops when one of them does', () => {
     const { signals, tabs } = setup('anonymous');
     signals.announcePlaying();
-    expect(tabs.postMessage).toHaveBeenCalledWith('playing');
+    expect(tabs.postMessage).toHaveBeenCalledWith('started');
 
     const stops = vi.fn();
     signals.stop.subscribe(stops);
-    tabs.dispatchEvent(new Event('message'));
+    tabs.dispatchEvent(new MessageEvent('message', { data: 'started' }));
     expect(stops).toHaveBeenCalledExactlyOnceWith('tab');
+  });
+
+  it('finds out if another tab plays, and lets this one answer', async () => {
+    const { signals, tabs } = setup('anonymous');
+    const plays = firstValueFrom(signals.anotherTabPlays());
+    expect(tabs.postMessage).toHaveBeenCalledWith('who');
+    tabs.dispatchEvent(new MessageEvent('message', { data: 'me' }));
+    expect(await plays).toBe(true);
+
+    expect(await firstValueFrom(signals.anotherTabPlays())).toBe(false);
+
+    const asked = vi.fn();
+    signals.tabAsked.subscribe(asked);
+    tabs.dispatchEvent(new MessageEvent('message', { data: 'who' }));
+    expect(asked).toHaveBeenCalledTimes(1);
   });
 
   it('disconnects on sign-out and reconnects on the next sign-in', async () => {

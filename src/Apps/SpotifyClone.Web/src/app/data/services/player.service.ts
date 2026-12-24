@@ -12,15 +12,21 @@ import { CatalogApi } from '../api/catalog-api';
 import { PlaybackApi } from '../api/playback-api';
 import { PlaybackSessionDto, PlaybackStreamDto } from '../api/playback.dtos';
 import { Track } from '../models/catalog.models';
-import { PlaybackContextRef, PlaybackTarget, RepeatMode } from '../models/player.models';
+import {
+  COLLECTION_KINDS,
+  CollectionKind,
+  PlaybackContextRef,
+  PlaybackTarget,
+  RepeatMode,
+} from '../models/player.models';
 import { TrackLookup } from './track-lookup.service';
 
 /** How often progress is reported while playing, so another device can pick up where this one was. */
 const SYNC_INTERVAL_MS = 10_000;
 /** "Previous" restarts the song instead once it has played this long (like Spotify). */
 const RESTART_THRESHOLD_SECONDS = 3;
-/** As many as the API queues when an artist is played. */
-const MAX_ARTIST_TRACKS = 100;
+/** As many as the API queues when an artist, a genre or a mood is played. */
+const MAX_TOP_TRACKS = 100;
 const VOLUME_KEY = 'stopify.volume';
 const AUTOPLAY_KEY = 'stopify.autoplay';
 const NO_STREAM: PlaybackStreamDto = { hlsUrl: null, dashUrl: null, startPositionMs: null, trackId: null };
@@ -513,7 +519,12 @@ export class PlayerService {
       case 'playlist':
         return this.catalog.playlist(id).pipe(map((playlist) => playlist.tracks.map((track) => track.id)));
       case 'artist':
-        return this.catalog.artistTopTracks(id, MAX_ARTIST_TRACKS).pipe(map((tracks) => tracks.map((track) => track.id)));
+        return this.catalog.artistTopTracks(id, MAX_TOP_TRACKS).pipe(map((tracks) => tracks.map((track) => track.id)));
+      case 'genre':
+      case 'mood':
+        return this.catalog
+          .genreTopTracks(kind, id, MAX_TOP_TRACKS)
+          .pipe(map((tracks) => tracks.map((track) => track.id)));
       case 'radio':
         return of([]); // Its order is random already.
     }
@@ -557,7 +568,7 @@ export class PlayerService {
 
   private restoreContext({ contextType, contextExternalId }: PlaybackSessionDto, trackId: string): void {
     const kind = contextType.toLowerCase();
-    if (kind === 'album' || kind === 'playlist' || kind === 'artist' || kind === 'radio') {
+    if (isCollectionKind(kind)) {
       this.context.set(contextExternalId ? { kind, id: contextExternalId } : null);
       return;
     }
@@ -590,6 +601,10 @@ export class PlayerService {
     this.repeat.set('off');
     this.restoredPosition.set(0);
   }
+}
+
+function isCollectionKind(kind: string): kind is CollectionKind {
+  return (COLLECTION_KINDS as readonly string[]).includes(kind);
 }
 
 function toContext(target: PlaybackTarget): PlaybackContextRef {

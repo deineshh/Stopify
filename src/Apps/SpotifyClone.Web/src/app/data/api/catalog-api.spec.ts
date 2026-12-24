@@ -65,6 +65,17 @@ describe('CatalogApi', () => {
     expect((await top).map((track) => track.id)).toEqual(['t1']);
   });
 
+  it('asks for a genre, a mood and their top songs', () => {
+    api.genre('genre', 'g1').subscribe();
+    http.expectOne('/api/v1/genres/g1').flush({});
+    api.genre('mood', 'm1').subscribe();
+    http.expectOne('/api/v1/moods/m1').flush({});
+    api.genreTopTracks('mood', 'm1', 50).subscribe();
+    const top = http.expectOne((req) => req.url === '/api/v1/moods/m1/top-tracks');
+    expect(top.request.params.get('limit')).toBe('50');
+    top.flush([]);
+  });
+
   it('asks for songs like another one', async () => {
     const related = firstValueFrom(api.relatedTracks('t1', 20));
     const request = http.expectOne((req) => req.url === '/api/v1/tracks/t1/related');

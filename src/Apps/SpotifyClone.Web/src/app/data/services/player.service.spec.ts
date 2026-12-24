@@ -479,6 +479,14 @@ describe('PlayerService', () => {
     flushTrack(http, 't2');
     await settle();
     expect(player.context()).toEqual({ kind: 'artist', id: 'desh' });
+
+    player.play({ kind: 'genre', id: 'g1' });
+    http.expectOne((r) => r.url === '/api/v1/genres/g1/top-tracks').flush([track('t3'), track('t4')]);
+    expect(expectPost(http, 'play').request.body).toMatchObject({
+      contextType: 'genre',
+      contextExternalId: 'g1',
+      startTrackId: 't4',
+    });
   });
 
   it('plays a song from search results, then the other results', async () => {

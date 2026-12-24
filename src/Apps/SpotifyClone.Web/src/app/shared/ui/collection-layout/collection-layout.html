@@ -12,23 +12,25 @@
 
 <div class="playlist-page__main">
   <section class="playlist-page__info-section">
-    <div class="playlist-page__info-section--left-group" [class.circle]="coverShape() === 'circle'">
-      <div class="playlist-page__info-section--cover-group custom-cover">
-        <img class="playlist-page__info-section--cover" [src]="cover()" [alt]="name" />
+    @if (cover()) {
+      <div class="playlist-page__info-section--left-group" [class.circle]="coverShape() === 'circle'">
+        <div class="playlist-page__info-section--cover-group custom-cover">
+          <img class="playlist-page__info-section--cover" [src]="cover()" [alt]="name" />
+        </div>
+        @if (editableCover()) {
+          <button
+            class="playlist-page__info-section--choose-photo-btn"
+            type="button"
+            (click)="editable() && edit.emit()"
+          >
+            <span class="playlist-page__info-section--choose-photo-icon">
+              <fa-icon [icon]="['fas', 'pen']" />
+            </span>
+            <span class="playlist-page__info-section--choose-photo-text">Choose photo</span>
+          </button>
+        }
       </div>
-      @if (editableCover()) {
-        <button
-          class="playlist-page__info-section--choose-photo-btn"
-          type="button"
-          (click)="editable() && edit.emit()"
-        >
-          <span class="playlist-page__info-section--choose-photo-icon">
-            <fa-icon [icon]="['fas', 'pen']" />
-          </span>
-          <span class="playlist-page__info-section--choose-photo-text">Choose photo</span>
-        </button>
-      }
-    </div>
+    }
     <div class="playlist-page__info-section--right-group">
       @if (verified() || eyebrow()) {
         <div class="playlist-page__info-section--header-group">
@@ -141,17 +143,19 @@
           </span>
         </button>
       }
-      <button
-        class="playlist-page__main-section--more-options-btn playlist-page__main-section--btn"
-        type="button"
-        [title]="'More options for ' + name"
-        [cdkMenuTriggerFor]="moreMenu()"
-        [cdkMenuTriggerData]="{ $implicit: moreMenuData() }"
-      >
-        <span class="playlist-page__main-section--more-options-icon">
-          <fa-icon [icon]="['fas', 'ellipsis']" />
-        </span>
-      </button>
+      @if (moreMenu()) {
+        <button
+          class="playlist-page__main-section--more-options-btn playlist-page__main-section--btn"
+          type="button"
+          [title]="'More options for ' + name"
+          [cdkMenuTriggerFor]="moreMenu()"
+          [cdkMenuTriggerData]="{ $implicit: moreMenuData() }"
+        >
+          <span class="playlist-page__main-section--more-options-icon">
+            <fa-icon [icon]="['fas', 'ellipsis']" />
+          </span>
+        </button>
+      }
       @if (showViewAs()) {
         <button class="playlist-page__main-section--view-as-btn" type="button" title="View as">
           <span class="playlist-page__main-section--view-as-text">List</span>

@@ -66,13 +66,19 @@ describe('NowPlayingService', () => {
     expect(service.next()?.id).toBe('t2');
   });
 
-  it('links to the artist or the search it plays from', async () => {
+  it('links to the artist, the mood or the search it plays from', async () => {
     const { service, http, player, settle } = setup();
     player.context.set({ kind: 'artist', id: 'desh' });
     TestBed.tick();
     http.expectOne('/api/v1/artists/desh').flush({ ...artistDto('desh', 'DESH'), bio: null, banner: null, gallery: [] });
     await settle();
     expect(service.context()).toEqual({ name: 'DESH', link: ['/artist', 'desh'] });
+
+    player.context.set({ kind: 'mood', id: 'm1' });
+    TestBed.tick();
+    http.expectOne('/api/v1/moods/m1').flush({ id: 'm1', name: 'Energetic', cover: null });
+    await settle();
+    expect(service.context()).toEqual({ name: 'Energetic', link: ['/mood', 'm1'] });
 
     player.context.set({ kind: 'radio', id: 't9' });
     TestBed.tick();

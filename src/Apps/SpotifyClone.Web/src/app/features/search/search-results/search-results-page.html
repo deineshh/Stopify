@@ -160,8 +160,8 @@
         </h2>
         <div class="track-items" appSingleRow [class.expanded]="activeFilter() === 'genres'">
           @for (genre of data.genres; track genre.id) {
-            <a class="search-results__genres-moods-item track-item" [routerLink]="['/search', genre.name]">
-              <img class="search-results__genres-moods-item--cover track-item__cover rounded" [src]="genre.cover" alt="" />
+            <a class="search-results__genres-moods-item track-item" [routerLink]="['/' + genre.kind, genre.id]">
+              <img class="search-results__genres-moods-item--cover track-item__cover rounded" [src]="genre.image" alt="" />
               <span class="search-results__genres-moods-item--title-anchor track-item__title-anchor">
                 <p class="search-results__genres-moods-item--title-text track-item__title-text">{{ genre.name }}</p>
               </span>

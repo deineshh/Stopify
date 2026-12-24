@@ -8,7 +8,7 @@
   @for (genre of genres.value(); track genre.id) {
     <a
       class="search-browse__main-item"
-      [routerLink]="['/search', genre.name]"
+      [routerLink]="['/' + genre.kind, genre.id]"
       [style.background-color]="genre.color"
     >
       @if (genre.image) {

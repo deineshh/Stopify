@@ -1,16 +1,20 @@
 export type RepeatMode = 'off' | 'all' | 'one';
 
 /**
- * What the server builds the queue from. An artist plays their most played songs, a radio songs
- * similar to the one its id is of.
+ * What the server builds the queue from. An artist, a genre and a mood play their most played
+ * songs, a radio songs similar to the one its id is of.
  */
 export type PlaybackContextRef = CollectionContext | SearchContext;
 
 /** Something a play button can start: a context, optionally from one of its songs. */
 export type PlaybackTarget = (CollectionContext & { trackId?: string }) | (SearchContext & { trackId: string });
 
+export const COLLECTION_KINDS = ['album', 'playlist', 'artist', 'genre', 'mood', 'radio'] as const;
+/** Things with an id of their own that songs can be played from. */
+export type CollectionKind = (typeof COLLECTION_KINDS)[number];
+
 interface CollectionContext {
-  kind: 'album' | 'playlist' | 'artist' | 'radio';
+  kind: CollectionKind;
   id: string;
 }
 

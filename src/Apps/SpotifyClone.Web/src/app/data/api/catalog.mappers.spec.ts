@@ -59,7 +59,8 @@ describe('catalog mappers', () => {
 
   it('gives genres a stable tile colour', () => {
     expect(tileColor('rock')).toBe(tileColor('rock'));
-    expect(genreToTile({ id: 'rock', name: 'Rock', coverImageId: null }, '/x.jpg')).toEqual({
+    expect(genreToTile('genre', { id: 'rock', name: 'Rock', coverImageId: null }, '/x.jpg')).toEqual({
+      kind: 'genre',
       id: 'rock',
       name: 'Rock',
       image: '/x.jpg',

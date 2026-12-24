@@ -25,7 +25,8 @@ export interface ArtistSpotlight {
 
 /**
  * What the right-hand panels show about the current song: what it plays from (an album, a
- * playlist, an artist, a radio or a search), its first artist and the queue. Each part loads on its own; the queue only while a panel is on screen.
+ * playlist, an artist, a genre, a mood, a radio or a search), its first artist and the queue.
+ * Each part loads on its own; the queue only while a panel is on screen.
  */
 @Injectable({ providedIn: 'root' })
 export class NowPlayingService {
@@ -102,6 +103,11 @@ export class NowPlayingService {
         return this.catalog.playlist(context.id).pipe(map(({ id, name }) => ({ name, link: ['/playlist', id] })));
       case 'artist':
         return this.catalog.artist(context.id).pipe(map(({ id, name }) => ({ name, link: ['/artist', id] })));
+      case 'genre':
+      case 'mood':
+        return this.catalog
+          .genre(context.kind, context.id)
+          .pipe(map(({ id, name }) => ({ name, link: [`/${context.kind}`, id] })));
       case 'radio':
         return this.lookup
           .track(context.id)

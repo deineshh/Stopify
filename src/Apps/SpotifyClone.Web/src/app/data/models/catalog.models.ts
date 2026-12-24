@@ -70,7 +70,11 @@ export interface TrackCredit {
   role: 'Main Artist' | 'Featured Artist';
 }
 
+/** The API keeps them apart, but they are browsed and played the same way. */
+export type GenreKind = 'genre' | 'mood';
+
 export interface Genre {
+  kind: GenreKind;
   id: string;
   name: string;
   image: string;

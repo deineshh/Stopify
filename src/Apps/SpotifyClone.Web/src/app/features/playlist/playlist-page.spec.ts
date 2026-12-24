@@ -95,9 +95,7 @@ describe('PlaylistPage', () => {
     const { el } = await setup('someone-else');
     expect(el.querySelector('.playlist-page__info-section--title-btn')).toBeNull();
     expect(el.querySelector('.playlist-page__info-section--title')?.textContent?.trim()).toBe('Road trip');
-    el.querySelector<HTMLButtonElement>('.playlist-page__main-section--more-options-btn')!.click();
-    await settle();
-    expect(document.querySelector('.cdk-overlay-container .menu')).toBeNull();
+    expect(el.querySelector('.playlist-page__main-section--more-options-btn')).toBeNull();
   });
 
   it("names the owner of someone else's playlist and saves it to the library", async () => {

@@ -1,4 +1,4 @@
-import { EntityRef, MediaShelf, Track } from './catalog.models';
+import { EntityRef, Genre, MediaShelf, Track } from './catalog.models';
 import { Collaborator } from './playlist.models';
 
 /** A user playlist, ready to render. */
@@ -31,6 +31,12 @@ export interface AlbumView {
   totalDurationSeconds: number;
   /** Other releases by the main artist. */
   moreBy: MediaShelf | null;
+}
+
+/** A genre's or a mood's page. */
+export interface GenreView extends Genre {
+  popularTracks: readonly Track[];
+  shelves: readonly MediaShelf[];
 }
 
 export interface ArtistView {

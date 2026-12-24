@@ -72,6 +72,12 @@ html[data-skin='appel'] {
     }
   }
 
+  // Apple Music's genres are plain pages: the tile's color stays on the tile.
+  app-genre-page app-collection-layout {
+    --color-header-gradient-end: var(--color-bg);
+    --color-header-gradient-start: var(--color-bg);
+  }
+
   // ------------------------------------------------------------ album / playlist / artist
 
   // Cover on the left; title, the artist large in the accent color, small caps meta; then the

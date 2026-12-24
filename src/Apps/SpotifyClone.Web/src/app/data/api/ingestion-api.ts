@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { injectApiUrl } from '@core/api/api.config';
-import { Page, PageRequest, toPage } from '@core/api/pagination';
+import { Page, PageRequest, pageParams, toPage } from '@core/api/pagination';
 import {
   CreateImportBatchRequest,
   ImportAlbumOptionDto,
@@ -61,15 +61,8 @@ export class IngestionApi {
   }
 
   batches(page: PageRequest = {}): Observable<Page<ImportBatchSummaryDto>> {
-    const params: Record<string, number> = {};
-    if (page.page !== undefined) {
-      params['page'] = page.page;
-    }
-    if (page.pageSize !== undefined) {
-      params['pageSize'] = page.pageSize;
-    }
     return this.http
-      .get<ImportBatchSummaryDto[]>(this.url('/imports'), { params, observe: 'response' })
+      .get<ImportBatchSummaryDto[]>(this.url('/imports'), { params: pageParams(page), observe: 'response' })
       .pipe(map((response) => toPage(response.body, response.headers, page)));
   }
 

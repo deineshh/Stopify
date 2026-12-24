@@ -6,21 +6,25 @@ import { imageUrl } from '@core/api/media';
 import { CatalogApi } from '../api/catalog-api';
 import { PlaylistSummaryDto } from '../api/catalog.dtos';
 import { LIKED_SONGS_COVER, LibraryFilter, LibraryItem } from '../models/library.models';
+import { FollowedArtists } from './followed-artists.service';
 import { LikedSongs } from './liked-songs.service';
+import { SavedAlbums } from './saved-albums.service';
 
 /** The API returns at most this many playlists per page; more than enough for a sidebar. */
 const LIBRARY_PAGE_SIZE = 50;
 
 /**
  * The signed-in user's library ("Your Library" sidebar): their playlists, then the ones they
- * collaborate on. Loads when a session starts and is dropped on sign-out. The API has no
- * followed artists yet.
+ * collaborate on, the artists they follow and the albums they saved. Loads when a session
+ * starts and is dropped on sign-out.
  */
 @Injectable({ providedIn: 'root' })
 export class LibraryService {
   private readonly api = inject(CatalogApi);
   private readonly auth = inject(AuthStore);
   private readonly likedSongs = inject(LikedSongs);
+  private readonly followedArtists = inject(FollowedArtists);
+  private readonly savedAlbums = inject(SavedAlbums);
 
   /**
    * Bumped by `reload()`. It's part of the request on purpose: `resource.reload()` is dropped when
@@ -70,10 +74,12 @@ export class LibraryService {
   readonly filter = signal<LibraryFilter | null>(null);
   readonly query = signal('');
 
-  readonly isLoading = computed(() => this.playlists.isLoading());
-  readonly error = computed(() => this.playlists.error());
+  readonly isLoading = computed(
+    () => this.playlists.isLoading() || this.followedArtists.isLoading() || this.savedAlbums.isLoading(),
+  );
+  readonly error = computed(() => this.playlists.error() ?? this.followedArtists.error() ?? this.savedAlbums.error());
 
-  /** Liked Songs first (pinned, like Spotify), then the rest in the API's order. */
+  /** Liked Songs first (pinned, like Spotify), then the other playlists in the API's order, artists and albums. */
   readonly items = computed<readonly LibraryItem[]>(() => {
     const user = this.auth.user();
     const likedId = this.likedSongs.playlistId();
@@ -85,7 +91,12 @@ export class LibraryService {
       // Like any other playlist row ("Playlist • <owner>"), with Spotify's Liked Songs cover.
       return { ...item, likedSongs: true, cover: LIKED_SONGS_COVER, hasCustomCover: false };
     });
-    return [...items.filter((item) => item.likedSongs), ...items.filter((item) => !item.likedSongs)];
+    return [
+      ...items.filter((item) => item.likedSongs),
+      ...items.filter((item) => !item.likedSongs),
+      ...this.followedArtists.items(),
+      ...this.savedAlbums.items(),
+    ];
   });
 
   /**
@@ -110,8 +121,14 @@ export class LibraryService {
     this.filter.update((current) => (current === filter ? null : filter));
   }
 
+  /** Loads the playlists again (after a change), and whatever couldn't be loaded before. */
   reload(): void {
     this.version.update((version) => version + 1);
+    for (const entries of [this.followedArtists, this.savedAlbums]) {
+      if (entries.error()) {
+        entries.reload();
+      }
+    }
   }
 }
 
@@ -124,6 +141,7 @@ interface LoadedPlaylist {
 const filterToKind: Record<LibraryFilter, LibraryItem['kind']> = {
   playlists: 'playlist',
   artists: 'artist',
+  albums: 'album',
 };
 
 function toLibraryItem(playlist: PlaylistSummaryDto, ownerName: string | undefined, collaborative: boolean): LibraryItem {

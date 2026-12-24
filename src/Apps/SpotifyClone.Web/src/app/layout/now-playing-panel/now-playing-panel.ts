@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CdkMenuTrigger } from '@angular/cdk/menu';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
@@ -6,6 +6,7 @@ import { LayoutStore } from '@core/layout/layout.store';
 import { ToastService } from '@core/notifications/toast.service';
 import { PlaybackTarget } from '@data/models/player.models';
 import { Track } from '@data/models/catalog.models';
+import { FollowedArtists } from '@data/services/followed-artists.service';
 import { LikedSongs } from '@data/services/liked-songs.service';
 import { NowPlayingService } from '@data/services/now-playing.service';
 import { PlayerService } from '@data/services/player.service';
@@ -25,6 +26,7 @@ export class NowPlayingPanel {
   protected readonly layout = inject(LayoutStore);
   protected readonly player = inject(PlayerService);
   protected readonly likedSongs = inject(LikedSongs);
+  protected readonly followedArtists = inject(FollowedArtists);
   protected readonly nowPlaying = inject(NowPlayingService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -34,23 +36,6 @@ export class NowPlayingPanel {
     const track = this.player.track();
     return track?.credits ?? track?.artists.map((artist) => ({ artist, role: 'Main Artist' as const })) ?? [];
   });
-
-  /** UI only: the API has no follows yet. */
-  private readonly following = signal<ReadonlySet<string>>(new Set());
-
-  protected isFollowing(artistId: string): boolean {
-    return this.following().has(artistId);
-  }
-
-  protected toggleFollow(artistId: string): void {
-    this.following.update((ids) => {
-      const next = new Set(ids);
-      if (!next.delete(artistId)) {
-        next.add(artistId);
-      }
-      return next;
-    });
-  }
 
   /** There are no song pages, so the link is the song's album. */
   protected copyLink(track: Track): void {

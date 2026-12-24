@@ -12,8 +12,8 @@ import { AppelLogo } from './appel-logo';
 
 /**
  * Appel's sidebar (Apple Music style): search, Home and Browse, the Library section, the
- * playlists, and the account at the bottom. Radio, New, Recently Added, Artists and Albums
- * need features the API doesn't have yet, so they're left out (see the ui-skins project doc).
+ * playlists, and the account at the bottom. Radio, New and Recently Added need features the API
+ * doesn't have yet, so they're left out (see the ui-skins project doc).
  */
 @Component({
   selector: 'app-appel-sidebar',

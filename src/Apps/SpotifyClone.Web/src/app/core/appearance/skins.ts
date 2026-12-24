@@ -29,6 +29,10 @@ export interface SkinDefinition {
   readonly phoneTopBar?: boolean;
   /** What the skin calls the queue ("Playing Next" in Apple Music). Default: "Queue". */
   readonly queueTitle?: string;
+  /** What the skin calls Home's shelf of recent plays ("Listen again" in YouTube Music). Default: "Recently played". */
+  readonly recentlyPlayedTitle?: string;
+  /** The follow button on artist pages ("Subscribe" in YouTube Music). Default: "Follow" and "Following". */
+  readonly followLabels?: { readonly follow: string; readonly following: string };
 }
 
 export type SkinId = 'stopify' | 'youtune' | 'appel';
@@ -49,6 +53,8 @@ export const SKINS: readonly SkinDefinition[] = [
     defaultTheme: 'youtune-dark',
     stylesheet: 'skin-youtune.css',
     phoneTopBar: true,
+    recentlyPlayedTitle: 'Listen again',
+    followLabels: { follow: 'Subscribe', following: 'Subscribed' },
   },
   {
     id: 'appel',
@@ -61,6 +67,7 @@ export const SKINS: readonly SkinDefinition[] = [
     stylesheet: 'skin-appel.css',
     phoneTopBar: true,
     queueTitle: 'Playing Next',
+    recentlyPlayedTitle: 'Recently Played',
   },
 ];
 

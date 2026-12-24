@@ -1,12 +1,21 @@
-export type LibraryFilter = 'playlists' | 'artists';
+export type LibraryFilter = 'playlists' | 'artists' | 'albums';
+
+/** The filter chips of Your Library. */
+export const LIBRARY_FILTERS: readonly { id: LibraryFilter; label: string }[] = [
+  { id: 'playlists', label: 'Playlists' },
+  { id: 'artists', label: 'Artists' },
+  { id: 'albums', label: 'Albums' },
+];
 
 export interface LibraryItem {
   id: string;
   title: string;
-  kind: 'playlist' | 'artist';
+  kind: 'playlist' | 'artist' | 'album';
+  /** "Album", "Single" or "EP" (albums only). */
+  albumType?: string;
   /** Library items without artwork show the solid placeholder tile. */
   cover?: string;
-  /** Second line after the kind, e.g. the playlist owner. */
+  /** Second line after the kind: the playlist's owner or the album's artists. */
   subtitle?: string;
   link: readonly string[];
   /** The signed-in user owns it, so they may edit, delete and add songs. */

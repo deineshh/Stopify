@@ -113,7 +113,8 @@ export class PlaylistPage {
     }
   }
 
-  protected readonly saved = signal<boolean | null>(false);
+  /** UI only: the API can't save someone else's playlist yet. */
+  protected readonly saved = signal(false);
 
   protected readonly isOwner = computed(() => {
     const playlist = this.view();

@@ -2,7 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { HomePage } from './home-page';
 import { provideTestDefaults } from '../../testing/test-providers';
+import { resetAppearance } from '../../testing/appearance.fixtures';
 import { mockAuthStore } from '../../testing/auth-store.mock';
+import { flushAnyLibrary, flushLikedSongsLookup } from '../../testing/library.fixtures';
+import { AppearanceStore } from '@core/appearance/appearance.store';
 
 const album = (id: string) => ({
   id,
@@ -24,6 +27,9 @@ const playlist = (id: string) => ({
 });
 
 describe('HomePage', () => {
+  beforeEach(resetAppearance);
+  afterEach(resetAppearance);
+
   function setup() {
     const auth = mockAuthStore();
     TestBed.configureTestingModule({ providers: [...provideTestDefaults(), auth.provider] });
@@ -57,20 +63,69 @@ describe('HomePage', () => {
     expect(el.querySelector('.home-page__recently-played-item a')?.getAttribute('href')).toBe('/album/a1');
   });
 
-  it('swaps the shortcuts for the user’s playlists after signing in', async () => {
-    const { http, el, auth, render } = setup();
-    flushFeed(http);
-    await render();
-
+  /** Signs in and answers what Home asks for a user: their history, playlists, Liked Songs and playback session. */
+  async function signIn({ http, auth, render }: ReturnType<typeof setup>, history: object[], likedSongs: object | null = null) {
     auth.mock.signIn();
     // Not whenStable(): an unanswered request keeps the app unstable.
     TestBed.tick();
+    http.match('/api/v1/me/playback').forEach((req) => req.flush(null));
+    flushLikedSongsLookup(http, likedSongs);
+    http.expectOne((r) => r.url === '/api/v1/me/playback/history').flush(history);
     http.expectOne((r) => r.url === '/api/v1/me/playlists').flush([playlist('p1')]);
+    if (likedSongs) {
+      // Knowing the playlist loads its songs, which starts Your Library.
+      await new Promise((resolve) => setTimeout(resolve));
+      TestBed.tick();
+      http.match((r) => r.url.startsWith('/api/v1/playlists/')).forEach((req) => req.flush({ tracks: [] }));
+      flushAnyLibrary(http);
+    }
     await render();
+  }
 
-    const shortcut = el.querySelector('.home-page__recently-played-item a');
+  const played = (item: { album?: object; playlist?: object }) => ({
+    contextType: item.album ? 'album' : 'playlist',
+    playedAtUtc: '2026-12-24T10:00:00Z',
+    album: null,
+    playlist: null,
+    ...item,
+  });
+
+  it('swaps the shortcuts for the user’s playlists after signing in', async () => {
+    const page = setup();
+    flushFeed(page.http);
+    await page.render();
+    await signIn(page, []);
+
+    const shortcut = page.el.querySelector('.home-page__recently-played-item a');
     expect(shortcut?.getAttribute('href')).toBe('/playlist/p1');
-    expect(el.textContent).toContain('Mine p1');
+    expect(page.el.textContent).toContain('Mine p1');
+    expect(page.el.textContent).not.toContain('Recently played');
+  });
+
+  it('starts with what the user played last, named the way the skin names it', async () => {
+    const page = setup();
+    flushFeed(page.http);
+    await page.render();
+    await signIn(page, [played({ album: album('a9') })]);
+
+    const titles = () => [...page.el.querySelectorAll('.track-group__header-group--title-text')].map((title) => title.textContent?.trim());
+    expect(titles()).toEqual(['Recently played', 'New releases']);
+    const shortcuts = [...page.el.querySelectorAll('.home-page__recently-played-item a')].map((link) => link.getAttribute('href'));
+    expect(shortcuts).toEqual(['/album/a9', '/playlist/p1']);
+
+    TestBed.inject(AppearanceStore).setSkin('youtune');
+    page.fixture.detectChanges();
+    expect(titles()[0]).toBe('Listen again');
+  });
+
+  it('gives Liked Songs its own cover', async () => {
+    const page = setup();
+    flushFeed(page.http);
+    await page.render();
+    await signIn(page, [played({ playlist: playlist('liked') })], playlist('liked'));
+
+    const cover = page.el.querySelector('.home-page__recently-played-item--cover');
+    expect(cover?.getAttribute('src')).toBe('/assets/images/liked-songs.svg');
   });
 
   it('shows an empty message for podcasts and a retry when nothing loaded', async () => {

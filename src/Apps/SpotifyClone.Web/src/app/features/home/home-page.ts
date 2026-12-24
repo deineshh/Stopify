@@ -3,7 +3,9 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '@core/auth/auth.store';
 import { LayoutStore } from '@core/layout/layout.store';
-import { CatalogService } from '@data/services/catalog.service';
+import { LIKED_SONGS_COVER } from '@data/models/library.models';
+import { CatalogService, HomeShelf } from '@data/services/catalog.service';
+import { LikedSongs } from '@data/services/liked-songs.service';
 import { FilterChip } from '@shared/ui/filter-chip/filter-chip';
 import { MediaShelf } from '@shared/ui/media-shelf/media-shelf';
 import { PlayButton } from '@shared/ui/play-button/play-button';
@@ -30,6 +32,7 @@ export class HomePage {
   private readonly auth = inject(AuthStore);
   private readonly appearance = inject(AppearanceStore);
   private readonly viewport = inject(ViewportService);
+  private readonly likedSongs = inject(LikedSongs);
 
   /** Phones have no header: the account menu sits here, like in Spotify's app (unless the skin has a top bar). */
   protected readonly showAvatar = computed(
@@ -38,10 +41,10 @@ export class HomePage {
 
   protected readonly shelves = rxResource({ stream: () => this.catalog.getHomeShelves() });
 
-  /** Re-runs when the session resolves, swapping new albums for the user's own playlists. */
-  protected readonly shortcuts = rxResource({
+  /** Re-runs when the session resolves, swapping new albums for what the user played. */
+  protected readonly picks = rxResource({
     params: () => this.auth.isAuthenticated(),
-    stream: ({ params: signedIn }) => this.catalog.getShortcuts(signedIn),
+    stream: ({ params: signedIn }) => this.catalog.getHomePicks(signedIn),
   });
 
   protected readonly filters: readonly { id: HomeFilter; label: string }[] = [
@@ -51,18 +54,35 @@ export class HomePage {
   ];
   protected readonly activeFilter = signal<HomeFilter>('all');
 
+  private readonly recentlyPlayed = computed<HomeShelf>(() => ({
+    id: 'recently-played',
+    title: this.appearance.skin().recentlyPlayedTitle ?? 'Recently played',
+    items: this.picks.hasValue() ? this.picks.value().recentlyPlayed.map((card) => this.withLikedSongsCover(card)) : [],
+    category: 'music',
+  }));
+
   protected readonly visibleShelves = computed(() => {
-    const shelves = this.shelves.hasValue() ? this.shelves.value() : [];
+    const recentlyPlayed = this.recentlyPlayed();
+    const shelves = [
+      ...(recentlyPlayed.items.length ? [recentlyPlayed] : []),
+      ...(this.shelves.hasValue() ? this.shelves.value() : []),
+    ];
     const filter = this.activeFilter();
     return filter === 'all' ? shelves : shelves.filter((shelf) => shelf.category === filter);
   });
 
   protected readonly visibleShortcuts = computed(() =>
-    this.activeFilter() !== 'podcasts' && this.shortcuts.hasValue() ? this.shortcuts.value() : [],
+    this.activeFilter() !== 'podcasts' && this.picks.hasValue()
+      ? this.picks.value().shortcuts.map((shortcut) => this.withLikedSongsCover(shortcut))
+      : [],
   );
 
   protected readonly headerBackground = computed(() => {
     const opacity = Math.min(this.layout.mainScrollTop() / HEADER_FADE_DISTANCE, 1);
     return `rgba(0, 0, 0, ${opacity})`;
   });
+
+  private withLikedSongsCover<T extends { id: string; cover: string }>(item: T): T {
+    return this.likedSongs.isLikedSongs(item.id) ? { ...item, cover: LIKED_SONGS_COVER } : item;
+  }
 }

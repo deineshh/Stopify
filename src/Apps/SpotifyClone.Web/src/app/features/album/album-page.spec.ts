@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { AlbumPage } from './album-page';
+import { mockAuthStore } from '../../testing/auth-store.mock';
+import { albumDto } from '../../testing/catalog.fixtures';
+import { flushAnyLibrary, flushLibraryEntries } from '../../testing/library.fixtures';
 import { provideTestDefaults } from '../../testing/test-providers';
 
 describe('AlbumPage', () => {
@@ -22,7 +25,7 @@ describe('AlbumPage', () => {
       title: 'BAKPAKK',
       releaseDate: '2024-03-01T00:00:00Z',
       status: 'published',
-      type: 'ep',
+      type: 'extended_play',
       cover: null,
       mainArtists: [{ id: 'desh', name: 'DESH', status: 'active', ownerId: null, avatar: null }],
       tracks: [{ id: 't1', title: 'PANNONIA', containsExplicitContent: false, status: 'p', duration: '00:02:27', position: 1 }],
@@ -36,6 +39,37 @@ describe('AlbumPage', () => {
     expect(el.querySelector('.playlist-page__info-section--author-anchor')?.getAttribute('href')).toBe('/artist/desh');
     expect(el.querySelectorAll('.track-table__track').length).toBe(1);
     expect(el.querySelector('.track-table__header--album-column')).toBeNull();
+  });
+
+  it('saves the album to the library and removes it again', async () => {
+    TestBed.configureTestingModule({ providers: [mockAuthStore('authenticated').provider] });
+    const { fixture, http, el } = setup();
+    http.expectOne('/api/v1/albums/a1').flush(albumDto('a1', 'BAKPAKK'));
+    await new Promise((resolve) => setTimeout(resolve));
+    // Rendering the page's play buttons and song menus starts the player and Your Library.
+    fixture.detectChanges();
+    TestBed.tick();
+    http.match('/api/v1/me/playback').forEach((req) => req.flush(null));
+    flushAnyLibrary(http);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const save = el.querySelector<HTMLButtonElement>('.playlist-page__main-section--save-btn')!;
+    expect(save.title).toBe('Save to Your Library');
+    save.click();
+    fixture.detectChanges();
+    expect(save.title).toBe('Remove from Your Library');
+    http.expectOne((req) => req.method === 'PUT' && req.url === '/api/v1/me/albums/a1').flush(null);
+    TestBed.tick();
+    flushLibraryEntries(http, [], [albumDto('a1', 'BAKPAKK')]);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(save.getAttribute('aria-pressed')).toBe('true');
+
+    save.click();
+    fixture.detectChanges();
+    expect(save.title).toBe('Save to Your Library');
+    http.expectOne((req) => req.method === 'DELETE' && req.url === '/api/v1/me/albums/a1').flush(null);
   });
 
   it('shows not found for unknown albums and retries other errors', async () => {

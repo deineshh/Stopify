@@ -28,12 +28,18 @@
   @if (auth.isAuthenticated()) {
     <p class="ap-side__heading">Library</p>
     <div class="ap-side__group">
+      <a class="ap-side__item" routerLink="/collection" [queryParams]="{ filter: 'artists' }" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <fa-icon class="ap-side__icon" [icon]="['fas', 'microphone']" />Artists
+      </a>
+      <a class="ap-side__item" routerLink="/collection" [queryParams]="{ filter: 'albums' }" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <fa-icon class="ap-side__icon" [icon]="['fas', 'compact-disc']" />Albums
+      </a>
       @if (likedSongs.playlistId(); as liked) {
         <a class="ap-side__item" [routerLink]="['/playlist', liked]" routerLinkActive="active" ariaCurrentWhenActive="page">
           <fa-icon class="ap-side__icon" [icon]="['fas', 'music']" />Songs
         </a>
       }
-      <a class="ap-side__item" routerLink="/collection" routerLinkActive="active" ariaCurrentWhenActive="page">
+      <a class="ap-side__item" routerLink="/collection" [queryParams]="{ filter: 'playlists' }" routerLinkActive="active" ariaCurrentWhenActive="page">
         <fa-icon class="ap-side__icon" [icon]="['fas', 'list-ul']" />All Playlists
       </a>
       @if (canUpload()) {

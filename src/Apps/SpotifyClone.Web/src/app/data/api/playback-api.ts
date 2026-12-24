@@ -3,10 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { injectApiUrl } from '@core/api/api.config';
 import { toApiError } from '@core/api/api-error';
+import { Page, PageRequest, pageParams, toPage } from '@core/api/pagination';
 import {
   PlaybackQueueDto,
   PlaybackSessionDto,
   PlaybackStreamDto,
+  RecentlyPlayedDto,
   StartPlaybackRequestDto,
 } from './playback.dtos';
 
@@ -81,5 +83,12 @@ export class PlaybackApi {
 
   removeFromQueue(trackId: string): Observable<void> {
     return this.http.delete<void>(this.url(`/me/playback/queue/${encodeURIComponent(trackId)}`));
+  }
+
+  /** The albums and playlists the user played from, each once, the last played first. */
+  recentlyPlayed(page: PageRequest = {}): Observable<Page<RecentlyPlayedDto>> {
+    return this.http
+      .get<RecentlyPlayedDto[]>(this.url('/me/playback/history'), { params: pageParams(page), observe: 'response' })
+      .pipe(map((response) => toPage(response.body, response.headers, page)));
   }
 }

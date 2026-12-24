@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { CollectionService } from '@data/services/collection.service';
+import { SavedAlbums } from '@data/services/saved-albums.service';
 import { CollectionLayout, CollectionMetaItem } from '@shared/ui/collection-layout/collection-layout';
 import { MediaShelf } from '@shared/ui/media-shelf/media-shelf';
 import { PageState } from '@shared/ui/page-state/page-state';
@@ -20,13 +21,12 @@ export class AlbumPage {
   readonly id = input.required<string>();
 
   private readonly collections = inject(CollectionService);
+  protected readonly savedAlbums = inject(SavedAlbums);
 
   protected readonly album = rxResource({
     params: () => this.id(),
     stream: ({ params }) => this.collections.getAlbum(params),
   });
-
-  protected readonly saved = signal<boolean | null>(false);
 
   private readonly datePipe = new DatePipe('en-US');
 

@@ -133,9 +133,9 @@
             class="left-sidebar__main-item"
             role="listitem"
             [title]="item.title"
-            [cdkContextMenuTriggerFor]="playlistMenu.template()"
-            [cdkContextMenuTriggerData]="{ $implicit: refFor(item.id) }"
-            [cdkContextMenuDisabled]="!item.owned || !!item.likedSongs"
+            [cdkContextMenuTriggerFor]="item.kind === 'playlist' ? playlistMenu.template() : entryMenu"
+            [cdkContextMenuTriggerData]="{ $implicit: item.kind === 'playlist' ? refFor(item.id) : item }"
+            [cdkContextMenuDisabled]="item.kind === 'playlist' && (!item.owned || !!item.likedSongs)"
             [class.menu-open]="menuItemId() === item.id"
             (cdkContextMenuOpened)="menuItemId.set(item.id)"
             (cdkContextMenuClosed)="menuClosed(item.id)"
@@ -147,14 +147,20 @@
               [attr.aria-label]="item.title + ', ' + kindLabel(item) + (item.subtitle ? ', ' + item.subtitle : '')"
             ></a>
             <div class="left-sidebar__main-item--left-group">
-              <div class="left-sidebar__main-item--img-group">
+              <div class="left-sidebar__main-item--img-group" [class.circle]="item.kind === 'artist'">
                 @if (item.cover) {
                   <img class="left-sidebar__main-item--img" [src]="item.cover" alt="" />
                 }
               </div>
-              <button class="left-sidebar__main-item--play-btn" type="button" [title]="'Play ' + item.title">
+              @let playing = player.isPlayingTarget(target(item));
+              <button
+                class="left-sidebar__main-item--play-btn"
+                type="button"
+                [title]="(playing ? 'Pause ' : 'Play ') + item.title"
+                (click)="player.toggle(target(item))"
+              >
                 <span class="left-sidebar__main-item--play-icon">
-                  <fa-icon [icon]="['fas', 'play']" />
+                  <fa-icon [icon]="['fas', playing ? 'pause' : 'play']" />
                 </span>
               </button>
             </div>
@@ -211,3 +217,13 @@
 }
 
 <app-playlist-menu #playlistMenu />
+
+<!-- The menu of an artist's or an album's row. -->
+<ng-template #entryMenu let-item>
+  <div class="menu" cdkMenu [attr.aria-label]="'Options for ' + item.title">
+    <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="remove(item)">
+      <fa-icon class="menu__icon" [icon]="['fas', 'circle-minus']" />
+      <span class="menu__label">{{ item.kind === 'artist' ? 'Unfollow' : 'Remove from Your Library' }}</span>
+    </button>
+  </div>
+</ng-template>

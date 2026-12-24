@@ -51,20 +51,57 @@ describe('CatalogService', () => {
     expect(shelves[0].category).toBe('music');
   });
 
-  it('uses the newest albums as shortcuts for guests and own playlists once signed in', async () => {
-    const guest = firstValueFrom(service.getShortcuts(false));
-    http.expectOne((req) => req.url === '/api/v1/albums').flush([albumDto('x')]);
-    expect((await guest)[0]).toMatchObject({ id: 'x', link: ['/album', 'x'] });
+  const isHistoryRequest = (req: { url: string }) => req.url === '/api/v1/me/playback/history';
 
-    const member = firstValueFrom(service.getShortcuts(true));
-    http.expectOne((req) => req.url === '/api/v1/me/playlists').flush([playlistDto('p')]);
-    expect((await member)[0]).toMatchObject({ id: 'p', title: 'Playlist p', link: ['/playlist', 'p'] });
+  it('uses the newest albums as shortcuts for guests', async () => {
+    const guest = firstValueFrom(service.getHomePicks(false));
+    http.expectOne((req) => req.url === '/api/v1/albums').flush([albumDto('x')]);
+    const picks = await guest;
+    expect(picks.shortcuts[0]).toMatchObject({ id: 'x', link: ['/album', 'x'], target: { kind: 'album', id: 'x' } });
+    expect(picks.recentlyPlayed).toEqual([]);
   });
 
-  it('hides the shortcuts when they fail to load', async () => {
-    const result = firstValueFrom(service.getShortcuts(true));
-    http.expectOne((req) => req.url === '/api/v1/me/playlists').flush(null, { status: 401, statusText: 'Unauthorized' });
-    expect(await result).toEqual([]);
+  it('picks what the user played last, topped up with their other playlists', async () => {
+    const member = firstValueFrom(service.getHomePicks(true));
+    const history = http.expectOne(isHistoryRequest);
+    expect(history.request.params.get('pageSize')).toBe('12');
+    history.flush([
+      { contextType: 'playlist', playedAtUtc: '2026-12-24T10:00:00Z', album: null, playlist: playlistDto('p1') },
+      { contextType: 'album', playedAtUtc: '2026-12-23T10:00:00Z', album: { ...albumDto('x'), type: 'single' }, playlist: null },
+    ]);
+    http.expectOne((req) => req.url === '/api/v1/me/playlists').flush([playlistDto('p1'), playlistDto('p2')]);
+
+    const { shortcuts, recentlyPlayed } = await member;
+    expect(recentlyPlayed.map((card) => [card.id, card.kind])).toEqual([
+      ['p1', 'playlist'],
+      ['x', 'single'],
+    ]);
+    expect(shortcuts.map((shortcut) => shortcut.link)).toEqual([
+      ['/playlist', 'p1'],
+      ['/album', 'x'],
+      ['/playlist', 'p2'],
+    ]);
+  });
+
+  it('fills the grid with at most eight shortcuts', async () => {
+    const member = firstValueFrom(service.getHomePicks(true));
+    const played = Array.from({ length: 12 }, (_, index) => albumDto(`a${index}`));
+    http
+      .expectOne(isHistoryRequest)
+      .flush(played.map((album) => ({ contextType: 'album', playedAtUtc: '2026-12-24T10:00:00Z', album, playlist: null })));
+    http.expectOne((req) => req.url === '/api/v1/me/playlists').flush([playlistDto('p')]);
+    const { shortcuts, recentlyPlayed } = await member;
+    expect(recentlyPlayed.length).toBe(12);
+    expect(shortcuts.length).toBe(8);
+  });
+
+  it('leaves out the picks that fail to load', async () => {
+    const result = firstValueFrom(service.getHomePicks(true));
+    http.expectOne(isHistoryRequest).flush(null, { status: 500, statusText: 'Server Error' });
+    http.expectOne((req) => req.url === '/api/v1/me/playlists').flush([playlistDto('p')]);
+    const { shortcuts, recentlyPlayed } = await result;
+    expect(shortcuts.map((shortcut) => shortcut.id)).toEqual(['p']);
+    expect(recentlyPlayed).toEqual([]);
   });
 
   it('lists genres before moods, without a placeholder image when there is no cover', async () => {
@@ -85,7 +122,7 @@ describe('CatalogService', () => {
     req.flush({
       ...emptySearch,
       artists: [{ id: 'desh', name: 'DESH', isVerified: true, avatarImageId: null }],
-      albums: [{ id: 'al', title: 'BAKPAKK', releaseYear: 2024, type: 'ep', coverImageId: null, artists: [] }],
+      albums: [{ id: 'al', title: 'BAKPAKK', releaseYear: 2024, type: 'extended_play', coverImageId: null, artists: [] }],
     });
 
     const results = await result;

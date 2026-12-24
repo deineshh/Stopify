@@ -102,9 +102,9 @@
           class="playlist-page__main-section--follow-btn playlist-page__main-section--btn"
           type="button"
           [attr.aria-pressed]="following()"
-          (click)="toggleFollowing()"
+          (click)="follow.emit()"
         >
-          <span class="playlist-page__main-section--follow-icon">{{ following() ? 'Following' : 'Follow' }}</span>
+          <span class="playlist-page__main-section--follow-icon">{{ followLabel() }}</span>
         </button>
       }
       @if (saved() !== null) {
@@ -114,7 +114,7 @@
           [class.saved]="saved()"
           [title]="saved() ? 'Remove from Your Library' : 'Save to Your Library'"
           [attr.aria-pressed]="saved()"
-          (click)="toggleSaved()"
+          (click)="save.emit()"
         >
           <span class="playlist-page__main-section--save-icon">
             <fa-icon [icon]="['fas', saved() ? 'check' : 'plus']" />

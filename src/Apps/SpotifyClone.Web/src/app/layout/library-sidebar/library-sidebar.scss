@@ -249,6 +249,11 @@
   position: relative;
 }
 
+// Artists.
+.left-sidebar__main-item--img-group.circle {
+  border-radius: 50%;
+}
+
 // Covers aren't always square (an uploaded photo keeps its shape): crop to the tile.
 .left-sidebar__main-item--img {
   display: block;
@@ -275,6 +280,14 @@
   gap: 5px;
   justify-content: center;
   margin-left: 12px;
+  min-width: 0;
+}
+
+.left-sidebar__main-item--title,
+.left-sidebar__main-item--description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .left-sidebar__main-item--title {
@@ -429,6 +442,60 @@
 @media (hover: none) {
   .left-sidebar__title-bar--title-btn {
     transform: none;
+  }
+}
+
+// ---------------------------------------------------------------- as a page (not in the mockup)
+
+// The library page (/collection) on larger screens: covers in a grid, like Spotify's expanded library.
+@include bp.from(bp.$tablet) {
+  :host(.page) {
+    padding: 12px 16px;
+
+    .left-sidebar__title-bar--title-icon,
+    .left-sidebar__title-bar--expand-btn {
+      display: none;
+    }
+
+    .left-sidebar__title-bar--title-btn {
+      pointer-events: none;
+      transform: none;
+    }
+
+    .left-sidebar__title-bar--title-text {
+      font-size: 1.75rem;
+      margin-left: 0;
+    }
+
+    .left-sidebar__main-items {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    }
+
+    .left-sidebar__main-item {
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .left-sidebar__main-item--img-group {
+      height: auto;
+      width: 100%;
+    }
+
+    .left-sidebar__main-item--play-btn {
+      font-size: 2.4rem;
+    }
+
+    .left-sidebar__main-item--right-group {
+      margin-left: 0;
+    }
+
+    .left-sidebar__empty,
+    .left-sidebar__guest-card {
+      grid-column: 1 / -1;
+    }
   }
 }
 

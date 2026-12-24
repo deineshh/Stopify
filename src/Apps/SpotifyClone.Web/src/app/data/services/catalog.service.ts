@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { Page } from '@core/api/pagination';
 import { CatalogApi } from '../api/catalog-api';
+import { PlaybackApi } from '../api/playback-api';
 import { albumToCard, artistToCard, genreToTile, playlistToCard, searchToViewModels } from '../api/catalog.mappers';
 import { Genre, MediaCard, MediaShelf, ShortcutItem, Track } from '../models/catalog.models';
 import { PlaybackTarget } from '../models/player.models';
@@ -10,6 +11,14 @@ export type ShelfCategory = 'music' | 'podcasts';
 
 export interface HomeShelf extends MediaShelf {
   category: ShelfCategory;
+}
+
+/** The part of Home that depends on who is looking. */
+export interface HomePicks {
+  /** The top grid. */
+  shortcuts: readonly ShortcutItem[];
+  /** The albums and playlists the user played from, the last played first (none for guests). */
+  recentlyPlayed: readonly MediaCard[];
 }
 
 export interface TopResult {
@@ -45,6 +54,7 @@ const SONGS_IN_SEARCH = 4;
 @Injectable({ providedIn: 'root' })
 export class CatalogService {
   private readonly api = inject(CatalogApi);
+  private readonly playback = inject(PlaybackApi);
 
   getHomeShelves(): Observable<readonly HomeShelf[]> {
     return forkJoin({
@@ -62,16 +72,33 @@ export class CatalogService {
     );
   }
 
-  /** The top grid: the user's own playlists when signed in, otherwise the newest albums. */
-  getShortcuts(signedIn: boolean): Observable<readonly ShortcutItem[]> {
-    const source$: Observable<ShortcutItem[]> = signedIn
-      ? this.api.myPlaylists({ pageSize: SHORTCUT_COUNT }).pipe(
-          map((page) => page.items.map(playlistToCard).map((card) => toShortcut(card, 'playlist'))),
-        )
-      : this.api.albums({}, { pageSize: SHORTCUT_COUNT }).pipe(
-          map((page) => page.items.map(albumToCard).map((card) => toShortcut(card, 'album'))),
-        );
-    return source$.pipe(catchError(() => of([])));
+  /**
+   * The top grid shows what the user played last, topped up with their own playlists; guests get
+   * the newest albums. What fails to load is left out.
+   */
+  getHomePicks(signedIn: boolean): Observable<HomePicks> {
+    if (!signedIn) {
+      return this.api.albums({}, { pageSize: SHORTCUT_COUNT }).pipe(
+        orEmptyPage(),
+        map((page) => ({ shortcuts: page.items.map(albumToCard).map(toShortcut), recentlyPlayed: [] })),
+      );
+    }
+    return forkJoin({
+      history: this.playback.recentlyPlayed({ pageSize: SHELF_SIZE }).pipe(orEmptyPage()),
+      playlists: this.api.myPlaylists({ pageSize: SHORTCUT_COUNT }).pipe(orEmptyPage()),
+    }).pipe(
+      map(({ history, playlists }) => {
+        const recentlyPlayed = history.items.flatMap(({ album, playlist }) => {
+          if (album) {
+            return [albumToCard(album)];
+          }
+          return playlist ? [playlistToCard(playlist)] : [];
+        });
+        const played = new Set(recentlyPlayed.map((card) => card.id));
+        const others = playlists.items.filter((playlist) => !played.has(playlist.id)).map(playlistToCard);
+        return { shortcuts: [...recentlyPlayed, ...others].slice(0, SHORTCUT_COUNT).map(toShortcut), recentlyPlayed };
+      }),
+    );
   }
 
   /** Browse tiles: genres first, then moods. */
@@ -105,7 +132,8 @@ function shelf(id: string, title: string, items: MediaCard[], category: ShelfCat
   return { id, title, eyebrow, items, category, showAllLabel: 'Show all' };
 }
 
-function toShortcut(card: MediaCard, kind: 'album' | 'playlist'): ShortcutItem {
+function toShortcut(card: MediaCard): ShortcutItem {
+  const kind = card.kind === 'playlist' ? 'playlist' : 'album';
   return { id: card.id, title: card.title ?? '', cover: card.cover, link: [`/${kind}`, card.id], target: { kind, id: card.id } };
 }
 

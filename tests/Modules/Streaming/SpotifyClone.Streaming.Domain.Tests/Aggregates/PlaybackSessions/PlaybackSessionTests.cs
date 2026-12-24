@@ -27,9 +27,86 @@ public sealed class PlaybackSessionTests
         session.TrackId.Should().Be(_first);
         session.IsPlaying.Should().BeTrue();
         session.Queue.UpcomingTracks.Should().Equal(_second, _third);
-        session.DomainEvents.Should().ContainSingle()
-            .Which.Should().BeOfType<NewPlaybackStartedDomainEvent>()
-            .Which.TrackId.Should().Be(_first);
+        session.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SyncPosition_Should_NotCountTrackAgain_When_ItGoesOnPlaying()
+    {
+        // Arrange
+        PlaybackSession session = PlayingSince(TimeSpan.FromSeconds(34));
+        session.SyncPosition(34_000, _deviceId);
+        session = PlayingSince(TimeSpan.FromSeconds(41), session);
+
+        // Act
+        session.SyncPosition(74_000, _deviceId);
+
+        // Assert
+        session.ListenedMs.Should().Be(74_000);
+        session.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SyncPosition_Should_RaiseTrackPlayed_When_30SecondsAreReached()
+    {
+        // Arrange
+        PlaybackSession session = PlayingSince(TimeSpan.FromSeconds(31));
+
+        // Act
+        session.SyncPosition(31_000, _deviceId);
+
+        // Assert
+        TrackPlayedDomainEvent played = session.DomainEvents.Should().ContainSingle()
+            .Which.Should().BeOfType<TrackPlayedDomainEvent>().Subject;
+        played.TrackId.Should().Be(_first);
+        played.Context.Should().Be(_context);
+    }
+
+    [Fact]
+    public void SkippingAhead_Should_NotCountAsListening()
+    {
+        // Arrange
+        PlaybackSession session = PlayingSince(TimeSpan.FromSeconds(5));
+
+        // Act
+        session.SyncPosition(90_000, _deviceId);
+        session.SkipToNext(_deviceId);
+
+        // Assert
+        session.DomainEvents.Should().BeEmpty();
+        session.TrackId.Should().Be(_second);
+        session.ListenedMs.Should().Be(0);
+    }
+
+    [Fact]
+    public void SeekTo_Should_LetTrackCountAgain_When_ItStartsOver()
+    {
+        // Arrange
+        PlaybackSession session = PlayingSince(TimeSpan.FromSeconds(40));
+        session.SyncPosition(40_000, _deviceId);
+
+        // Act
+        session.SeekTo(0, _deviceId);
+        session = PlayingSince(TimeSpan.FromSeconds(30), session);
+        session.SyncPosition(30_000, _deviceId);
+
+        // Assert
+        session.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<TrackPlayedDomainEvent>();
+    }
+
+    [Fact]
+    public void SyncPosition_Should_CountNothing_When_Paused()
+    {
+        // Arrange
+        PlaybackSession session = CreateSession();
+        session.Pause(_deviceId);
+        session = PlayingSince(TimeSpan.FromMinutes(5), session);
+
+        // Act
+        session.SyncPosition(200_000, _deviceId);
+
+        // Assert
+        session.DomainEvents.Should().BeEmpty();
     }
 
     [Fact]
@@ -137,7 +214,7 @@ public sealed class PlaybackSessionTests
         session.TrackId.Should().Be(_third);
         session.Queue.UpcomingTracks.Should().Equal(queued);
         session.Queue.PreviousTracks.Should().Equal(_first);
-        session.DomainEvents.OfType<NewPlaybackStartedDomainEvent>().Last().TrackId.Should().Be(_third);
+        session.TrackId.Should().Be(_third);
     }
 
     [Fact]
@@ -289,6 +366,13 @@ public sealed class PlaybackSessionTests
         // Assert
         restored.ToSnapshot().Should().BeEquivalentTo(session.ToSnapshot());
     }
+
+    /// <summary>The session (a new one by default) as if its last update was that long ago.</summary>
+    private PlaybackSession PlayingSince(TimeSpan time, PlaybackSession? session = null)
+        => PlaybackSession.FromSnapshot((session ?? CreateSession()).ToSnapshot() with
+        {
+            UpdatedAtUtc = DateTimeOffset.UtcNow - time
+        });
 
     private PlaybackSession CreateSession(TrackId? startTrackId = null)
         => PlaybackSession.Create(

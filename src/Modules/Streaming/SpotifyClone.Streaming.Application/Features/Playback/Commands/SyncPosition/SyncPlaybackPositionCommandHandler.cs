@@ -33,7 +33,7 @@ internal sealed class SyncPlaybackPositionCommandHandler(
             return Result.Failure<SyncPlaybackPositionCommandResult>(PlaybackErrors.SessionNotFound);
         }
 
-        session.SeekTo(request.PositionMs, DeviceId.From(request.DeviceId));
+        session.SyncPosition(request.PositionMs, DeviceId.From(request.DeviceId));
 
         await _unit.PlaybackSessions.SaveAsync(session, cancellationToken);
 

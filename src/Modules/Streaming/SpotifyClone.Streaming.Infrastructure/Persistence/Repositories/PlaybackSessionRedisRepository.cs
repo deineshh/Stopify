@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
+using MediatR;
 using Microsoft.Extensions.Caching.Distributed;
-using Newtonsoft.Json.Linq;
+using SpotifyClone.Shared.BuildingBlocks.Domain.Primitives;
 using SpotifyClone.Shared.Kernel.IDs;
 using SpotifyClone.Streaming.Domain.Aggregates.PlaybackSessions;
 using SpotifyClone.Streaming.Domain.Aggregates.PlaybackSessions.ValueObjects;
@@ -16,14 +17,16 @@ public sealed class PlaybackSessionRedisRepository
 
     private readonly JsonSerializerOptions _jsonOptions;
     private readonly IDistributedCache _cache;
+    private readonly IPublisher _publisher;
     private readonly DistributedCacheEntryOptions _options = new()
     {
         SlidingExpiration = TimeSpan.FromHours(24)
     };
 
-    public PlaybackSessionRedisRepository(IDistributedCache cache)
+    public PlaybackSessionRedisRepository(IDistributedCache cache, IPublisher publisher)
     {
         _cache = cache;
+        _publisher = publisher;
 
         _jsonOptions = new JsonSerializerOptions
         {
@@ -86,6 +89,10 @@ public sealed class PlaybackSessionRedisRepository
         return PlaybackSession.FromSnapshot(snapshot);
     }
 
+    /// <summary>
+    /// Saves right away and publishes the session's events, which the unit of work does for the
+    /// aggregates that are in the database.
+    /// </summary>
     public async Task SaveAsync(
         PlaybackSession session,
         CancellationToken cancellationToken = default)
@@ -103,7 +110,8 @@ public sealed class PlaybackSessionRedisRepository
             sessionSnapshot.IsPlaying,
             sessionSnapshot.IsShuffled,
             sessionSnapshot.RepeatMode,
-            sessionSnapshot.UpdatedAtUtc);
+            sessionSnapshot.UpdatedAtUtc,
+            sessionSnapshot.ListenedMs);
         string sessionJson = JsonSerializer.Serialize(sessionData, _jsonOptions);
         string sessionKey = GetSessionKey(sessionSnapshot.UserId);
         await _cache.SetStringAsync(sessionKey, sessionJson, _options, cancellationToken);
@@ -116,6 +124,13 @@ public sealed class PlaybackSessionRedisRepository
         string queueJson = JsonSerializer.Serialize(queueData, _jsonOptions);
         string queueKey = GetQueueKey(sessionSnapshot.UserId);
         await _cache.SetStringAsync(queueKey, queueJson, _options, cancellationToken);
+
+        List<DomainEvent> domainEvents = [.. session.DomainEvents];
+        session.ClearDomainEvents();
+        foreach (DomainEvent domainEvent in domainEvents)
+        {
+            await _publisher.Publish(domainEvent, cancellationToken);
+        }
     }
 
     public async Task DeleteSessionAsync(

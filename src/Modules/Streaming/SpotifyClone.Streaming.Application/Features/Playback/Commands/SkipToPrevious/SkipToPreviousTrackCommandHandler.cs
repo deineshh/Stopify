@@ -1,8 +1,6 @@
-﻿using MediatR;
-using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Commands;
+﻿using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Commands;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
-using SpotifyClone.Shared.BuildingBlocks.Domain.Primitives;
 using SpotifyClone.Shared.Kernel.IDs;
 using SpotifyClone.Streaming.Application.Abstractions;
 using SpotifyClone.Streaming.Application.Abstractions.Data;
@@ -18,15 +16,13 @@ internal sealed class SkipToPreviousTrackCommandHandler(
     IStreamingUnitOfWork unit,
     IAudioAssetReadService audioAssetReadService,
     IFileStorage storage,
-    ICurrentUser currentUser,
-    IPublisher publisher)
+    ICurrentUser currentUser)
     : ICommandHandler<SkipToPreviousTrackCommand, SkipToPreviousTrackCommandResult>
 {
     private readonly IStreamingUnitOfWork _unit = unit;
     private readonly IAudioAssetReadService _audioAssetReadService = audioAssetReadService;
     private readonly IFileStorage _storage = storage;
     private readonly ICurrentUser _currentUser = currentUser;
-    private readonly IPublisher _publisher = publisher;
 
     public async Task<Result<SkipToPreviousTrackCommandResult>> Handle(
         SkipToPreviousTrackCommand request,
@@ -72,12 +68,7 @@ internal sealed class SkipToPreviousTrackCommandHandler(
             dashUrl = null;
         }
 
-        // needs to be moved into _unit.CommitAsync() somehow
         await _unit.PlaybackSessions.SaveAsync(session, cancellationToken);
-        foreach (DomainEvent domainEvent in session.DomainEvents)
-        {
-            await _publisher.Publish(domainEvent, cancellationToken);
-        }
 
         return new SkipToPreviousTrackCommandResult(
             session.Queue.IsPreviousTracksEmpty,

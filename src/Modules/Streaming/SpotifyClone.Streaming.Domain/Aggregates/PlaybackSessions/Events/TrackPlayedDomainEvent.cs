@@ -4,9 +4,10 @@ using SpotifyClone.Streaming.Domain.ValueObjects;
 
 namespace SpotifyClone.Streaming.Domain.Aggregates.PlaybackSessions.Events;
 
-public sealed record NewPlaybackStartedDomainEvent(
+/// <summary>A track was listened to for long enough to count as played.</summary>
+public sealed record TrackPlayedDomainEvent(
     UserId UserId,
     TrackId TrackId,
     PlaybackContext Context,
-    DateTimeOffset StartedAtUtc)
+    DateTimeOffset PlayedAtUtc)
     : DomainEvent;

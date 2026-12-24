@@ -6,14 +6,14 @@ using SpotifyClone.Streaming.Domain.Aggregates.PlaybackSessions.Events;
 
 namespace SpotifyClone.Streaming.Application.EventHandlers.PlaybackSessions;
 
-internal sealed class NewPlaybackStartedDomainEventHandler(
+internal sealed class TrackPlayedDomainEventHandler(
     IStreamingUnitOfWork unit)
-    : INotificationHandler<NewPlaybackStartedDomainEvent>
+    : INotificationHandler<TrackPlayedDomainEvent>
 {
     private readonly IStreamingUnitOfWork _unit = unit;
 
     public async Task Handle(
-        NewPlaybackStartedDomainEvent notification,
+        TrackPlayedDomainEvent notification,
         CancellationToken cancellationToken)
     {
         var playbackHistoryEntry = PlaybackHistoryEntry.Create(
@@ -21,7 +21,7 @@ internal sealed class NewPlaybackStartedDomainEventHandler(
             notification.UserId,
             notification.TrackId,
             notification.Context,
-            notification.StartedAtUtc);
+            notification.PlayedAtUtc);
 
         await _unit.PlaybackHistoryEntries.AddAsync(playbackHistoryEntry, cancellationToken);
         await _unit.CommitAsync(cancellationToken);

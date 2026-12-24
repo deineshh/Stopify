@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using SpotifyClone.Shared.Kernel.IDs;
 using SpotifyClone.Streaming.Domain.Aggregates.PlaybackHistoryEntries;
 using SpotifyClone.Streaming.Domain.Aggregates.PlaybackHistoryEntries.ValueObjects;
 using SpotifyClone.Streaming.Infrastructure.Persistence.Database;
@@ -22,4 +23,16 @@ internal sealed class PlaybackHistoryEntryEfCoreRepository(
         => await _playbackHistoryEntries
             .Where(e => e.Id == id)
             .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IEnumerable<PlaybackHistoryEntry>> GetAllByUserAsync(
+        UserId userId,
+        CancellationToken cancellationToken = default)
+        => await _playbackHistoryEntries
+            .Where(e => e.UserId == userId)
+            .ToListAsync(cancellationToken);
+
+    public async Task DeleteAllAsync(
+        IEnumerable<PlaybackHistoryEntry> playbackHistoryEntries,
+        CancellationToken cancellationToken = default)
+        => _playbackHistoryEntries.RemoveRange(playbackHistoryEntries);
 }

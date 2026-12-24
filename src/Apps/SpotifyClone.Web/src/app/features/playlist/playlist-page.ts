@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AuthStore } from '@core/auth/auth.store';
 import { PlaylistView } from '@data/models/collection.models';
@@ -8,6 +8,7 @@ import { LikedSongs } from '@data/services/liked-songs.service';
 import { PlaylistOrder, moveInPlaylist } from '@data/models/playlist-order';
 import { CollectionService } from '@data/services/collection.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
+import { SavedPlaylists } from '@data/services/saved-playlists.service';
 import { PlaylistDialogs } from '@shared/ui/dialogs/playlist-dialogs';
 import { PlaylistMenu } from '@shared/ui/menus/playlist-menu';
 import { TrackMenuPlaylist } from '@shared/ui/menus/track-menu';
@@ -32,6 +33,7 @@ export class PlaylistPage {
   private readonly auth = inject(AuthStore);
   private readonly editor = inject(PlaylistEditor);
   private readonly likedSongs = inject(LikedSongs);
+  protected readonly savedPlaylists = inject(SavedPlaylists);
   protected readonly dialogs = inject(PlaylistDialogs);
 
   /** Keyed on the revision too, so a change made anywhere (add/remove a song, edit) reloads it. */
@@ -113,8 +115,8 @@ export class PlaylistPage {
     }
   }
 
-  /** UI only: the API can't save someone else's playlist yet. */
-  protected readonly saved = signal(false);
+  /** `null` hides the button: the user's own playlists and the ones they collaborate on are in their library anyway. */
+  protected readonly saved = computed(() => (this.canEditSongs() ? null : this.savedPlaylists.has(this.id())));
 
   protected readonly isOwner = computed(() => {
     const playlist = this.view();
@@ -136,6 +138,8 @@ export class PlaylistPage {
     const owner = this.auth.user();
     if (owner && owner.id === playlist.ownerId) {
       items.push({ text: owner.displayName, link: ['/collection'] });
+    } else if (playlist.ownerName) {
+      items.push({ text: playlist.ownerName });
     }
     const collaborators = this.collaborators();
     if (collaborators.length) {

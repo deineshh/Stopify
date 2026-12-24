@@ -25,6 +25,7 @@ import { LibraryService } from '@data/services/library.service';
 import { PlayerService } from '@data/services/player.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
 import { SavedAlbums } from '@data/services/saved-albums.service';
+import { SavedPlaylists } from '@data/services/saved-playlists.service';
 import { PlaylistMenu } from '@shared/ui/menus/playlist-menu';
 
 /** "Your Library" panel (left sidebar on desktop, the Library tab on phones). */
@@ -58,6 +59,7 @@ export class LibrarySidebar {
   private readonly editor = inject(PlaylistEditor);
   private readonly followedArtists = inject(FollowedArtists);
   private readonly savedAlbums = inject(SavedAlbums);
+  private readonly savedPlaylists = inject(SavedPlaylists);
 
   protected readonly filters = LIBRARY_FILTERS;
   protected readonly sorts = LIBRARY_SORTS;
@@ -92,10 +94,10 @@ export class LibrarySidebar {
     return { kind: item.kind, id: item.id };
   }
 
-  /** Unfollows the artist or removes the saved album (the menu of their rows). */
+  /** Unfollows the artist or removes the saved album or playlist (the menu of their rows). */
   protected remove(item: LibraryItem): void {
-    const entries = item.kind === 'artist' ? this.followedArtists : this.savedAlbums;
-    entries.toggle(item);
+    const entries = { artist: this.followedArtists, album: this.savedAlbums, playlist: this.savedPlaylists };
+    entries[item.kind].toggle(item);
   }
 
   /** Creates "My Playlist #N" and opens it (guests are sent to log in). The empty-library card calls this directly. */

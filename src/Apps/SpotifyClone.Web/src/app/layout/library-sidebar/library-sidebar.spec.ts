@@ -113,6 +113,19 @@ describe('LibrarySidebar', () => {
     clearOverlays();
   });
 
+  it('removes a saved playlist from its menu', async () => {
+    const { el, http, render } = setup('authenticated');
+    flushLibraryEntries(http, [], [], [{ ...playlist('p4', 'Focus'), ownerId: 'u3' }]);
+    flushLibrary(http);
+    await render();
+    el.querySelector('.left-sidebar__main-item')!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await render();
+    const remove = document.querySelector<HTMLButtonElement>('.cdk-overlay-container .menu__item')!;
+    expect(remove.textContent?.trim()).toBe('Remove from Your Library');
+    remove.click();
+    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/v1/me/playlists/saved/p4').flush(null);
+  });
+
   it('plays a row from its play button', async () => {
     const { el, http, render } = setup('authenticated');
     flushLibraryEntries(http, [], [albumDto('a1', 'BAKPAKK')]);

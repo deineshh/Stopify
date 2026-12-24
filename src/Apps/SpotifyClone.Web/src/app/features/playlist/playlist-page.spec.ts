@@ -17,6 +17,7 @@ const details = (
   name: 'Road trip',
   description: 'Long drives',
   ownerId,
+  ownerName: 'Somebody',
   isPublic: false,
   customCoverImageId: null,
   generatedCoverImageIds: [],
@@ -97,6 +98,27 @@ describe('PlaylistPage', () => {
     el.querySelector<HTMLButtonElement>('.playlist-page__main-section--more-options-btn')!.click();
     await settle();
     expect(document.querySelector('.cdk-overlay-container .menu')).toBeNull();
+  });
+
+  it("names the owner of someone else's playlist and saves it to the library", async () => {
+    const { el, http, fixture } = await setup('someone-else');
+    expect(el.querySelector('.playlist-page__info-section')?.textContent).toContain('Somebody');
+    const save = el.querySelector<HTMLButtonElement>('.playlist-page__main-section--save-btn')!;
+    expect(save.getAttribute('aria-pressed')).toBe('false');
+
+    save.click();
+    fixture.detectChanges();
+    expect(save.getAttribute('aria-pressed')).toBe('true');
+    http.expectOne((r) => r.method === 'PUT' && r.url === '/api/v1/me/playlists/saved/p1').flush(null);
+  });
+
+  it("doesn't offer to save your own playlists or ones you collaborate on", async () => {
+    const { el } = await setup();
+    expect(el.querySelector('.playlist-page__main-section--save-btn')).toBeNull();
+
+    TestBed.resetTestingModule();
+    const shared = await setup('someone-else', [], [{ id: 'u1', name: 'Aqua Studios', avatarImageId: null }]);
+    expect(shared.el.querySelector('.playlist-page__main-section--save-btn')).toBeNull();
   });
 
   it('reloads in place when a song is added from anywhere', async () => {

@@ -9,6 +9,7 @@ import { LIBRARY_SORTS, LIKED_SONGS_COVER, LibraryFilter, LibraryItem, LibrarySo
 import { FollowedArtists } from './followed-artists.service';
 import { LikedSongs } from './liked-songs.service';
 import { SavedAlbums } from './saved-albums.service';
+import { SavedPlaylists } from './saved-playlists.service';
 
 /** The API returns at most this many playlists per page; more than enough for a sidebar. */
 const LIBRARY_PAGE_SIZE = 50;
@@ -17,16 +18,18 @@ const SORT_KEY = 'stopify.librarySort';
 
 /**
  * The signed-in user's library ("Your Library" sidebar): their playlists, then the ones they
- * collaborate on, the artists they follow and the albums they saved. Loads when a session
- * starts and is dropped on sign-out.
+ * collaborate on or saved, the artists they follow and the albums they saved. Loads when a
+ * session starts and is dropped on sign-out.
  */
 @Injectable({ providedIn: 'root' })
 export class LibraryService {
   private readonly api = inject(CatalogApi);
   private readonly auth = inject(AuthStore);
   private readonly likedSongs = inject(LikedSongs);
+  private readonly savedPlaylists = inject(SavedPlaylists);
   private readonly followedArtists = inject(FollowedArtists);
   private readonly savedAlbums = inject(SavedAlbums);
+  private readonly entries = [this.savedPlaylists, this.followedArtists, this.savedAlbums];
 
   /**
    * Bumped by `reload()`. It's part of the request on purpose: `resource.reload()` is dropped when
@@ -78,10 +81,8 @@ export class LibraryService {
   /** Remembered on this device. */
   readonly sort = signal(readStoredSort());
 
-  readonly isLoading = computed(
-    () => this.playlists.isLoading() || this.followedArtists.isLoading() || this.savedAlbums.isLoading(),
-  );
-  readonly error = computed(() => this.playlists.error() ?? this.followedArtists.error() ?? this.savedAlbums.error());
+  readonly isLoading = computed(() => [this.playlists, ...this.entries].some((list) => list.isLoading()));
+  readonly error = computed(() => [this.playlists, ...this.entries].find((list) => list.error())?.error());
 
   /** Liked Songs first (pinned, like Spotify), then the other playlists in the API's order, artists and albums. */
   readonly items = computed<readonly LibraryItem[]>(() => {
@@ -95,9 +96,12 @@ export class LibraryService {
       // Like any other playlist row ("Playlist • <owner>"), with Spotify's Liked Songs cover.
       return { ...item, likedSongs: true, cover: LIKED_SONGS_COVER, hasCustomCover: false };
     });
+    const ids = new Set(items.map((item) => item.id));
     return [
       ...items.filter((item) => item.likedSongs),
       ...items.filter((item) => !item.likedSongs),
+      // One the user became a collaborator of is in the list already.
+      ...this.savedPlaylists.items().filter((item) => !ids.has(item.id)),
       ...this.followedArtists.items(),
       ...this.savedAlbums.items(),
     ];
@@ -144,7 +148,7 @@ export class LibraryService {
   /** Loads the playlists again (after a change), and whatever couldn't be loaded before. */
   reload(): void {
     this.version.update((version) => version + 1);
-    for (const entries of [this.followedArtists, this.savedAlbums]) {
+    for (const entries of this.entries) {
       if (entries.error()) {
         entries.reload();
       }

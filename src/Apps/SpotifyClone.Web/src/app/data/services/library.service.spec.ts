@@ -142,6 +142,20 @@ describe('LibraryService', () => {
     expect(service.editablePlaylists().map((item) => item.id)).toEqual(['p1']);
   });
 
+  it("lists saved playlists after the user's own, without repeating a collaborative one", async () => {
+    const { service, http } = setup();
+    flushLibraryEntries(http, [], [], [playlist('p3', 'Band practice', { ownerId: 'u2' }), playlist('p4', 'Focus', { ownerId: 'u3' })]);
+    flushLibrary(http, [playlist('p1', 'Road trip')], [playlist('p3', 'Band practice', { ownerId: 'u2' })]);
+    await settle();
+    expect(service.items().map((item) => [item.id, !!item.saved])).toEqual([
+      ['p1', false],
+      ['p3', false],
+      ['p4', true],
+    ]);
+    // Only its owner and collaborators add songs to it.
+    expect(service.editablePlaylists().map((item) => item.id)).toEqual(['p1', 'p3']);
+  });
+
   it('reloads the artists or albums only when they failed to load', async () => {
     const { service, http } = setup();
     http.expectOne(isSavedAlbumsRequest).flush(null, { status: 500, statusText: 'Server Error' });

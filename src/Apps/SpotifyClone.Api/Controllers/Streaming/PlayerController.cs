@@ -34,6 +34,8 @@ using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 
 using SpotifyClone.Streaming.Application.Errors;
+using SpotifyClone.Streaming.Application.Features.Mixes.Queries;
+using SpotifyClone.Streaming.Application.Features.Mixes.Queries.GetDetails;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.AddTrackToQueue;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.Pause;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.RemoveTrackFromQueue;
@@ -66,7 +68,7 @@ public sealed class PlaybackController(IMediator mediator)
     private const int MaxTopTracks = 100;
 
     [EndpointSummary("Start Playback")]
-    [EndpointDescription("With the current User, modifies an existing Playback session or create a new one. An Artist, a Genre and a Mood play their most played Tracks, a Radio plays Tracks similar to one.")]
+    [EndpointDescription("With the current User, modifies an existing Playback session or create a new one. An Artist, a Genre and a Mood play their most played Tracks, a Radio plays Tracks similar to one, a Mix is one of those made for the User.")]
     [ProducesResponseType(typeof(StartPlaybackResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -833,6 +835,8 @@ public sealed class PlaybackController(IMediator mediator)
                 context.ExternalId!.Value, cancellationToken),
             PlaybackContext.RadioType => await GetTracksByRadioContextTypeAsync(
                 context.ExternalId!.Value, startTrackId, cancellationToken),
+            PlaybackContext.MixType => await GetTracksByMixContextTypeAsync(
+                context.ExternalId!.Value, cancellationToken),
             PlaybackContext.SearchType => await GetTracksBySearchContextTypeAsync(
                 startTrackId!.Value, searchTrackIds, cancellationToken),
             _ => Result.Failure<IEnumerable<Guid>>(PlaybackErrors.InvalidContext),
@@ -929,6 +933,28 @@ public sealed class PlaybackController(IMediator mediator)
         return startTrackId is null
             ? radioResult.Value.TrackIds.ToList()
             : radioResult.Value.TrackIds.Prepend(startTrackId.Value).Distinct().ToList();
+    }
+
+    private async Task<Result<IEnumerable<Guid>>> GetTracksByMixContextTypeAsync(
+        Guid contextExternalId,
+        CancellationToken cancellationToken = default)
+    {
+        Result<MixDetails> mixResult = await Mediator.Send(
+            new GetMixDetailsQuery(contextExternalId),
+            cancellationToken);
+        if (mixResult.IsFailure)
+        {
+            return Result.Failure<IEnumerable<Guid>>(mixResult.Errors);
+        }
+
+        Result<IReadOnlyList<TrackSummary>> tracksResult = await Mediator.GetPublishedTracksAsync(
+            mixResult.Value.TrackIds, cancellationToken);
+        if (tracksResult.IsFailure)
+        {
+            return Result.Failure<IEnumerable<Guid>>(tracksResult.Errors);
+        }
+
+        return tracksResult.Value.Select(t => t.Id).ToList();
     }
 
     /// <summary>

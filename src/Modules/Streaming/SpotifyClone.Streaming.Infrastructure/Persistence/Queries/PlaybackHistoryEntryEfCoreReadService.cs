@@ -4,6 +4,7 @@ using SpotifyClone.Shared.BuildingBlocks.Infrastructure.Persistence.Extensions;
 using SpotifyClone.Shared.Kernel.IDs;
 using SpotifyClone.Streaming.Application.Abstractions.Data;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries;
+using SpotifyClone.Streaming.Domain.Aggregates.PlaybackHistoryEntries;
 using SpotifyClone.Streaming.Domain.Aggregates.PlaybackHistoryEntries.ValueObjects;
 using SpotifyClone.Streaming.Domain.ValueObjects;
 using SpotifyClone.Streaming.Infrastructure.Persistence.Database;
@@ -54,9 +55,30 @@ internal sealed class PlaybackHistoryEntryEfCoreReadService(
         DateTimeOffset recentSinceUtc,
         int limit,
         CancellationToken cancellationToken = default)
-        => await _context.PlaybackHistoryEntries
+        => await ListMostPlayedTracksAsync(
+            _context.PlaybackHistoryEntries.Where(e => trackIds == null || trackIds.Contains(e.TrackId)),
+            recentSinceUtc,
+            limit,
+            cancellationToken);
+
+    public async Task<IReadOnlyList<TrackPlaysSummary>> ListMostPlayedTracksByUserAsync(
+        UserId userId,
+        DateTimeOffset recentSinceUtc,
+        int limit,
+        CancellationToken cancellationToken = default)
+        => await ListMostPlayedTracksAsync(
+            _context.PlaybackHistoryEntries.Where(e => e.UserId == userId),
+            recentSinceUtc,
+            limit,
+            cancellationToken);
+
+    private static async Task<IReadOnlyList<TrackPlaysSummary>> ListMostPlayedTracksAsync(
+        IQueryable<PlaybackHistoryEntry> entries,
+        DateTimeOffset recentSinceUtc,
+        int limit,
+        CancellationToken cancellationToken)
+        => await entries
         .AsNoTracking()
-        .Where(e => trackIds == null || trackIds.Contains(e.TrackId))
         .GroupBy(e => e.TrackId)
         .OrderByDescending(g => g.Count(e => e.PlayedAtUtc >= recentSinceUtc))
         .ThenByDescending(g => g.Count())

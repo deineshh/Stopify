@@ -2,9 +2,12 @@
 using SpotifyClone.Catalog.Application.Features.Artists.Queries;
 using SpotifyClone.Catalog.Application.Features.Artists.Queries.GetDetails;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries;
+using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListByIds;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListIdsByArtist;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListIdsByGenre;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListIdsByMood;
+using SpotifyClone.Catalog.Domain.Aggregates.Artists.Enums;
+using SpotifyClone.Catalog.Domain.Aggregates.Tracks.Enums;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries.ListMostPlayed;
@@ -61,6 +64,30 @@ internal static class MediatorExtensions
             new ListTrackIdsByMoodQuery(moodId), cancellationToken);
 
         return await mediator.OrderByPlaysAsync(tracksResult, limit, cancellationToken);
+    }
+
+    /// <summary>The published Tracks in the order of the IDs, without the ones of banned Artists.</summary>
+    public static async Task<Result<IReadOnlyList<TrackSummary>>> GetPublishedTracksAsync(
+        this IMediator mediator,
+        IReadOnlyList<Guid> trackIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (trackIds.Count == 0)
+        {
+            return Result.Success<IReadOnlyList<TrackSummary>>([]);
+        }
+
+        Result<TrackList> tracksResult = await mediator.Send(
+            new ListTracksByIdsQuery(trackIds), cancellationToken);
+        if (tracksResult.IsFailure)
+        {
+            return Result.Failure<IReadOnlyList<TrackSummary>>(tracksResult.Errors);
+        }
+
+        return tracksResult.Value.Tracks.Items
+            .Where(t => t.Status == TrackStatus.Published.Value)
+            .Where(t => !t.MainArtists.Any(a => a.Status == ArtistStatus.Banned.Value))
+            .ToList();
     }
 
     private static async Task<Result<IReadOnlyList<Guid>>> OrderByPlaysAsync(

@@ -13,14 +13,15 @@ public sealed record PlaybackContext
     public const string GenreType = "genre";
     public const string MoodType = "mood";
     public const string RadioType = "radio";
+    public const string MixType = "mix";
     public const string SearchType = "search";
 
     public static readonly IEnumerable<string> Types =
-        [ AlbumType, PlaylistType, ArtistType, GenreType, MoodType, RadioType, SearchType ];
+        [ AlbumType, PlaylistType, ArtistType, GenreType, MoodType, RadioType, MixType, SearchType ];
 
     /// <summary>The ones that play something with an ID of its own.</summary>
     private static readonly IEnumerable<string> ExternalTypes =
-        [ AlbumType, PlaylistType, ArtistType, GenreType, MoodType, RadioType ];
+        [ AlbumType, PlaylistType, ArtistType, GenreType, MoodType, RadioType, MixType ];
 
     public string Type { get; init; } = null!;
     public Guid? ExternalId { get; init; }
@@ -32,6 +33,8 @@ public sealed record PlaybackContext
     public static PlaybackContext Mood(Guid id) => new(MoodType, id);
     /// <summary>Songs similar to a track.</summary>
     public static PlaybackContext Radio(Guid trackId) => new(RadioType, trackId);
+    /// <summary>One of the mixes made for the user.</summary>
+    public static PlaybackContext Mix(Guid id) => new(MixType, id);
     public static PlaybackContext Search() => new(SearchType, null);
 
     public static PlaybackContext From(string type, Guid? externalId)
@@ -52,6 +55,7 @@ public sealed record PlaybackContext
             GenreType => Genre(externalId!.Value),
             MoodType => Mood(externalId!.Value),
             RadioType => Radio(externalId!.Value),
+            MixType => Mix(externalId!.Value),
             SearchType => Search(),
             _ => throw new InvalidPlaybackContextDomainException($"Invalid context type {type}.")
         };

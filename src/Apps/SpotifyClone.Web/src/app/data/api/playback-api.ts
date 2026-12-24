@@ -5,6 +5,7 @@ import { injectApiUrl } from '@core/api/api.config';
 import { toApiError } from '@core/api/api-error';
 import { Page, PageRequest, pageParams, toPage } from '@core/api/pagination';
 import {
+  DeviceDto,
   PlaybackQueueDto,
   PlaybackSessionDto,
   PlaybackStreamDto,
@@ -33,6 +34,19 @@ export class PlaybackApi {
 
   play(request: StartPlaybackRequestDto): Observable<PlaybackStreamDto> {
     return this.http.post<PlaybackStreamDto>(this.url('/me/playback/play'), request);
+  }
+
+  /** The user's devices that are online, this one too. */
+  devices(): Observable<DeviceDto[]> {
+    return this.http.get<DeviceDto[]>(this.url('/me/playback/devices'));
+  }
+
+  /**
+   * Goes on playing on another device (which is told to start), or on this one: it gets the
+   * stream of the session's song, at the position it is at now.
+   */
+  transfer(deviceId: string, targetDeviceId: string): Observable<PlaybackStreamDto> {
+    return this.http.put<PlaybackStreamDto>(this.url('/me/playback/device'), { deviceId, targetDeviceId });
   }
 
   resume(deviceId: string): Observable<void> {

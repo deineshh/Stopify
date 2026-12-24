@@ -5,12 +5,22 @@ import {
   Directive,
   ElementRef,
   Injector,
+  computed,
   inject,
   signal,
 } from '@angular/core';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConnectedPosition, Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { IconName } from '@fortawesome/fontawesome-svg-core';
+import { AuthStore } from '@core/auth/auth.store';
+import { DEVICE_ID } from '@core/playback/device-id';
+import { DEVICE_INFO } from '@core/playback/device-info';
+import { PlaybackSignals } from '@core/playback/playback-signals';
+import { PlaybackApi } from '@data/api/playback-api';
+import { DeviceDto } from '@data/api/playback.dtos';
+import { PlayerService } from '@data/services/player.service';
 
 const POSITIONS: ConnectedPosition[] = [
   { originX: 'center', originY: 'top', overlayX: 'center', overlayY: 'bottom', offsetY: -8 },
@@ -89,58 +99,69 @@ export class DevicePicker {
   }
 }
 
-/**
- * The device list. The API can't list a user's other devices yet, so it shows this browser and
- * how to play somewhere else.
- */
+/** Stands for the type in the list. */
+const DEVICE_ICONS: Record<DeviceDto['type'], IconName> = {
+  computer: 'laptop',
+  smartphone: 'mobile-screen',
+  tablet: 'tablet-screen-button',
+};
+
+/** The user's devices that are online: where it plays now, and the others it can move to. */
 @Component({
   selector: 'app-device-panel',
   imports: [FaIconComponent],
-  template: `
-    <div class="device-picker" role="dialog" aria-labelledby="device-picker-title">
-      <h2 id="device-picker-title" class="device-picker__title">Connect to a device</h2>
-      <div class="device-picker__current">
-        <span class="device-picker__current-icon" aria-hidden="true">
-          <fa-icon [icon]="['fas', 'volume-high']" />
-        </span>
-        <div class="device-picker__current-text">
-          <span class="device-picker__current-label">Current device</span>
-          <span class="device-picker__current-name">This web browser</span>
-          <span class="device-picker__current-detail">{{ deviceName }}</span>
-        </div>
-      </div>
-      <p class="device-picker__section-title">No other devices found</p>
-      <p class="device-picker__hint">
-        Open Stopify on another device and sign in with the same account. Playback moves to the device you press play
-        on.
-      </p>
-    </div>
-  `,
-  styleUrl: './device-picker.scss',
+  templateUrl: './device-panel.html',
+  styleUrl: './device-panel.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DevicePanel {
-  protected readonly deviceName = describeBrowser(typeof navigator === 'undefined' ? '' : navigator.userAgent);
+  private readonly api = inject(PlaybackApi);
+  private readonly auth = inject(AuthStore);
+  private readonly player = inject(PlayerService);
+  private readonly deviceId = inject(DEVICE_ID);
+  private readonly info = inject(DEVICE_INFO);
+
+  private readonly devices = rxResource({
+    params: () => this.auth.user()?.id,
+    stream: () => this.api.devices(),
+  });
+  private readonly list = computed(() => (this.devices.hasValue() ? this.devices.value() : []));
+
+  /** Where the session is; this browser if it's nowhere (or its device is offline). */
+  private readonly active = computed(() => this.list().find((device) => device.isActive));
+  protected readonly current = computed<DeviceItem>(() =>
+    this.toItem(this.active() ?? { ...this.info, id: this.deviceId, isActive: false }),
+  );
+  protected readonly others = computed(() =>
+    this.list()
+      .filter((device) => device.id !== this.current().device.id)
+      .map((device) => this.toItem(device)),
+  );
+
+  constructor() {
+    inject(PlaybackSignals)
+      .devicesChanged.pipe(takeUntilDestroyed())
+      .subscribe(() => this.devices.reload());
+  }
+
+  protected select(device: DeviceDto): void {
+    this.player.moveTo(device);
+  }
+
+  private toItem(device: DeviceDto): DeviceItem {
+    const here = device.id === this.deviceId;
+    return {
+      device,
+      icon: DEVICE_ICONS[device.type],
+      name: here ? 'This web browser' : device.name,
+      detail: here ? device.name : null,
+    };
+  }
 }
 
-/** "Chrome on Windows", from the user agent (the order matters: Edge and Opera also say Chrome). */
-export function describeBrowser(userAgent: string): string {
-  const browsers: [RegExp, string][] = [
-    [/Edg\//, 'Edge'],
-    [/OPR\/|Opera/, 'Opera'],
-    [/Firefox\//, 'Firefox'],
-    [/Chrome\/|CriOS/, 'Chrome'],
-    [/Safari\//, 'Safari'],
-  ];
-  const systems: [RegExp, string][] = [
-    [/Windows/, 'Windows'],
-    [/Android/, 'Android'],
-    [/iPhone|iPad|iPod/, 'iOS'],
-    [/CrOS/, 'ChromeOS'],
-    [/Mac OS X|Macintosh/, 'macOS'],
-    [/Linux/, 'Linux'],
-  ];
-  const browser = browsers.find(([pattern]) => pattern.test(userAgent))?.[1] ?? 'Web browser';
-  const system = systems.find(([pattern]) => pattern.test(userAgent))?.[1];
-  return system ? `${browser} on ${system}` : browser;
+interface DeviceItem {
+  device: DeviceDto;
+  icon: IconName;
+  name: string;
+  detail: string | null;
 }

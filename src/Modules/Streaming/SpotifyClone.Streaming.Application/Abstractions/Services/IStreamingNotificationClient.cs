@@ -9,4 +9,10 @@ public interface IStreamingNotificationClient
         UserId userId,
         DeviceId deviceId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>The session was moved to the device from another one: it should go on playing.</summary>
+    Task SendStartPlaybackSignalAsync(
+        UserId userId,
+        DeviceId deviceId,
+        CancellationToken cancellationToken = default);
 }

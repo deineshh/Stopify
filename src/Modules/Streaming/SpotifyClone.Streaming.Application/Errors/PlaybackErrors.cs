@@ -20,6 +20,10 @@ public static class PlaybackErrors
         "Playback.InvalidDevice",
         "The provided device is invalid.");
 
+    public static readonly Error DeviceNotConnected = new(
+        "Playback.DeviceNotConnected",
+        "The device to play on isn't online.");
+
     public static readonly Error InvalidPlayedAtDate = new(
         "Playback.InvalidPlayedAtDate",
         "The specified played at date is invalid.");

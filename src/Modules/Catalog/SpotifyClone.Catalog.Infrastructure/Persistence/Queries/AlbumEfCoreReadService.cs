@@ -403,7 +403,7 @@ internal sealed class AlbumEfCoreReadService(
         }
 
         PagedList<Album> pagedAlbums = await query
-        .OrderBy(a => a.CreatedAtUtc)
+        .OrderByDescending(a => a.CreatedAtUtc)
         .ToPagedListAsync(pagination, cancellationToken);
 
         // Якщо сторінка порожня - одразу повертаємо результат

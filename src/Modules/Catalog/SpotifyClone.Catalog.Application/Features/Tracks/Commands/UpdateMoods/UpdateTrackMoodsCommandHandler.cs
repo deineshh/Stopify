@@ -1,12 +1,12 @@
 ﻿using SpotifyClone.Catalog.Application.Abstractions;
 using SpotifyClone.Catalog.Application.Errors;
+using SpotifyClone.Catalog.Application.Extensions;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists;
 using SpotifyClone.Catalog.Domain.Aggregates.Moods;
 using SpotifyClone.Catalog.Domain.Aggregates.Moods.ValueObjects;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Commands;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
-using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Shared.Kernel.IDs;
 
@@ -36,10 +36,9 @@ internal sealed class UpdateTrackMoodsCommandHandler(
             track.MainArtists,
             cancellationToken);
 
-        if ((!_currentUser.IsAuthenticated || artists.Any(a => a.OwnerId?.Value != _currentUser.Id)) &&
-            !_currentUser.IsInRole(UserRoles.Admin))
+        if (!_currentUser.CanManage(track.MainArtists, artists))
         {
-            return Result.Failure<UpdateTrackMoodsCommandResult>(AlbumErrors.NotOwned);
+            return Result.Failure<UpdateTrackMoodsCommandResult>(TrackErrors.NotOwned);
         }
 
         IEnumerable<Mood> newMoods = await _unit.Moods.GetByIdsAsync(

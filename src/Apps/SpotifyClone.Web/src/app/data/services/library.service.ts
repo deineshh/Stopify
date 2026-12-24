@@ -1,17 +1,19 @@
-import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { catchError, forkJoin, map, of } from 'rxjs';
 import { AuthStore } from '@core/auth/auth.store';
 import { imageUrl } from '@core/api/media';
 import { CatalogApi } from '../api/catalog-api';
 import { PlaylistSummaryDto } from '../api/catalog.dtos';
-import { LIKED_SONGS_COVER, LibraryFilter, LibraryItem } from '../models/library.models';
+import { LIBRARY_SORTS, LIKED_SONGS_COVER, LibraryFilter, LibraryItem, LibrarySort } from '../models/library.models';
 import { FollowedArtists } from './followed-artists.service';
 import { LikedSongs } from './liked-songs.service';
 import { SavedAlbums } from './saved-albums.service';
 
 /** The API returns at most this many playlists per page; more than enough for a sidebar. */
 const LIBRARY_PAGE_SIZE = 50;
+
+const SORT_KEY = 'stopify.librarySort';
 
 /**
  * The signed-in user's library ("Your Library" sidebar): their playlists, then the ones they
@@ -73,6 +75,8 @@ export class LibraryService {
 
   readonly filter = signal<LibraryFilter | null>(null);
   readonly query = signal('');
+  /** Remembered on this device. */
+  readonly sort = signal(readStoredSort());
 
   readonly isLoading = computed(
     () => this.playlists.isLoading() || this.followedArtists.isLoading() || this.savedAlbums.isLoading(),
@@ -110,12 +114,28 @@ export class LibraryService {
   readonly visibleItems = computed(() => {
     const filter = this.filter();
     const query = this.query().trim().toLowerCase();
-    return this.items().filter(
+    return this.sorted().filter(
       (item) =>
         (filter === null || item.kind === filterToKind[filter]) &&
         (query === '' || item.title.toLowerCase().includes(query)),
     );
   });
+
+  /** Liked Songs stays on top in every order. */
+  private readonly sorted = computed(() => {
+    const sort = this.sort();
+    if (sort === 'recents') {
+      return this.items();
+    }
+    const byTitle = (a: LibraryItem, b: LibraryItem) => a.title.localeCompare(b.title);
+    const byCreator = (a: LibraryItem, b: LibraryItem) => creator(a).localeCompare(creator(b)) || byTitle(a, b);
+    const pinned = (item: LibraryItem) => (item.likedSongs ? 0 : 1);
+    return [...this.items()].sort((a, b) => pinned(a) - pinned(b) || (sort === 'creator' ? byCreator : byTitle)(a, b));
+  });
+
+  constructor() {
+    effect(() => storeSort(this.sort()));
+  }
 
   toggleFilter(filter: LibraryFilter): void {
     this.filter.update((current) => (current === filter ? null : filter));
@@ -136,6 +156,28 @@ interface LoadedPlaylist {
   playlist: PlaylistSummaryDto;
   /** Someone else's playlist the user collaborates on. */
   collaborative: boolean;
+}
+
+/** Who made it: an artist themselves, an album's artists or a playlist's owner. */
+function creator(item: LibraryItem): string {
+  return item.kind === 'artist' ? item.title : (item.subtitle ?? '');
+}
+
+function readStoredSort(): LibrarySort {
+  try {
+    const stored = globalThis.localStorage?.getItem(SORT_KEY);
+    return LIBRARY_SORTS.find((sort) => sort.id === stored)?.id ?? 'recents';
+  } catch {
+    return 'recents';
+  }
+}
+
+function storeSort(sort: LibrarySort): void {
+  try {
+    globalThis.localStorage?.setItem(SORT_KEY, sort);
+  } catch {
+    // Storage full or blocked: the order just isn't remembered.
+  }
 }
 
 const filterToKind: Record<LibraryFilter, LibraryItem['kind']> = {

@@ -1,5 +1,6 @@
 ﻿using SpotifyClone.Catalog.Application.Abstractions;
 using SpotifyClone.Catalog.Application.Errors;
+using SpotifyClone.Catalog.Application.Extensions;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums.ValueObjects;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists;
@@ -7,7 +8,6 @@ using SpotifyClone.Catalog.Domain.Aggregates.Tracks;
 using SpotifyClone.Catalog.Domain.Services;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Commands;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
-using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Shared.Kernel.IDs;
 
@@ -38,8 +38,7 @@ internal sealed class RemoveTrackFromAlbumCommandHandler(
             album.MainArtists,
             cancellationToken);
 
-        if ((!_currentUser.IsAuthenticated || artists.Any(a => a.OwnerId?.Value != _currentUser.Id)) &&
-            !_currentUser.IsInRole(UserRoles.Admin))
+        if (!_currentUser.CanManage(album.MainArtists, artists))
         {
             return Result.Failure<RemoveTrackFromAlbumCommandResult>(AlbumErrors.NotOwned);
         }

@@ -45,20 +45,13 @@ describe('PlaylistPage', () => {
     return { fixture, http, el: fixture.nativeElement as HTMLElement };
   }
 
-  /** Answers the per-song requests; ids starting with "gone" fail like deleted songs. */
+  /** Answers the request for the songs; ids starting with "gone" are missing like deleted songs. */
   function flushTracks(http: HttpTestingController, ids: string[]) {
-    for (const id of ids) {
-      const req = http.expectOne(`/api/v1/tracks/${id}`);
-      if (id.startsWith('gone')) {
-        req.flush(null, { status: 404, statusText: 'Not Found' });
-      } else {
-        req.flush(trackDto(id, 'a1', { title: `Song ${id}` }));
-      }
+    if (ids.length) {
+      const req = http.expectOne((r) => r.url === '/api/v1/tracks/batch');
+      expect(req.request.params.getAll('ids')).toEqual(ids);
+      req.flush(ids.filter((id) => !id.startsWith('gone')).map((id) => trackDto(id, 'a1', { title: `Song ${id}` })));
     }
-    if (ids.some((id) => !id.startsWith('gone'))) {
-      return Promise.resolve().then(() => undefined);
-    }
-    return undefined;
   }
 
   async function flushAlbum(http: HttpTestingController) {
@@ -119,7 +112,7 @@ describe('PlaylistPage', () => {
     flushLibrary(http);
     http.expectOne('/api/v1/playlists/p1').flush(details('u1', [{ id: 't1', position: 1 }]));
     await settle();
-    http.expectOne('/api/v1/tracks/t1').flush(trackDto('t1'));
+    flushTracks(http, ['t1']);
     http.expectOne('/api/v1/albums/a1').flush(albumDto('a1', 'BAKPAKK'));
     await settle();
     fixture.detectChanges();

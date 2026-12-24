@@ -7,6 +7,15 @@ export const LIBRARY_FILTERS: readonly { id: LibraryFilter; label: string }[] = 
   { id: 'albums', label: 'Albums' },
 ];
 
+export type LibrarySort = 'recents' | 'alphabetical' | 'creator';
+
+/** The "Sort by" menu of Your Library. */
+export const LIBRARY_SORTS: readonly { id: LibrarySort; label: string }[] = [
+  { id: 'recents', label: 'Recents' },
+  { id: 'alphabetical', label: 'Alphabetical' },
+  { id: 'creator', label: 'Creator' },
+];
+
 export interface LibraryItem {
   id: string;
   title: string;

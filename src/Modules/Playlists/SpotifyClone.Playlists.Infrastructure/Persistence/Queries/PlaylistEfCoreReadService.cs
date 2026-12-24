@@ -207,15 +207,17 @@ internal sealed class PlaylistEfCoreReadService(
             }
         }
 
-        var playlistsProjection = query.Select(p => new
-        {
-            p.Id,
-            p.Name,
-            p.Description,
-            p.IsPublic,
-            p.OwnerId,
-            p.Cover
-        });
+        var playlistsProjection = query
+            .OrderByDescending(p => p.CreatedAtUtc)
+            .Select(p => new
+            {
+                p.Id,
+                p.Name,
+                p.Description,
+                p.IsPublic,
+                p.OwnerId,
+                p.Cover
+            });
 
         var pagedPlaylists = await playlistsProjection.ToPagedListAsync(pagination, cancellationToken);
         var playlistIds = pagedPlaylists.Items.Select(p => p.Id).ToList();

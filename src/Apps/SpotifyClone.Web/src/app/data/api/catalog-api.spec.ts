@@ -31,6 +31,26 @@ describe('CatalogApi', () => {
     expect(result.totalCount).toBe(21);
   });
 
+  it('looks up any number of tracks and albums, as many at a time as the API takes', async () => {
+    const ids = Array.from({ length: 101 }, (_, i) => `t${i}`);
+    const tracks = firstValueFrom(api.tracksByIds(ids));
+    const [first, second] = http.match((req) => req.url === '/api/v1/tracks/batch');
+    expect(first.request.params.getAll('ids')?.length).toBe(100);
+    expect(second.request.params.getAll('ids')).toEqual(['t100']);
+    second.flush([{ id: 't100' }]);
+    first.flush([{ id: 't0' }, { id: 't1' }]);
+    // In the order asked for, whichever answer came first.
+    expect((await tracks).map((track) => track.id)).toEqual(['t0', 't1', 't100']);
+
+    const albums = firstValueFrom(api.albumsByIds(['a1', 'a2']));
+    const request = http.expectOne((req) => req.url === '/api/v1/albums');
+    expect(request.request.params.toString()).toBe('ids=a1&ids=a2&pageSize=50');
+    request.flush([{ id: 'a2' }]);
+    expect((await albums).map((album) => album.id)).toEqual(['a2']);
+
+    expect(await firstValueFrom(api.tracksByIds([]))).toEqual([]);
+  });
+
   it('hits the detail, me and search endpoints', () => {
     api.playlist('p1').subscribe();
     api.myPlaylists().subscribe();

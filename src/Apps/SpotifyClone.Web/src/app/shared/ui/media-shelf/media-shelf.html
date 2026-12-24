@@ -6,26 +6,35 @@
     }
     <h2 class="track-group__header-group--title-text" [id]="titleId()">{{ data.title }}</h2>
   </div>
-  @if (data.showAllLabel) {
-    <a class="track-group__header-group--show-all-anchor" href="" (click)="$event.preventDefault()">
-      <span class="track-group__header-group--show-all-span">{{ data.showAllLabel }}</span>
+  @if (data.more; as more) {
+    <a class="track-group__header-group--show-all-anchor" [routerLink]="more.link">
+      <span class="track-group__header-group--show-all-span">{{ more.label }}</span>
     </a>
+  } @else if (row.hasMore()) {
+    <button
+      class="track-group__header-group--show-all-anchor"
+      type="button"
+      [attr.aria-expanded]="expanded()"
+      (click)="expanded.set(!expanded())"
+    >
+      <span class="track-group__header-group--show-all-span">{{ expanded() ? 'Show less' : 'Show all' }}</span>
+    </button>
   }
 </div>
 
 @if (data.filters?.length) {
   <div class="track-group__filter-group" role="group" [attr.aria-label]="data.title + ' filters'">
-    @for (filter of data.filters; track filter) {
+    @for (filter of data.filters; track filter.label) {
       <button appFilterChip [active]="filter === activeFilter()" (click)="activeFilter.set(filter)">
-        {{ filter }}
+        {{ filter.label }}
       </button>
     }
   </div>
 }
 
 <div class="track-group__main-group">
-  <div class="track-items" role="list" appSingleRow>
-    @for (item of data.items; track item.id) {
+  <div #row="appSingleRow" class="track-items" role="list" appSingleRow [class.expanded]="expanded()">
+    @for (item of items(); track item.id) {
       <app-media-card [item]="item" />
     }
   </div>

@@ -126,6 +126,27 @@ describe('LibrarySidebar', () => {
     expect(toggle).toHaveBeenCalledWith({ kind: 'album', id: 'a1' });
   });
 
+  it('sorts from its menu and opens the full page', async () => {
+    const { el, http, render } = setup('authenticated');
+    flushLibrary(http, [playlist('p1', 'Road trip'), playlist('p2', 'Night drive')]);
+    await render();
+    const button = el.querySelector<HTMLButtonElement>('.left-sidebar__sort--btn')!;
+    expect(button.textContent).toContain('Recents');
+
+    button.click();
+    await render();
+    const options = [...document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container [role="menuitemradio"]')];
+    expect(options.map((option) => option.textContent?.trim())).toEqual(['Recents', 'Alphabetical', 'Creator']);
+    expect(options[0].getAttribute('aria-checked')).toBe('true');
+    options[1].click();
+    await render();
+    expect(button.textContent).toContain('Alphabetical');
+    expect(el.querySelector('.left-sidebar__main-item')?.getAttribute('title')).toBe('Night drive');
+    localStorage.removeItem('stopify.librarySort');
+
+    expect(el.querySelector('.left-sidebar__title-bar--expand-btn')?.getAttribute('href')).toBe('/collection');
+  });
+
   it('invites a new user to create a playlist', async () => {
     const { el, http, render } = setup('authenticated');
     flushLibrary(http);

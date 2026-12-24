@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { injectApiUrl } from '@core/api/api.config';
-import { Page, PageRequest, toPage } from '@core/api/pagination';
+import { Page, PageRequest, fetchByIds, toPage } from '@core/api/pagination';
 import {
   AlbumDetailsDto,
   AlbumSummaryDto,
@@ -20,7 +20,12 @@ import {
 type QueryValue = string | number | boolean | readonly string[] | null | undefined;
 type Query = Record<string, QueryValue>;
 
+/** What the API takes in one lookup by id. */
+const MAX_TRACK_IDS = 100;
+const MAX_ALBUM_IDS = 50;
+
 export interface AlbumFilters {
+  ids?: readonly string[];
   title?: string;
   type?: string;
   mainArtistIds?: readonly string[];
@@ -67,6 +72,13 @@ export class CatalogApi {
     return this.http.get<AlbumDetailsDto>(this.url(`/albums/${encodeURIComponent(id)}`));
   }
 
+  /** Any number of albums, in no particular order. Ones the user can't see are left out. */
+  albumsByIds(ids: readonly string[]): Observable<AlbumSummaryDto[]> {
+    return fetchByIds(ids, MAX_ALBUM_IDS, (batch) =>
+      this.albums({ ids: batch }, { pageSize: MAX_ALBUM_IDS }).pipe(map((page) => page.items)),
+    );
+  }
+
   artists(filters: ArtistFilters = {}, page: PageRequest = {}): Observable<Page<ArtistSummaryDto>> {
     return this.list<ArtistSummaryDto>('/artists', { ...filters }, page);
   }
@@ -81,6 +93,13 @@ export class CatalogApi {
 
   track(id: string): Observable<TrackDetailsDto> {
     return this.http.get<TrackDetailsDto>(this.url(`/tracks/${encodeURIComponent(id)}`));
+  }
+
+  /** Any number of tracks, in the order given. Ones that don't exist (any more) are left out. */
+  tracksByIds(ids: readonly string[]): Observable<TrackSummaryDto[]> {
+    return fetchByIds(ids, MAX_TRACK_IDS, (batch) =>
+      this.http.get<TrackSummaryDto[]>(this.url('/tracks/batch'), { params: toParams({ ids: batch }) }),
+    );
   }
 
   genres(page: PageRequest = {}): Observable<Page<GenreSummaryDto>> {
@@ -99,7 +118,6 @@ export class CatalogApi {
     return this.http.get<PlaylistDetailsDto>(this.url(`/playlists/${encodeURIComponent(id)}`));
   }
 
-  /** The signed-in user's playlists (requires a session). */
   /**
    * The signed-in user's playlists. `type` picks a kind (`LikedTracks` is the Liked Songs system
    * playlist the API creates for every account; `UserCreated` the ones they made).

@@ -11,6 +11,7 @@ Base URL: `/api/v1`
 | `POST` | `/accounts/auth/register` | Register a new user account       | `RegisterUserRequest`       | `RegisterUserResponse`       |
 | `POST` | `/accounts/auth/login`    | Log in and obtain tokens          | `LoginUserRequest`          | `LoginUserResponse`          |
 | `POST` | `/accounts/auth/logout`   | Log out and revoke current tokens | `LogoutUserRequest`         | `LogoutUserResponse`         |
+| `POST` | `/auth/logout/everywhere` | Log out on all devices            | -                           | -                            |
 | `POST` | `/accounts/auth/refresh`  | Rotate refresh token              | `RotateRefreshTokenRequest` | `RotateRefreshTokenResponse` |
 | `POST` | `/accounts/auth/revoke`   | Revoke a refresh token            | `RevokeRefreshTokenRequest` | `RevokeRefreshTokenResponse` |
 
@@ -176,13 +177,15 @@ Base URL: `/api/v1`
 | `PUT`   | `/me/playback/volume`          | Say how loud this device is, for the others to show | `ReportDeviceVolumeRequest` | - |
 | `POST`  | `/me/playback/next`            | Play the next track, or jump ahead to one in the queue | `SkipToNextTrackRequest` | `SkipToTrackResponse` |
 
-A device listens to the SignalR hub `/hubs/streaming`: `ReceiveStartPlayback`, `ReceiveStopPlayback` and `ReceivePlaybackControl` tell it what to do; `ReceivePlaybackChanged` and `ReceiveDevicesChanged` say that there's something new to show.
+A device listens to the SignalR hub `/hubs/streaming`: `ReceiveStartPlayback`, `ReceiveStopPlayback` and `ReceivePlaybackControl` tell it what to do; `ReceivePlaybackChanged` and `ReceiveDevicesChanged` say that there's something new to show; `ReceiveLogout` says that the user has logged out everywhere.
 
 ### History & Likes
 
 | Method   | Endpoint                            | Description                               | Request Body                     | Response                   |
 | :------- | :---------------------------------- | :---------------------------------------- | :------------------------------- | :------------------------- |
 | `GET`    | `/me/playback/history`              | List recently played albums, playlists and artists | Pagination (Query)      | `RecentlyPlayedResponse[]` |
+| `GET`    | `/me/top/tracks?limit={n}`          | List most played tracks of the last four weeks | -                           | `TrackSummary[]`           |
+| `GET`    | `/me/top/artists?limit={n}`         | List most played artists of the last four weeks | -                          | `ArtistSummary[]`          |
 | `POST`   | `/streaming/likes/tracks/{trackId}` | Like a track                              | -                                | `LikeTrackResponse`        |
 | `DELETE` | `/streaming/likes/tracks/{trackId}` | Unlike a track                            | -                                | `UnlikeTrackResponse`      |
 | `GET`    | `/streaming/likes/tracks`           | List liked tracks                         | `ListLikedTracksRequest` (Query) | `ListLikedTracksResponse`  |

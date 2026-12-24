@@ -1,0 +1,52 @@
+<form class="dialog edit-profile" (submit)="save($event)">
+  <div class="dialog__header">
+    <h2 id="edit-profile-title" class="dialog__title">Edit profile</h2>
+    <button class="dialog__close" type="button" title="Close" (click)="ref.close(false)">
+      <fa-icon [icon]="['fas', 'xmark']" />
+    </button>
+  </div>
+
+  @if (error(); as message) {
+    <p class="dialog__error" role="alert">{{ message }}</p>
+  }
+
+  <div class="dialog__photo-form">
+    <app-photo-field
+      shape="circle"
+      icon="user"
+      [current]="avatar"
+      [removable]="!!avatar"
+      [disabled]="saving()"
+      [(photo)]="photo"
+      [(removed)]="removePhoto"
+      (problem)="error.set($event)"
+    />
+
+    <div class="dialog__fields">
+      <label class="dialog__field">
+        <span class="dialog__label">Name</span>
+        <input
+          class="dialog__input"
+          name="name"
+          autocomplete="nickname"
+          [maxLength]="nameMax"
+          [value]="name()"
+          [attr.aria-invalid]="nameMissing()"
+          aria-describedby="edit-profile-name-hint"
+          (input)="name.set($any($event.target).value)"
+          cdkFocusInitial
+        />
+        <span id="edit-profile-name-hint" class="dialog__hint" [class.dialog__hint--error]="nameMissing()">
+          {{ nameMissing() ? 'Enter a name for your profile.' : name().length + '/' + nameMax }}
+        </span>
+      </label>
+      <p class="dialog__text">Everyone can see your name and photo.</p>
+    </div>
+  </div>
+
+  <div class="dialog__actions">
+    <button class="dialog__btn dialog__btn--primary" type="submit" [disabled]="!canSave()">
+      {{ uploading() ? 'Uploading photo…' : saving() ? 'Saving…' : 'Save' }}
+    </button>
+  </div>
+</form>

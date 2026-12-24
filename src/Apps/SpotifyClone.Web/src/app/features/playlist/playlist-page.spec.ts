@@ -95,6 +95,7 @@ describe('PlaylistPage', () => {
     const { el } = await setup('someone-else');
     expect(el.querySelector('.playlist-page__info-section--title-btn')).toBeNull();
     expect(el.querySelector('.playlist-page__info-section--title')?.textContent?.trim()).toBe('Road trip');
+    expect(el.querySelector('.playlist-page__info-section--author-anchor')?.getAttribute('href')).toBe('/user/someone-else');
     el.querySelector<HTMLButtonElement>('.playlist-page__main-section--more-options-btn')!.click();
     await settle();
     const labels = [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());

@@ -143,10 +143,9 @@ export class PlaylistPage {
     }
     const items: CollectionMetaItem[] = [];
     const owner = this.auth.user();
-    if (owner && owner.id === playlist.ownerId) {
-      items.push({ text: owner.displayName, link: ['/collection'] });
-    } else if (playlist.ownerName) {
-      items.push({ text: playlist.ownerName });
+    const ownerName = owner?.id === playlist.ownerId ? owner.displayName : playlist.ownerName;
+    if (ownerName) {
+      items.push({ text: ownerName, link: ['/user', playlist.ownerId] });
     }
     const collaborators = this.collaborators();
     if (collaborators.length) {

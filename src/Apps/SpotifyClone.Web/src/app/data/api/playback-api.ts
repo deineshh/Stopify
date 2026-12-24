@@ -5,6 +5,7 @@ import { injectApiUrl } from '@core/api/api.config';
 import { toApiError } from '@core/api/api-error';
 import { Page, PageRequest, pageParams, toPage } from '@core/api/pagination';
 import { PlaybackControl } from '@core/playback/playback-signals';
+import { ArtistSummaryDto, TrackSummaryDto } from './catalog.dtos';
 import {
   DeviceDto,
   PlaybackQueueDto,
@@ -114,6 +115,16 @@ export class PlaybackApi {
 
   removeFromQueue(trackId: string): Observable<void> {
     return this.http.delete<void>(this.url(`/me/playback/queue/${encodeURIComponent(trackId)}`));
+  }
+
+  /** What the user has played the most in the last four weeks. */
+  topTracks(limit: number): Observable<TrackSummaryDto[]> {
+    return this.http.get<TrackSummaryDto[]>(this.url('/me/top/tracks'), { params: { limit } });
+  }
+
+  /** Who the user has listened to the most in the last four weeks. */
+  topArtists(limit: number): Observable<ArtistSummaryDto[]> {
+    return this.http.get<ArtistSummaryDto[]>(this.url('/me/top/artists'), { params: { limit } });
   }
 
   /** The albums, playlists and artists the user played from, each once, the last played first. */

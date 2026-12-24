@@ -9,7 +9,7 @@
   [title]="user?.displayName ?? 'Account'"
   (click)="toggle()"
 >
-  @if (user?.avatar?.url; as avatar) {
+  @if (auth.avatar(); as avatar) {
     <img class="global-header__user-widget--img" [src]="avatar" alt="" />
   } @else {
     <span class="global-header__user-widget--span">{{ auth.initial() }}</span>
@@ -18,11 +18,9 @@
 
 @if (open()) {
   <div id="user-menu" class="user-menu" role="menu" [attr.aria-label]="user?.displayName ?? 'Account'">
-    <a class="user-menu__item" role="menuitem" href="" (click)="$event.preventDefault(); close()">
-      <span>Account</span>
-      <fa-icon class="user-menu__external" [icon]="['fas', 'up-right-from-square']" />
-    </a>
-    <a class="user-menu__item" role="menuitem" routerLink="/collection" (click)="close()">Profile</a>
+    @if (user) {
+      <a class="user-menu__item" role="menuitem" [routerLink]="['/user', user.id]" (click)="close()">Profile</a>
+    }
     @if (installApp.available()) {
       <button class="user-menu__item" role="menuitem" type="button" (click)="install()">Install app</button>
     }

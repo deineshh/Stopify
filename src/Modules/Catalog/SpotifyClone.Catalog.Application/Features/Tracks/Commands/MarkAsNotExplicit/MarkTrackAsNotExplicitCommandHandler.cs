@@ -1,10 +1,10 @@
 ﻿using SpotifyClone.Catalog.Application.Abstractions;
 using SpotifyClone.Catalog.Application.Errors;
+using SpotifyClone.Catalog.Application.Extensions;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Commands;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
-using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Shared.Kernel.IDs;
 
@@ -34,10 +34,9 @@ internal sealed class MarkTrackAsNotExplicitCommandHandler(
             track.MainArtists,
             cancellationToken);
 
-        if ((!_currentUser.IsAuthenticated || artists.Any(a => a.OwnerId?.Value != _currentUser.Id)) &&
-            !_currentUser.IsInRole(UserRoles.Admin))
+        if (!_currentUser.CanManage(track.MainArtists, artists))
         {
-            return Result.Failure<MarkTrackAsNotExplicitCommandResult>(AlbumErrors.NotOwned);
+            return Result.Failure<MarkTrackAsNotExplicitCommandResult>(TrackErrors.NotOwned);
         }
 
         track.MarkAsNotExplicit();

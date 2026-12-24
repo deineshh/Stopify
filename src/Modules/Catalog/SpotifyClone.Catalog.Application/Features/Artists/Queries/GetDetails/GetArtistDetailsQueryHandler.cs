@@ -30,7 +30,7 @@ internal sealed class GetArtistDetailsQueryHandler(
         }
 
         if (artist.Status == ArtistStatus.Banned.Value &&
-            !_currentUser.IsAuthenticated && artist.OwnerId != _currentUser.Id &&
+            (!_currentUser.IsAuthenticated || artist.OwnerId != _currentUser.Id) &&
             !_currentUser.IsInRole(UserRoles.Admin))
         {
             return Result.Failure<ArtistDetails>(ArtistErrors.Banned);

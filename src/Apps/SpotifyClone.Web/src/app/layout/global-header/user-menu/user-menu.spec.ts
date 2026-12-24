@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { UserMenu } from './user-menu';
 import { AppearanceStore } from '@core/appearance/appearance.store';
+import { InstallApp } from '@core/install/install-app';
 import { provideTestDefaults } from '../../../testing/test-providers';
 import { mockAuthStore } from '../../../testing/auth-store.mock';
 
@@ -33,6 +34,22 @@ describe('UserMenu', () => {
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
     // Account, Profile, Skin, Theme, Log out.
     expect(el.querySelectorAll('[role="menuitem"]').length).toBe(5);
+  });
+
+  it('installs the app where the browser can', () => {
+    const { fixture, el, trigger } = setup();
+    const installApp = TestBed.inject(InstallApp);
+    installApp.watch();
+    const prompt = vi.fn().mockResolvedValue(undefined);
+    window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt }));
+    trigger.click();
+    fixture.detectChanges();
+
+    const item = [...el.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((b) => b.textContent === 'Install app');
+    item!.click();
+    fixture.detectChanges();
+    expect(prompt).toHaveBeenCalled();
+    expect(el.querySelector('[role="menu"]')).toBeNull();
   });
 
   it('switches skin and theme from their lists', () => {

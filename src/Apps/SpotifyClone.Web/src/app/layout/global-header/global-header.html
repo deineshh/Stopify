@@ -62,12 +62,14 @@
 </section>
 
 <section class="global-header__right-section">
-  <a class="global-header__install-app--anchor global-header__btn-base" href="" draggable="false" (click)="$event.preventDefault()">
-    <span class="global-header__install-app--span">
-      <fa-icon [icon]="['fas', 'arrow-down']" />
-    </span>
-    <span class="global-header__install-app--text">Install App</span>
-  </a>
+  @if (installApp.available()) {
+    <button class="global-header__install-app--anchor global-header__btn-base" type="button" (click)="installApp.install()">
+      <span class="global-header__install-app--span">
+        <fa-icon [icon]="['fas', 'arrow-down']" />
+      </span>
+      <span class="global-header__install-app--text">Install App</span>
+    </button>
+  }
   @switch (auth.status()) {
     @case ('authenticated') {
       <div class="global-header__right-group--btns">

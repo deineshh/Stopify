@@ -99,6 +99,7 @@ export class AppearanceStore {
     this.linkStylesheet(document, this.skin().stylesheet);
     document.documentElement.setAttribute('data-skin', this.skin().id);
     document.documentElement.setAttribute('data-theme', this.theme().id);
+    document.head.querySelector('meta[name="theme-color"]')?.setAttribute('content', this.theme().background);
   }
 
   /**

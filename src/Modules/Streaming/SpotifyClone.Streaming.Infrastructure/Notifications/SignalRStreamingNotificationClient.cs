@@ -70,6 +70,13 @@ internal sealed class SignalRStreamingNotificationClient(
         }
     }
 
+    public Task SendLogoutSignalAsync(
+        UserId userId,
+        CancellationToken cancellationToken = default)
+        => _hubContext.Clients
+            .User(userId.Value.ToString())
+            .SendAsync("ReceiveLogout", cancellationToken);
+
     public Task SendDevicesChangedSignalAsync(
         UserId userId,
         CancellationToken cancellationToken = default)

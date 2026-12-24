@@ -75,6 +75,32 @@ partial class LibraryAppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("saved_albums", "library");
             });
 
+        modelBuilder.Entity("SpotifyClone.Library.Domain.Aggregates.SavedPlaylists.SavedPlaylist", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<Guid>("PlaylistId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("playlist_id");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("UserId", "PlaylistId")
+                    .IsUnique();
+
+                b.ToTable("saved_playlists", "library");
+            });
+
         modelBuilder.Entity("SpotifyClone.Shared.BuildingBlocks.Application.Outbox.OutboxMessage", b =>
             {
                 b.Property<Guid>("Id")

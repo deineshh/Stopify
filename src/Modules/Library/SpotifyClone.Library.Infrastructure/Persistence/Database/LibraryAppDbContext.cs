@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SpotifyClone.Library.Domain.Aggregates.FollowedArtists;
 using SpotifyClone.Library.Domain.Aggregates.SavedAlbums;
+using SpotifyClone.Library.Domain.Aggregates.SavedPlaylists;
 using SpotifyClone.Shared.BuildingBlocks.Infrastructure.Persistence.Database;
 
 namespace SpotifyClone.Library.Infrastructure.Persistence.Database;
@@ -9,6 +10,7 @@ public sealed class LibraryAppDbContext(DbContextOptions<LibraryAppDbContext> op
     : ApplicationDbContext<LibraryAppDbContext>("library", options)
 {
     public DbSet<SavedAlbum> SavedAlbums => Set<SavedAlbum>();
+    public DbSet<SavedPlaylist> SavedPlaylists => Set<SavedPlaylist>();
     public DbSet<FollowedArtist> FollowedArtists => Set<FollowedArtist>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

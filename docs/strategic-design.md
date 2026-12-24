@@ -131,12 +131,17 @@ Supporting because it only feeds the catalog: the music itself stays owned by th
 ## User Library Subdomain (Supporting)
 
 Capabilities for keeping a personal collection next to the user's playlists.
-Supporting because it only points to the catalog: albums and artists stay owned by the Music Catalog subdomain.
+Supporting because it only points to music that others own: albums and artists stay in the Music Catalog subdomain, playlists in the Playlists subdomain.
 
 ### Saved Albums
 
 - Save/remove album
 - List saved albums
+
+### Saved Playlists
+
+- Save/remove someone else's playlist
+- List saved playlists
 
 ### Followed Artists
 

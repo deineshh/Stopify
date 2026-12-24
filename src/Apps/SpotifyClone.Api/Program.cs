@@ -25,6 +25,8 @@ using SpotifyClone.Catalog.Infrastructure.Persistence.Initialization;
 using SpotifyClone.Ingestion.Infrastructure.DependencyInjection;
 using SpotifyClone.Ingestion.Infrastructure.Notifications;
 using SpotifyClone.Ingestion.Infrastructure.Persistence.Database;
+using SpotifyClone.Library.Infrastructure.DependencyInjection;
+using SpotifyClone.Library.Infrastructure.Persistence.Database;
 using SpotifyClone.Playlists.Infrastructure.DependencyInjection;
 using SpotifyClone.Playlists.Infrastructure.Persistence.Database;
 using SpotifyClone.Search.Infrastructure.DependencyInjection;
@@ -48,6 +50,7 @@ builder.Services.AddPlaylistsModule(builder.Configuration);
 builder.Services.AddBillingModule(builder.Configuration);
 builder.Services.AddSearchModule(builder.Configuration);
 builder.Services.AddIngestionModule(builder.Configuration);
+builder.Services.AddLibraryModule(builder.Configuration);
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -258,6 +261,9 @@ if (app.Environment.IsDevelopment())
 
         IngestionAppDbContext ingestionDb = services.GetRequiredService<IngestionAppDbContext>();
         await ingestionDb.Database.MigrateAsync();
+
+        LibraryAppDbContext libraryDb = services.GetRequiredService<LibraryAppDbContext>();
+        await libraryDb.Database.MigrateAsync();
     }
 
     app.UseHttpsRedirection();

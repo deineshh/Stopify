@@ -29,7 +29,7 @@ High-level structure:
 - `src/Apps/SpotifyClone.Api`  
   HTTP API host, authentication/authorization setup, middleware, OpenAPI, module wiring.
 - `src/Modules/*`  
-  Business modules (`Accounts`, `Catalog`, `Playlists`, `Streaming`, `Billing`, `Search`) with dedicated layers.
+  Business modules (`Accounts`, `Catalog`, `Playlists`, `Streaming`, `Library`, `Billing`, `Search`) with dedicated layers.
 - `src/Shared/BuildingBlocks/*`  
   Reusable primitives (aggregate root, value object, domain event), application abstractions, infrastructure utilities.
 - `src/Shared/Kernel/*`  
@@ -79,6 +79,11 @@ The domain model is organized by bounded context. Aggregate roots own invariants
 - **Aggregate Root:** `Subscription`
 - **Purpose:** subscription status and billing period lifecycle
 - **Key concepts:** user-to-subscription mapping and external provider identity binding
+
+### Library Bounded Context
+- **Aggregate Roots:** `SavedAlbum`, `FollowedArtist`
+- **Purpose:** the user's personal collection
+- **Key concepts:** references to catalog albums and artists by id, unique per user
 
 ### Search Bounded Context
 - **Purpose:** unified search and reindexing workflows
@@ -144,6 +149,8 @@ Implemented core features:
 - Artist moderation/admin actions (ban/unban/verify/unverify).
 - Playlist CRUD, cover updates, collaborators, and track reorder/add/remove.
 - Current user playlists and current user tracks endpoints.
+- Personal library: saved albums and followed artists.
+- Recently played albums and playlists.
 - Playback controls (play, pause, resume, seek, next/previous, shuffle/repeat, queue operations).
 - Media upload/access endpoints for audio and images.
 - Unified search endpoint and reindex endpoint.
@@ -172,6 +179,7 @@ Main entities/aggregates:
 - Playlists: `playlists`, `playlist_tracks`, `playlist_collaborators`, reference tables.
 - Streaming: `audio_assets`, `image_assets`, `playback_history_entries`, playback entities.
 - Billing: `subscriptions`.
+- Library: `saved_albums`, `followed_artists`.
 - Cross-cutting module outbox tables with processed timestamp indexing.
 
 Notable relationships and constraints visible in EF mappings:
@@ -241,6 +249,7 @@ In Development, the API applies migrations automatically at startup for module D
 - Catalog
 - Playlists
 - Billing
+- Library
 
 No manual migration command is required for the default development flow.
 
@@ -255,6 +264,7 @@ Main route groups implemented:
 - **Admin catalog:** `/admin/artists/*`, `/admin/genres/*`, `/admin/moods/*`
 - **Playlists:** `/playlists/*`, `/me/playlists`
 - **Playback:** `/me/playback/*`
+- **Library:** `/me/albums`, `/me/following/artists`
 - **Media:** `/media/audio`, `/media/images`
 - **Search:** `/search`, `/search/reindex`
 - **Shared read endpoints:** `/shared/*`

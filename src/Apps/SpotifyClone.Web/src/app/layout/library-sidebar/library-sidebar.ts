@@ -17,10 +17,14 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { AuthStore } from '@core/auth/auth.store';
 import { canUploadMusic } from '@core/auth/auth.guards';
 import { LayoutStore } from '@core/layout/layout.store';
-import { LibraryService } from '@data/services/library.service';
-import { LibraryFilter, LibraryItem } from '@data/models/library.models';
+import { LIBRARY_FILTERS, LibraryItem } from '@data/models/library.models';
+import { PlaybackTarget } from '@data/models/player.models';
 import { PlaylistRef } from '@data/models/playlist.models';
+import { FollowedArtists } from '@data/services/followed-artists.service';
+import { LibraryService } from '@data/services/library.service';
+import { PlayerService } from '@data/services/player.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
+import { SavedAlbums } from '@data/services/saved-albums.service';
 import { PlaylistMenu } from '@shared/ui/menus/playlist-menu';
 
 /** "Your Library" panel (left sidebar on desktop, the Library tab on phones). */
@@ -49,12 +53,12 @@ export class LibrarySidebar {
   protected readonly layout = inject(LayoutStore);
   protected readonly library = inject(LibraryService);
   protected readonly auth = inject(AuthStore);
+  protected readonly player = inject(PlayerService);
   private readonly editor = inject(PlaylistEditor);
+  private readonly followedArtists = inject(FollowedArtists);
+  private readonly savedAlbums = inject(SavedAlbums);
 
-  protected readonly filters: readonly { id: LibraryFilter; label: string }[] = [
-    { id: 'playlists', label: 'Playlists' },
-    { id: 'artists', label: 'Artists' },
-  ];
+  protected readonly filters = LIBRARY_FILTERS;
 
   /** Creators and admins also get "Upload music" in the Create menu. */
   protected readonly canUpload = computed(() => canUploadMusic(this.auth.user()));
@@ -65,11 +69,28 @@ export class LibrarySidebar {
   ];
 
   protected readonly searchOpen = signal(false);
-  /** The playlist whose menu is open stays highlighted. */
+  /** The row whose menu is open stays highlighted. */
   protected readonly menuItemId = signal<string | null>(null);
 
   protected kindLabel(item: LibraryItem): string {
-    return item.kind === 'playlist' ? 'Playlist' : 'Artist';
+    switch (item.kind) {
+      case 'playlist':
+        return 'Playlist';
+      case 'artist':
+        return 'Artist';
+      case 'album':
+        return item.albumType ?? 'Album';
+    }
+  }
+
+  protected target(item: LibraryItem): PlaybackTarget {
+    return { kind: item.kind, id: item.id };
+  }
+
+  /** Unfollows the artist or removes the saved album (the menu of their rows). */
+  protected remove(item: LibraryItem): void {
+    const entries = item.kind === 'artist' ? this.followedArtists : this.savedAlbums;
+    entries.toggle(item);
   }
 
   /** Creates "My Playlist #N" and opens it (guests are sent to log in). The empty-library card calls this directly. */

@@ -58,18 +58,19 @@ export function releaseYear(date: string | null | undefined): string | undefined
   return Number.isFinite(year) ? String(year) : undefined;
 }
 
+/** The API's `AlbumType`: "single", "extended_play" and "long_play" ("empty" while it has no songs). */
 export function albumKind(type: string | null | undefined): MediaKind {
   switch (type?.toLowerCase()) {
     case 'single':
       return 'single';
-    case 'ep':
+    case 'extended_play':
       return 'ep';
     default:
       return 'album';
   }
 }
 
-/** "single" → "Single", "ep" → "EP". */
+/** "single" → "Single", "extended_play" → "EP". */
 export function albumTypeLabel(type: string | null | undefined): string {
   const kind = albumKind(type);
   return kind === 'ep' ? 'EP' : kind.charAt(0).toUpperCase() + kind.slice(1);

@@ -17,6 +17,11 @@ export interface PageRequest {
   pageSize?: number;
 }
 
+/** The query parameters of a {@link PageRequest}: only the ones that are set. */
+export function pageParams({ page, pageSize }: PageRequest): Record<string, number> {
+  return { ...(page !== undefined && { page }), ...(pageSize !== undefined && { pageSize }) };
+}
+
 /** Builds a {@link Page} from a list response, tolerating a missing or malformed header. */
 export function toPage<T>(items: T[] | null, headers: HttpHeaders, request: PageRequest = {}): Page<T> {
   const list = items ?? [];

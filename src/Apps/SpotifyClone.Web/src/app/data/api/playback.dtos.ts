@@ -1,4 +1,4 @@
-import { TrackSummaryDto } from './catalog.dtos';
+import { AlbumSummaryDto, PlaylistSummaryDto, TrackSummaryDto } from './catalog.dtos';
 
 /** Contexts the API can build a queue from. ("search" exists too but can't be started yet.) */
 export type PlaybackContextType = 'album' | 'playlist';
@@ -37,4 +37,12 @@ export interface PlaybackSessionDto {
 export interface PlaybackQueueDto {
   currentTrack: TrackSummaryDto | null;
   tracksInQueue: TrackSummaryDto[];
+}
+
+/** An album or a playlist the user played from, as `contextType` says; the other one is null. */
+export interface RecentlyPlayedDto {
+  contextType: PlaybackContextType;
+  playedAtUtc: string;
+  album: AlbumSummaryDto | null;
+  playlist: PlaylistSummaryDto | null;
 }

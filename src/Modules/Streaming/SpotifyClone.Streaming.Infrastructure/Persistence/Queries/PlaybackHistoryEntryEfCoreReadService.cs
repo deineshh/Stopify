@@ -1,4 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
+using SpotifyClone.Shared.BuildingBlocks.Infrastructure.Persistence.Extensions;
+using SpotifyClone.Shared.Kernel.IDs;
 using SpotifyClone.Streaming.Application.Abstractions.Data;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries;
 using SpotifyClone.Streaming.Domain.Aggregates.PlaybackHistoryEntries.ValueObjects;
@@ -26,4 +29,19 @@ internal sealed class PlaybackHistoryEntryEfCoreReadService(
             e.Context.ExternalId == null ? null : e.Context.ExternalId.Value,
             e.PlayedAtUtc))
         .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<PagedList<RecentlyPlayedContextSummary>> ListRecentContextsAsync(
+        UserId userId,
+        PaginationParams pagination,
+        CancellationToken cancellationToken = default)
+        => await _context.PlaybackHistoryEntries
+        .AsNoTracking()
+        .Where(e => e.UserId == userId && e.Context.ExternalId != null)
+        .GroupBy(e => new { e.Context.Type, e.Context.ExternalId })
+        .OrderByDescending(g => g.Max(e => e.PlayedAtUtc))
+        .Select(g => new RecentlyPlayedContextSummary(
+            g.Key.Type,
+            g.Key.ExternalId!.Value,
+            g.Max(e => e.PlayedAtUtc)))
+        .ToPagedListAsync(pagination, cancellationToken);
 }

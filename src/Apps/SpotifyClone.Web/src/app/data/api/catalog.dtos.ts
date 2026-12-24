@@ -35,7 +35,7 @@ export interface AlbumSummaryDto {
   title: string;
   releaseDateUtc: string | null;
   status: string;
-  /** e.g. "album", "single", "ep". */
+  /** "long_play", "extended_play", "single" or "empty". */
   type: string;
   cover: ImageMetadataDto | null;
   mainArtists: ArtistSummaryDto[];

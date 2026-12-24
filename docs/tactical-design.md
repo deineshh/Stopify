@@ -269,6 +269,29 @@ Everything one Save of the import form submitted.
     - FailureReason: String?, Attempts: Integer, StatusChangedAt: DateTimeOffset
     - LocalFilePath: String?, TrackId: Guid?, AudioAssetId: Guid?
 
+## Library BC
+
+Responsible for what a user keeps: saved albums and followed artists. It stores only the ids;
+the API asks Catalog for the details, so albums and artists the user can't see are left out.
+
+### SavedAlbum
+
+- Id: SavedAlbumId (Value Object):
+    - Value: Guid
+- UserId: UserId (Value Object - [SharedKernel](#shared-kernel))
+- AlbumId: AlbumId (Value Object, unique per user):
+    - Value: Guid
+- CreatedAtUtc: DateTimeOffset (when it was saved)
+
+### FollowedArtist
+
+- Id: FollowedArtistId (Value Object):
+    - Value: Guid
+- UserId: UserId (Value Object - [SharedKernel](#shared-kernel))
+- ArtistId: ArtistId (Value Object, unique per user):
+    - Value: Guid
+- CreatedAtUtc: DateTimeOffset (when the user followed them)
+
 ## Search BC
 
 ## Analytics BC
@@ -283,6 +306,8 @@ Everything one Save of the import form submitted.
 
 - Identity -> Catalog
 - Identity -> Playlists
+- Identity -> Library (integration events)
 - Catalog -> Playlists
+- Catalog -> Library
 - Catalog -> Ingestion (module requests + integration events)
 - Streaming -> Ingestion (module requests + integration events)

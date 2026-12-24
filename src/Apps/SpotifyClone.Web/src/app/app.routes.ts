@@ -1,5 +1,4 @@
 import { Routes } from '@angular/router';
-import { MainLayout } from '@layout/main-layout/main-layout';
 import { authGuard, creatorGuard, guestGuard } from '@core/auth/auth.guards';
 import { skinIs } from '@core/appearance/appearance.store';
 
@@ -74,7 +73,11 @@ export const routes: Routes = [
     loadComponent: () => import('@layout/skins/appel/appel-layout').then((m) => m.AppelLayout),
     children: pages,
   },
-  { path: '', component: MainLayout, children: pages },
+  {
+    path: '',
+    loadComponent: () => import('@layout/main-layout/main-layout').then((m) => m.MainLayout),
+    children: pages,
+  },
   {
     // Full-screen form like sign up, for creators and admins.
     path: 'upload',

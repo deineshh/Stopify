@@ -8,7 +8,8 @@
     [showDownload]="false"
     [showViewAs]="false"
     [target]="{ kind: 'artist', id: data.id }"
-    [(following)]="following"
+    [following]="followedArtists.has(data.id)"
+    (follow)="followedArtists.toggle(data)"
   >
     @if (data.popularTracks.length) {
       <h2 class="artist-page__section-title">Popular</h2>

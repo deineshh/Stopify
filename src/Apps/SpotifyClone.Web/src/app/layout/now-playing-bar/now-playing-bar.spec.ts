@@ -57,7 +57,7 @@ describe('NowPlayingBar', () => {
       genres: [],
       moods: [],
     });
-    ctx.http.expectOne('/api/v1/albums/a1').flush({ id: 'a1', title: 'BAKPAKK', releaseDate: null, status: 'p', type: 'ep', cover: null, mainArtists: [], tracks: [] });
+    ctx.http.expectOne('/api/v1/albums/a1').flush({ id: 'a1', title: 'BAKPAKK', releaseDate: null, status: 'p', type: 'extended_play', cover: null, mainArtists: [], tracks: [] });
     await ctx.render();
   }
 

@@ -5,12 +5,16 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { LibraryService } from './library.service';
 import { mockAuthStore } from '../../testing/auth-store.mock';
 import { provideTestDefaults } from '../../testing/test-providers';
+import { albumDto, artistDto } from '../../testing/catalog.fixtures';
 import {
   flushLibrary,
+  flushLibraryEntries,
   flushLikedSongsLookup,
   isCollaborativePlaylistsRequest,
+  isFollowedArtistsRequest,
   isLikedSongsRequest,
   isOwnPlaylistsRequest,
+  isSavedAlbumsRequest,
 } from '../../testing/library.fixtures';
 
 const playlist = (id: string, name: string, extra: object = {}) => ({
@@ -34,9 +38,10 @@ describe('LibraryService', () => {
     return { service, http, auth };
   }
 
-  /** Lets the resource apply the response (answering the Liked Songs lookup with "none"). */
+  /** Lets the resources apply their responses (the Liked Songs lookup and the artists and albums come back empty). */
   async function settle() {
     flushLikedSongsLookup(TestBed.inject(HttpTestingController));
+    flushLibraryEntries(TestBed.inject(HttpTestingController));
     await TestBed.inject(ApplicationRef).whenStable();
   }
 
@@ -46,6 +51,8 @@ describe('LibraryService', () => {
     const { service, http } = setup('anonymous');
     http.expectNone(isOwnPlaylistsRequest);
     http.expectNone(isCollaborativePlaylistsRequest);
+    http.expectNone(isFollowedArtistsRequest);
+    http.expectNone(isSavedAlbumsRequest);
     expect(service.items()).toEqual([]);
     expect(service.isLoading()).toBe(false);
   });
@@ -113,6 +120,40 @@ describe('LibraryService', () => {
     http.expectOne(isOwnPlaylistsRequest).flush([playlist('p1', 'Road trip')]);
     await settle();
     expect(service.items().map((item) => item.id)).toEqual(['p1']);
+    expect(service.error()).toBeFalsy();
+  });
+
+  it('lists the followed artists and the saved albums after the playlists', async () => {
+    const { service, http } = setup();
+    flushLibraryEntries(http, [artistDto('desh', 'DESH')], [albumDto('a1', 'BAKPAKK')]);
+    flushLibrary(http, [playlist('p1', 'Road trip')]);
+    await settle();
+
+    expect(service.items().map((item) => [item.kind, item.title])).toEqual([
+      ['playlist', 'Road trip'],
+      ['artist', 'DESH'],
+      ['album', 'BAKPAKK'],
+    ]);
+    service.toggleFilter('albums');
+    expect(service.visibleItems().map((item) => item.id)).toEqual(['a1']);
+    expect(service.editablePlaylists().map((item) => item.id)).toEqual(['p1']);
+  });
+
+  it('reloads the artists or albums only when they failed to load', async () => {
+    const { service, http } = setup();
+    http.expectOne(isSavedAlbumsRequest).flush(null, { status: 500, statusText: 'Server Error' });
+    flushLibrary(http, [playlist('p1', 'Road trip')]);
+    await settle();
+    expect(service.items().map((item) => item.id)).toEqual(['p1']);
+    expect(service.error()).toBeTruthy();
+
+    service.reload();
+    TestBed.tick();
+    http.expectNone(isFollowedArtistsRequest);
+    flushLibraryEntries(http, [], [albumDto('a1', 'BAKPAKK')]);
+    flushLibrary(http, [playlist('p1', 'Road trip')]);
+    await settle();
+    expect(service.items().map((item) => item.id)).toEqual(['p1', 'a1']);
     expect(service.error()).toBeFalsy();
   });
 

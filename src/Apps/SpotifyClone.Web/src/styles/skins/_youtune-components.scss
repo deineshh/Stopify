@@ -149,11 +149,19 @@ html[data-skin='youtune'] {
       }
     }
 
+    // "Subscribe" is a white pill, "Subscribed" a grey one.
     .playlist-page__main-section--follow-btn {
       aspect-ratio: auto;
       border-radius: 999px;
+      height: 40px;
       padding: 0 16px;
       width: auto;
+
+      &[aria-pressed='false'],
+      &[aria-pressed='false']:hover {
+        background-color: var(--color-text);
+        color: var(--color-text-inverse);
+      }
     }
 
     .playlist-page__main-section--play-btn {

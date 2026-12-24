@@ -11,10 +11,6 @@ internal sealed class PlaylistTrackEfCoreConfiguration : IEntityTypeConfiguratio
     {
         builder.ToTable("playlist_tracks");
 
-        builder.Property("Id")
-            .HasColumnName("id");
-        builder.HasKey("Id");
-
         builder.Property(x => x.Id)
             .HasColumnName("track_id")
             .HasConversion(PlaylistsEfCoreValueConverters.TrackIdConverter)
@@ -24,6 +20,9 @@ internal sealed class PlaylistTrackEfCoreConfiguration : IEntityTypeConfiguratio
             .HasColumnName("playlist_id")
             .HasConversion(PlaylistsEfCoreValueConverters.PlaylistIdConverter)
             .IsRequired();
+
+        // The same track can be in many playlists, but only once in each.
+        builder.HasKey(nameof(PlaylistTrack.PlaylistId), nameof(PlaylistTrack.Id));
 
         builder.Property(x => x.CreatorId)
             .HasColumnName("creator_id")

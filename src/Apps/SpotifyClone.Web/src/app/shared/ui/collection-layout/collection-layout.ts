@@ -5,13 +5,13 @@ import {
   computed,
   inject,
   input,
-  model,
   output,
   TemplateRef,
 } from '@angular/core';
 import { CdkMenuTrigger } from '@angular/cdk/menu';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { AppearanceStore } from '@core/appearance/appearance.store';
 import { LayoutStore } from '@core/layout/layout.store';
 import { PlayButton } from '../play-button/play-button';
 import { PlaybackTarget } from '@data/models/player.models';
@@ -33,6 +33,7 @@ const HEADER_FADE_DISTANCE = 300;
  * Frame shared by playlist, album and artist pages: sticky mini header, hero (cover, title,
  * meta line) and the action bar. Page-specific content (track list, shelves, about) is projected
  * below the action bar. Buttons are rendered here — set `following` / `saved` to `null` to hide them.
+ * The page changes them (`follow`, `save`), so a button only shows what really happened.
  */
 @Component({
   selector: 'app-collection-layout',
@@ -43,6 +44,7 @@ const HEADER_FADE_DISTANCE = 300;
 })
 export class CollectionLayout {
   private readonly layout = inject(LayoutStore);
+  private readonly appearance = inject(AppearanceStore);
   /** The Shuffle button is the player's shuffle (applied to the next play when nothing plays yet). */
   protected readonly player = inject(PlayerService);
 
@@ -62,9 +64,13 @@ export class CollectionLayout {
   /** What the big play buttons start (and show as playing). */
   readonly target = input<PlaybackTarget | null>(null);
   /** `null` hides the Follow button. */
-  readonly following = model<boolean | null>(null);
+  readonly following = input<boolean | null>(null);
+  /** The Follow button was clicked, to follow or to stop. */
+  readonly follow = output<void>();
   /** `null` hides the Save button. */
-  readonly saved = model<boolean | null>(null);
+  readonly saved = input<boolean | null>(null);
+  /** The Save button was clicked, to save or to remove. */
+  readonly save = output<void>();
   readonly showDownload = input(true, { transform: booleanAttribute });
   /** Shows "Invite collaborators" (your own playlists); `invite` fires on click. */
   readonly showInvite = input(false, { transform: booleanAttribute });
@@ -81,11 +87,8 @@ export class CollectionLayout {
     Math.min(this.layout.mainScrollTop() / HEADER_FADE_DISTANCE, 1),
   );
 
-  protected toggleFollowing(): void {
-    this.following.update((value) => !value);
-  }
-
-  protected toggleSaved(): void {
-    this.saved.update((value) => !value);
-  }
+  protected readonly followLabel = computed(() => {
+    const labels = this.appearance.skin().followLabels ?? { follow: 'Follow', following: 'Following' };
+    return this.following() ? labels.following : labels.follow;
+  });
 }

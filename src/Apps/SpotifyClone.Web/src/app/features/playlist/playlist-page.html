@@ -14,7 +14,7 @@
     (invite)="openCollaborators()"
     [target]="{ kind: 'playlist', id: data.id }"
     [saved]="isOwner() ? null : saved()"
-    (savedChange)="saved.set($event)"
+    (save)="saved.set(!saved())"
   >
     @if (order()?.tracks?.length) {
       <app-track-table

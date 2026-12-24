@@ -10,7 +10,6 @@
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: 9px;
   max-width: 215px;
   padding: 12px 11px;
@@ -56,6 +55,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  max-width: 100%;
 }
 
 .track-item__title-anchor {
@@ -79,6 +79,18 @@
   color: var(--color-text-muted);
   display: flex;
   gap: 3px;
+  max-width: 100%;
+}
+
+.track-item__description-section {
+  flex: none;
+}
+
+// Many artists are cut off instead of growing the card.
+.track-item__authors {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .track-item__description-section::after {

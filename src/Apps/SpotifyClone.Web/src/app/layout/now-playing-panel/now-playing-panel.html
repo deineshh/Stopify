@@ -114,12 +114,12 @@
       <div class="now-playing-view__artist-info--center-group">
         <!-- The API has no listener counts, so this line says what kind of artist it is instead. -->
         <span class="now-playing-view__artist-info--monthly-listeners">{{ spotlight.verified ? 'Verified Artist' : 'Artist' }}</span>
-        @let followingSpotlight = isFollowing(spotlight.artist.id);
+        @let followingSpotlight = followedArtists.has(spotlight.artist.id);
         <button
           class="now-playing-view__artist-info--follow-btn now-playing-view__follow-btn"
           type="button"
           [attr.aria-pressed]="followingSpotlight"
-          (click)="toggleFollow(spotlight.artist.id)"
+          (click)="followedArtists.toggle(spotlight.artist)"
         >
           <span class="now-playing-view__artist-info--follow-span now-playing-view__follow-span">{{
             followingSpotlight ? 'Unfollow' : 'Follow'
@@ -140,7 +140,7 @@
     </div>
     <div class="now-playing-view__credits--main-group">
       @for (credit of credits(); track credit.artist.id) {
-        @let followingCredit = isFollowing(credit.artist.id);
+        @let followingCredit = followedArtists.has(credit.artist.id);
         <div class="now-playing-view__credits--artist-group">
           <div class="now-playing-view__credits--artist-info">
             <a class="now-playing-view__credits--artist-name-btn" [routerLink]="['/artist', credit.artist.id]">
@@ -152,7 +152,7 @@
             class="now-playing-view__credits--follow-btn now-playing-view__follow-btn"
             type="button"
             [attr.aria-pressed]="followingCredit"
-            (click)="toggleFollow(credit.artist.id)"
+            (click)="followedArtists.toggle(credit.artist)"
           >
             <span class="now-playing-view__credits--follow-span now-playing-view__follow-span">{{
               followingCredit ? 'Unfollow' : 'Follow'

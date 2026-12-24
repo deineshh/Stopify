@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.AddTrackToQueue;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.GetQueue;
+using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ListRecentlyPlayed;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ManipulatePlayback;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.RemoveTrackFromQueue;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.SkipToTrack;
@@ -15,12 +16,14 @@ using SpotifyClone.Api.Contracts.v1.Streaming.Playback.UpdatePosition;
 using SpotifyClone.Api.Mappers;
 using SpotifyClone.Catalog.Application.Features.Albums.Queries;
 using SpotifyClone.Catalog.Application.Features.Albums.Queries.GetDetails;
+using SpotifyClone.Catalog.Application.Features.Albums.Queries.List;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.GetSummary;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListByIds;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks.Enums;
 using SpotifyClone.Playlists.Application.Features.Playlists.Queries;
 using SpotifyClone.Playlists.Application.Features.Playlists.Queries.GetDetails;
+using SpotifyClone.Playlists.Application.Features.Playlists.Queries.List;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
@@ -40,6 +43,7 @@ using SpotifyClone.Streaming.Application.Features.Playback.Commands.ToggleShuffl
 using SpotifyClone.Streaming.Application.Features.Playback.Queries;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries.GetDetails;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries.GetQueue;
+using SpotifyClone.Streaming.Application.Features.Playback.Queries.ListRecentlyPlayed;
 using SpotifyClone.Streaming.Domain.Aggregates.PlaybackSessions.Enums;
 using SpotifyClone.Streaming.Domain.ValueObjects;
 
@@ -154,6 +158,67 @@ public sealed class PlaybackController(IMediator mediator)
         }
 
         return Ok(result.Value);
+    }
+
+    [EndpointSummary("List Recently Played")]
+    [EndpointDescription("Returns the Albums and Playlists the current User played from, each once, the last played first, with pagination support. Ones the User can't see (unpublished, private, deleted) are left out of the page but still count in X-Pagination.")]
+    [ProducesResponseType(typeof(IEnumerable<RecentlyPlayedResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    [HttpGet("history")]
+    public async Task<ActionResult<IEnumerable<RecentlyPlayedResponse>>> ListRecentlyPlayed(
+        [FromQuery] PaginationParams pagination,
+        CancellationToken cancellationToken = default)
+    {
+        Result<RecentlyPlayedContextList> contextsResult = await Mediator.Send(
+            new ListRecentlyPlayedQuery(pagination),
+            cancellationToken);
+        if (contextsResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                contextsResult, HttpContext);
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        PagedList<RecentlyPlayedContextSummary> contexts = contextsResult.Value.Contexts;
+
+        Result<Dictionary<Guid, AlbumSummary>> albumsResult = await GetAlbumsByIdAsync(
+            GetExternalIds(contexts.Items, PlaybackContext.AlbumType), cancellationToken);
+        if (albumsResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                albumsResult, HttpContext);
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        Result<Dictionary<Guid, PlaylistSummary>> playlistsResult = await GetPlaylistsByIdAsync(
+            GetExternalIds(contexts.Items, PlaybackContext.PlaylistType), cancellationToken);
+        if (playlistsResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                playlistsResult, HttpContext);
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        Response.Headers.Append("X-Pagination", JsonSerializer.Serialize(new
+        {
+            page = contexts.Page,
+            pageSize = contexts.PageSize,
+            hasPreviousPage = contexts.HasPreviousPage,
+            hasNextPage = contexts.HasNextPage,
+            totalCount = contexts.TotalCount,
+        }));
+
+        return Ok(contexts.Items
+            .Select(c => new RecentlyPlayedResponse(
+                c.ContextType,
+                c.PlayedAtUtc,
+                albumsResult.Value.GetValueOrDefault(c.ContextExternalId),
+                playlistsResult.Value.GetValueOrDefault(c.ContextExternalId)))
+            .Where(r => r.Album is not null || r.Playlist is not null)
+            .ToList());
     }
 
     [EndpointSummary("Get Playback Queue")]
@@ -598,6 +663,55 @@ public sealed class PlaybackController(IMediator mediator)
         }
 
         return Ok(new SkipToTrackResponse(null, null, null, null));
+    }
+
+    private static List<Guid> GetExternalIds(
+        IEnumerable<RecentlyPlayedContextSummary> contexts,
+        string contextType)
+        => [.. contexts.Where(c => c.ContextType == contextType).Select(c => c.ContextExternalId)];
+
+    private async Task<Result<Dictionary<Guid, AlbumSummary>>> GetAlbumsByIdAsync(
+        List<Guid> albumIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (albumIds.Count == 0)
+        {
+            return new Dictionary<Guid, AlbumSummary>();
+        }
+
+        Result<AlbumList> albumsResult = await Mediator.Send(
+            new ListAlbumsQuery(
+                new AlbumFilterParams(Ids: albumIds),
+                new PaginationParams { PageSize = albumIds.Count }),
+            cancellationToken);
+        if (albumsResult.IsFailure)
+        {
+            return Result.Failure<Dictionary<Guid, AlbumSummary>>(albumsResult.Errors);
+        }
+
+        return albumsResult.Value.Albums.Items.ToDictionary(a => a.Id);
+    }
+
+    private async Task<Result<Dictionary<Guid, PlaylistSummary>>> GetPlaylistsByIdAsync(
+        List<Guid> playlistIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (playlistIds.Count == 0)
+        {
+            return new Dictionary<Guid, PlaylistSummary>();
+        }
+
+        Result<PlaylistList> playlistsResult = await Mediator.Send(
+            new ListPlaylistsQuery(
+                new PlaylistFilterParams(Ids: playlistIds),
+                new PaginationParams { PageSize = playlistIds.Count }),
+            cancellationToken);
+        if (playlistsResult.IsFailure)
+        {
+            return Result.Failure<Dictionary<Guid, PlaylistSummary>>(playlistsResult.Errors);
+        }
+
+        return playlistsResult.Value.Playlists.Items.ToDictionary(p => p.Id);
     }
 
     private async Task<Result<IEnumerable<Guid>>> GetTracksByContextAsync(

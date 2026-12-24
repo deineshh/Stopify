@@ -370,6 +370,13 @@ internal sealed class AlbumEfCoreReadService(
             var type = AlbumType.From(filters.Type);
             query = query.Where(a => a.Type == type);
         }
+        if (filters.Ids is not null && filters.Ids.Any())
+        {
+            var requestedIds = filters.Ids
+                .Select(id => AlbumId.From(id))
+                .ToList();
+            query = query.Where(a => requestedIds.Contains(a.Id));
+        }
         if (filters.MainArtistIds is not null && filters.MainArtistIds.Any())
         {
             query = query.Where(a => a.MainArtists.Any(art => filters.MainArtistIds.Any(id => id == art.Value)));

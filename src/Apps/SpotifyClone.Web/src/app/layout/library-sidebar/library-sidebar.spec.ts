@@ -6,12 +6,15 @@ import { LibrarySidebar } from './library-sidebar';
 import { provideTestDefaults } from '../../testing/test-providers';
 import { mockAuthStore } from '../../testing/auth-store.mock';
 import { TEST_USER } from '../../testing/auth.fixtures';
+import { albumDto, artistDto } from '../../testing/catalog.fixtures';
 import {
   flushLibrary,
+  flushLibraryEntries,
   flushLikedSongsLookup,
   isCollaborativePlaylistsRequest,
   isOwnPlaylistsRequest,
 } from '../../testing/library.fixtures';
+import { PlayerService } from '@data/services/player.service';
 
 const playlist = (id: string, name: string) => ({
   id,
@@ -33,6 +36,9 @@ describe('LibrarySidebar', () => {
     const el = fixture.nativeElement as HTMLElement;
     const render = async () => {
       flushLikedSongsLookup(http);
+      flushLibraryEntries(http);
+      // The player restoring its session (the rows have play buttons).
+      http.match('/api/v1/me/playback').forEach((req) => req.flush(null));
       await fixture.whenStable();
       fixture.detectChanges();
     };
@@ -62,6 +68,62 @@ describe('LibrarySidebar', () => {
     expect(link?.getAttribute('aria-label')).toBe('Road trip, Playlist, Aqua Studios');
     expect(items[0].querySelector('.left-sidebar__main-item--description')?.textContent).toContain('Playlist • Aqua Studios');
     expect(el.querySelector('.left-sidebar__filter-btns')).toBeTruthy();
+  });
+
+  it('shows followed artists with a round picture and saved albums with their artists', async () => {
+    const { el, http, render } = setup('authenticated');
+    const album = { ...albumDto('a1', 'BAKPAKK'), type: 'extended_play', mainArtists: [artistDto('desh', 'DESH'), artistDto('yf', 'Young Fly')] };
+    flushLibraryEntries(http, [artistDto('desh', 'DESH')], [album]);
+    flushLibrary(http);
+    await render();
+
+    const [artistRow, albumRow] = el.querySelectorAll<HTMLElement>('.left-sidebar__main-item');
+    expect(artistRow.querySelector('a')?.getAttribute('href')).toBe('/artist/desh');
+    expect(artistRow.querySelector('a')?.getAttribute('aria-label')).toBe('DESH, Artist');
+    expect(artistRow.querySelector('.left-sidebar__main-item--img-group')?.classList).toContain('circle');
+    expect(albumRow.querySelector('a')?.getAttribute('href')).toBe('/album/a1');
+    expect(albumRow.querySelector('a')?.getAttribute('aria-label')).toBe('BAKPAKK, EP, DESH, Young Fly');
+    expect(albumRow.querySelector('.left-sidebar__main-item--img-group')?.classList).not.toContain('circle');
+  });
+
+  it('unfollows an artist and removes an album from their menus', async () => {
+    const { el, http, render } = setup('authenticated');
+    flushLibraryEntries(http, [artistDto('desh', 'DESH')], [albumDto('a1', 'BAKPAKK')]);
+    flushLibrary(http);
+    await render();
+
+    const pick = async (row: number, label: string) => {
+      const target = el.querySelectorAll<HTMLElement>('.left-sidebar__main-item')[row];
+      target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+      await settle();
+      const items = [...document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container .menu__item')];
+      expect(items.map((item) => item.textContent?.trim())).toEqual([label]);
+      items[0].click();
+      await settle();
+    };
+
+    await pick(1, 'Remove from Your Library');
+    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/v1/me/albums/a1').flush(null);
+    await settle();
+    await pick(0, 'Unfollow');
+    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/v1/me/following/artists/desh').flush(null);
+    await settle();
+    await render();
+    expect(el.querySelector('.left-sidebar__main-item')).toBeNull();
+    clearOverlays();
+  });
+
+  it('plays a row from its play button', async () => {
+    const { el, http, render } = setup('authenticated');
+    flushLibraryEntries(http, [], [albumDto('a1', 'BAKPAKK')]);
+    flushLibrary(http);
+    await render();
+    const toggle = vi.spyOn(TestBed.inject(PlayerService), 'toggle').mockImplementation(() => undefined);
+
+    const play = el.querySelector<HTMLButtonElement>('.left-sidebar__main-item--play-btn')!;
+    expect(play.title).toBe('Play BAKPAKK');
+    play.click();
+    expect(toggle).toHaveBeenCalledWith({ kind: 'album', id: 'a1' });
   });
 
   it('invites a new user to create a playlist', async () => {

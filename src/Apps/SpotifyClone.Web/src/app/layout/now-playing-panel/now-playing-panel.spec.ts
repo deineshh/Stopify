@@ -50,7 +50,7 @@ describe('NowPlayingPanel', () => {
     expect(el.querySelector('.now-playing-view__next app-sidebar-track-row')?.textContent).toContain('Song t2');
   });
 
-  it('toggles following an artist locally', async () => {
+  it('follows the artist', async () => {
     const { el, http, startPlaying, render, fixture } = setup();
     await startPlaying({ kind: 'album', id: 'a1' }, 't1');
     TestBed.tick();
@@ -63,6 +63,8 @@ describe('NowPlayingPanel', () => {
     follow.click();
     fixture.detectChanges();
     expect(follow.textContent).toContain('Unfollow');
+    expect(el.querySelector('.now-playing-view__credits--follow-btn')?.textContent).toContain('Unfollow');
+    http.expectOne((req) => req.method === 'PUT' && req.url === '/api/v1/me/following/artists/desh').flush(null);
     expect(el.querySelector('.now-playing-view__artist-info--description')).toBeNull();
   });
 

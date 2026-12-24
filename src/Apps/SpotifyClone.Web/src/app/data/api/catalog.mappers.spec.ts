@@ -22,7 +22,7 @@ describe('catalog mappers', () => {
       title: 'BAKPAKK',
       releaseDateUtc: '2024-05-01T00:00:00Z',
       status: 'published',
-      type: 'EP',
+      type: 'extended_play',
       cover: image('c1'),
       mainArtists: [desh],
     });
@@ -35,8 +35,9 @@ describe('catalog mappers', () => {
       meta: ['2024'],
       authors: [{ id: 'desh', name: 'DESH' }],
     });
-    expect(albumTypeLabel('ep')).toBe('EP');
+    expect(albumTypeLabel('extended_play')).toBe('EP');
     expect(albumTypeLabel('single')).toBe('Single');
+    expect(albumTypeLabel('long_play')).toBe('Album');
     expect(albumTypeLabel(undefined)).toBe('Album');
   });
 

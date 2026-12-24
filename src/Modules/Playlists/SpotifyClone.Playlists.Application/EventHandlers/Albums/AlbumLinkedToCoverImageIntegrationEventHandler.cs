@@ -41,7 +41,7 @@ internal sealed class AlbumLinkedToCoverImageIntegrationEventHandler(
         foreach (PlaylistSummary playlist in playlists)
         {
             var integrationEvent = new PlaylistGeneratedCoverUpdatedIntegrationEvent(
-                notification.Id,
+                playlist.Id,
                 playlist.GeneratedCoverImageIds);
             var message = OutboxMessage.FromIntegrationEvent(integrationEvent);
             await _unit.OutboxMessages.AddAsync(message, cancellationToken);

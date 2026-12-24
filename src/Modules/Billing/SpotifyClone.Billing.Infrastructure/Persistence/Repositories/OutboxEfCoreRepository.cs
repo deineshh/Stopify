@@ -19,7 +19,7 @@ internal sealed class OutboxEfCoreRepository(
     public async Task<IEnumerable<OutboxMessage>> GetPendings(
         CancellationToken cancellationToken = default)
         => await _context.OutboxMessages
-            .Where(m => m.ProcessedOn == null && m.Error == null)
+            .Where(m => m.ProcessedOn == null && (m.Error == null || m.RetryOn <= DateTimeOffset.UtcNow))
             .OrderBy(m => m.OccurredOn)
             .Take(20)
             .ToListAsync(cancellationToken);

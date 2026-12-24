@@ -6,6 +6,7 @@ using SpotifyClone.Catalog.Domain.Aggregates.Artists;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists.Enums;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists.ValueObjects;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks;
+using SpotifyClone.Catalog.Domain.Aggregates.Tracks.Enums;
 using SpotifyClone.Catalog.Infrastructure.Persistence.Database;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.BuildingBlocks.Infrastructure.Persistence.Extensions;
@@ -132,7 +133,7 @@ internal sealed class ArtistEfCoreReadService(
         {
             IQueryable<Track> tracksQuery = _context.Tracks
                 .AsNoTracking()
-                .AsQueryable();
+                .Where(t => t.Status == TrackStatus.Published);
 
             if (filters.GenreIds?.Any() ?? false)
             {

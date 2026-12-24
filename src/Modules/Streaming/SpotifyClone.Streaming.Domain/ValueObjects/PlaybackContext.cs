@@ -10,15 +10,17 @@ public sealed record PlaybackContext
     public const string AlbumType = "album";
     public const string PlaylistType = "playlist";
     public const string ArtistType = "artist";
+    public const string GenreType = "genre";
+    public const string MoodType = "mood";
     public const string RadioType = "radio";
     public const string SearchType = "search";
 
     public static readonly IEnumerable<string> Types =
-        [ AlbumType, PlaylistType, ArtistType, RadioType, SearchType ];
+        [ AlbumType, PlaylistType, ArtistType, GenreType, MoodType, RadioType, SearchType ];
 
     /// <summary>The ones that play something with an ID of its own.</summary>
     private static readonly IEnumerable<string> ExternalTypes =
-        [ AlbumType, PlaylistType, ArtistType, RadioType ];
+        [ AlbumType, PlaylistType, ArtistType, GenreType, MoodType, RadioType ];
 
     public string Type { get; init; } = null!;
     public Guid? ExternalId { get; init; }
@@ -26,6 +28,8 @@ public sealed record PlaybackContext
     public static PlaybackContext Album(Guid id) => new(AlbumType, id);
     public static PlaybackContext Playlist(Guid id) => new(PlaylistType, id);
     public static PlaybackContext Artist(Guid id) => new(ArtistType, id);
+    public static PlaybackContext Genre(Guid id) => new(GenreType, id);
+    public static PlaybackContext Mood(Guid id) => new(MoodType, id);
     /// <summary>Songs similar to a track.</summary>
     public static PlaybackContext Radio(Guid trackId) => new(RadioType, trackId);
     public static PlaybackContext Search() => new(SearchType, null);
@@ -45,6 +49,8 @@ public sealed record PlaybackContext
             AlbumType => Album(externalId!.Value),
             PlaylistType => Playlist(externalId!.Value),
             ArtistType => Artist(externalId!.Value),
+            GenreType => Genre(externalId!.Value),
+            MoodType => Mood(externalId!.Value),
             RadioType => Radio(externalId!.Value),
             SearchType => Search(),
             _ => throw new InvalidPlaybackContextDomainException($"Invalid context type {type}.")

@@ -14,6 +14,9 @@ internal sealed class PlaybackHistoryEntryEfCoreReadService(
     StreamingAppDbContext context)
     : IPlaybackHistoryEntryReadService
 {
+    private static readonly string[] _recentContextTypes =
+        [ PlaybackContext.AlbumType, PlaybackContext.PlaylistType, PlaybackContext.ArtistType ];
+
     public readonly StreamingAppDbContext _context = context;
 
     public async Task<PlaybackHistoryEntryDetails?> GetDetailsAsync(
@@ -37,7 +40,7 @@ internal sealed class PlaybackHistoryEntryEfCoreReadService(
         CancellationToken cancellationToken = default)
         => await _context.PlaybackHistoryEntries
         .AsNoTracking()
-        .Where(e => e.UserId == userId && e.Context.ExternalId != null && e.Context.Type != PlaybackContext.RadioType)
+        .Where(e => e.UserId == userId && e.Context.ExternalId != null && _recentContextTypes.Contains(e.Context.Type))
         .GroupBy(e => new { e.Context.Type, e.Context.ExternalId })
         .OrderByDescending(g => g.Max(e => e.PlayedAtUtc))
         .Select(g => new RecentlyPlayedContextSummary(

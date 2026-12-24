@@ -1,0 +1,27 @@
+// The hero is in the color of the genre's tile.
+app-collection-layout {
+  --color-header-gradient-start: var(--genre-color);
+  --color-header-gradient-end: color-mix(in srgb, var(--genre-color) 45%, #000);
+}
+
+.genre-page__section-title {
+  font-size: 1.5rem;
+  margin: 40px 0 16px;
+}
+
+.genre-page__more-btn {
+  color: var(--color-text-muted);
+  font-size: .9rem;
+  font-weight: bold;
+  margin: 8px 0 0;
+  padding: 8px 16px;
+}
+
+.genre-page__more-btn:hover {
+  color: var(--color-text);
+}
+
+.genre-page__empty {
+  color: var(--color-text-muted);
+  margin: 40px 0;
+}

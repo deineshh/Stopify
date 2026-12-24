@@ -1,5 +1,5 @@
 import { imageUrl, timeSpanToSeconds } from '@core/api/media';
-import { EntityRef, Genre, MediaCard, MediaKind, Track } from '../models/catalog.models';
+import { EntityRef, Genre, GenreKind, MediaCard, MediaKind, Track } from '../models/catalog.models';
 import {
   AlbumDetailsDto,
   AlbumSummaryDto,
@@ -113,8 +113,9 @@ export function playlistToCard(playlist: PlaylistSummaryDto): MediaCard {
   };
 }
 
-export function genreToTile(genre: GenreSummaryDto, fallbackImage?: string): Genre {
+export function genreToTile(kind: GenreKind, genre: GenreSummaryDto, fallbackImage?: string): Genre {
   return {
+    kind,
     id: genre.id,
     name: genre.name,
     image: imageUrl(genre.coverImageId, fallbackImage),
@@ -214,10 +215,9 @@ export function searchToViewModels(results: SearchResultsDto) {
       shape: 'circle',
       text: ['Profile'],
     })),
-    genres: [...results.genres, ...results.moods].map((genre) => ({
-      id: genre.id,
-      name: genre.name,
-      cover: imageUrl(genre.coverImageId),
-    })),
+    genres: [
+      ...results.genres.map((genre) => genreToTile('genre', genre)),
+      ...results.moods.map((mood) => genreToTile('mood', mood)),
+    ],
   };
 }

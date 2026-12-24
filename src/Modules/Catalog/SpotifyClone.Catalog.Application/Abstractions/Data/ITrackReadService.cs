@@ -1,5 +1,7 @@
 ﻿using SpotifyClone.Catalog.Application.Features.Tracks.Queries;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists.ValueObjects;
+using SpotifyClone.Catalog.Domain.Aggregates.Genres.ValueObjects;
+using SpotifyClone.Catalog.Domain.Aggregates.Moods.ValueObjects;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.Kernel.IDs;
 
@@ -36,6 +38,16 @@ public interface ITrackReadService
     /// <summary>The published tracks the artist is a main artist of, the last released first.</summary>
     Task<IReadOnlyList<Guid>> GetPublishedIdsByArtistAsync(
         ArtistId artistId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>The published tracks of a genre (none of a banned artist), the last released first.</summary>
+    Task<IReadOnlyList<Guid>> GetPublishedIdsByGenreAsync(
+        GenreId genreId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>The published tracks of a mood (none of a banned artist), the last released first.</summary>
+    Task<IReadOnlyList<Guid>> GetPublishedIdsByMoodAsync(
+        MoodId moodId,
         CancellationToken cancellationToken = default);
 
     /// <summary>

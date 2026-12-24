@@ -3,6 +3,8 @@ using SpotifyClone.Catalog.Application.Features.Artists.Queries;
 using SpotifyClone.Catalog.Application.Features.Artists.Queries.GetDetails;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListIdsByArtist;
+using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListIdsByGenre;
+using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListIdsByMood;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries.ListMostPlayed;
@@ -29,8 +31,44 @@ internal static class MediatorExtensions
             return Result.Failure<IReadOnlyList<Guid>>(artistResult.Errors);
         }
 
-        Result<ArtistTrackIdList> tracksResult = await mediator.Send(
+        Result<TrackIdList> tracksResult = await mediator.Send(
             new ListTrackIdsByArtistQuery(artistId), cancellationToken);
+
+        return await mediator.OrderByPlaysAsync(tracksResult, limit, cancellationToken);
+    }
+
+    /// <summary>A Genre's published Tracks, in the same order as an Artist's.</summary>
+    public static async Task<Result<IReadOnlyList<Guid>>> GetGenreTopTrackIdsAsync(
+        this IMediator mediator,
+        Guid genreId,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        Result<TrackIdList> tracksResult = await mediator.Send(
+            new ListTrackIdsByGenreQuery(genreId), cancellationToken);
+
+        return await mediator.OrderByPlaysAsync(tracksResult, limit, cancellationToken);
+    }
+
+    /// <summary>A Mood's published Tracks, in the same order as an Artist's.</summary>
+    public static async Task<Result<IReadOnlyList<Guid>>> GetMoodTopTrackIdsAsync(
+        this IMediator mediator,
+        Guid moodId,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        Result<TrackIdList> tracksResult = await mediator.Send(
+            new ListTrackIdsByMoodQuery(moodId), cancellationToken);
+
+        return await mediator.OrderByPlaysAsync(tracksResult, limit, cancellationToken);
+    }
+
+    private static async Task<Result<IReadOnlyList<Guid>>> OrderByPlaysAsync(
+        this IMediator mediator,
+        Result<TrackIdList> tracksResult,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
         if (tracksResult.IsFailure)
         {
             return Result.Failure<IReadOnlyList<Guid>>(tracksResult.Errors);

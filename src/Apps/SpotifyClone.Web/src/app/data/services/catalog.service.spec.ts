@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { firstValueFrom } from 'rxjs';
 import { CatalogService } from './catalog.service';
+import { trackDto } from '../../testing/catalog.fixtures';
 
 const artistDto = (id: string) => ({ id, name: `Artist ${id}`, status: 'Verified', ownerId: null, avatar: null });
 const albumDto = (id: string) => ({
@@ -137,9 +138,27 @@ describe('CatalogService', () => {
     http.expectOne((req) => req.url === '/api/v1/moods').flush([{ id: 'm', name: 'Chill', coverImageId: null }]);
 
     const tiles = await result;
-    expect(tiles.map((t) => t.name)).toEqual(['Rock', 'Chill']);
+    expect(tiles.map((t) => [t.kind, t.name])).toEqual([['genre', 'Rock'], ['mood', 'Chill']]);
     expect(tiles[0].image).toBe('/images/img/image.webp');
     expect(tiles[1].image).toBe('');
+  });
+
+  it('puts a mood’s page together, with the artists of its most played songs first', async () => {
+    const result = firstValueFrom(service.getGenre('mood', 'm'));
+    const track = (id: string, artist: string) => ({ ...trackDto(id, 'al'), albumId: null, mainArtists: [artistDto(artist)] });
+    http.expectOne('/api/v1/moods/m').flush({ id: 'm', name: 'Energetic', cover: null });
+    http.expectOne((req) => req.url === '/api/v1/moods/m/top-tracks').flush([track('1', 'b'), track('2', 'c'), track('3', 'b')]);
+    const artists = http.expectOne((req) => req.url === '/api/v1/artists');
+    expect(artists.request.params.getAll('moodIds')).toEqual(['m']);
+    artists.flush([artistDto('a'), artistDto('b')]);
+    const albums = http.expectOne((req) => req.url === '/api/v1/albums');
+    expect(albums.request.params.getAll('moodIds')).toEqual(['m']);
+    albums.flush(null, { status: 500, statusText: 'Server Error' });
+
+    const page = await result;
+    expect(page).toMatchObject({ kind: 'mood', id: 'm', name: 'Energetic', image: '' });
+    expect(page.popularTracks.map((t) => t.id)).toEqual(['1', '2', '3']);
+    expect(page.shelves.map((s) => [s.id, s.items.map((card) => card.id)])).toEqual([['artists', ['b', 'c', 'a']]]);
   });
 
   it('picks an artist as the top result over albums and songs', async () => {

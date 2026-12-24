@@ -1,12 +1,14 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, forkJoin, map, of } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { Page } from '@core/api/pagination';
 import { CatalogApi } from '../api/catalog-api';
 import { PlaybackApi } from '../api/playback-api';
-import { ArtistSummaryDto } from '../api/catalog.dtos';
+import { ArtistSummaryDto, TrackSummaryDto } from '../api/catalog.dtos';
 import { albumToCard, artistToCard, genreToTile, playlistToCard, searchToViewModels } from '../api/catalog.mappers';
-import { Genre, MediaCard, MediaShelf, ShortcutItem, Track } from '../models/catalog.models';
+import { Genre, GenreKind, MediaCard, MediaShelf, ShortcutItem, Track } from '../models/catalog.models';
+import { GenreView } from '../models/collection.models';
 import { PlaybackTarget } from '../models/player.models';
+import { TrackLookup } from './track-lookup.service';
 
 export type ShelfCategory = 'music' | 'podcasts';
 
@@ -41,11 +43,12 @@ export interface SearchResults {
   albums: readonly MediaCard[];
   playlists: readonly MediaCard[];
   profiles: readonly MediaCard[];
-  genres: readonly { id: string; name: string; cover: string }[];
+  genres: readonly Genre[];
 }
 
 const SHELF_SIZE = 12;
 const SHORTCUT_COUNT = 8;
+const GENRE_TRACKS = 50;
 
 /**
  * Home, browse and search. The API has no recommendations endpoint yet, so the home feed is
@@ -55,6 +58,7 @@ const SHORTCUT_COUNT = 8;
 export class CatalogService {
   private readonly api = inject(CatalogApi);
   private readonly playback = inject(PlaybackApi);
+  private readonly lookup = inject(TrackLookup);
 
   getHomeShelves(): Observable<readonly HomeShelf[]> {
     return forkJoin({
@@ -110,7 +114,37 @@ export class CatalogService {
     return forkJoin([
       this.api.genres({ pageSize: 50 }).pipe(orEmptyPage()),
       this.api.moods({ pageSize: 50 }).pipe(orEmptyPage()),
-    ]).pipe(map(([genres, moods]) => [...genres.items, ...moods.items].map((genre) => genreToTile(genre, ''))));
+    ]).pipe(
+      map(([genres, moods]) => [
+        ...genres.items.map((genre) => genreToTile('genre', genre, '')),
+        ...moods.items.map((mood) => genreToTile('mood', mood, '')),
+      ]),
+    );
+  }
+
+  /** What fails to load is left out, unless it's the genre (or the mood) itself. */
+  getGenre(kind: GenreKind, id: string): Observable<GenreView> {
+    const filters = kind === 'genre' ? { genreIds: [id] } : { moodIds: [id] };
+    return forkJoin({
+      genre: this.api.genre(kind, id),
+      tracks: this.api.genreTopTracks(kind, id, GENRE_TRACKS).pipe(catchError(() => of<TrackSummaryDto[]>([]))),
+      artists: this.api.artists(filters, { pageSize: SHELF_SIZE }).pipe(orEmptyPage()),
+      albums: this.api.albums(filters, { pageSize: SHELF_SIZE }).pipe(orEmptyPage()),
+    }).pipe(
+      switchMap(({ genre, tracks, artists, albums }) => {
+        const popularArtists = new Map(tracks.flatMap((track) => track.mainArtists).map((artist) => [artist.id, artist]));
+        return this.lookup.tracks(tracks).pipe(
+          map((popularTracks) => ({
+            ...genreToTile(kind, { id: genre.id, name: genre.name, coverImageId: genre.cover?.imageId ?? null }, ''),
+            popularTracks,
+            shelves: [
+              shelf('artists', 'Popular artists', topUp([...popularArtists.values()], artists.items).map(artistToCard), 'music'),
+              shelf('albums', 'New releases', albums.items.map(albumToCard), 'music'),
+            ].filter((item) => item.items.length > 0),
+          })),
+        );
+      }),
+    );
   }
 
   search(query: string): Observable<SearchResults> {

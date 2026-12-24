@@ -77,6 +77,11 @@
   width: 37.5%;
 }
 
+// Without the albums, the titles get their room (`:where` lets the narrow layout below win).
+.track-table__header--title-column:where(:not(:has(~ .track-table__header--album-column))) {
+  width: 70%;
+}
+
 .track-table__header--album-column {
   width: 32.5%;
 }
@@ -173,7 +178,20 @@
 .track-table__track--cover {
   aspect-ratio: 1 / 1;
   border-radius: 4px;
+  flex: none;
+  height: 43px;
   width: 43px;
+}
+
+// One line each: a long title mustn't make its row taller.
+.track-table__track--title-anchor,
+.track-table__track--authors-group,
+.track-table__track--album-anchor {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  display: -webkit-box;
+  overflow: hidden;
+  word-break: break-all;
 }
 
 .track-table__track--info-group {

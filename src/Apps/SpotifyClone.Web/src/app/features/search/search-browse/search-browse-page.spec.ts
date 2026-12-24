@@ -26,6 +26,7 @@ describe('SearchBrowsePage', () => {
     expect(tiles.length).toBe(2);
     expect(tiles[0].querySelector('img')?.getAttribute('src')).toBe('/images/img/image.webp');
     expect(tiles[1].querySelector('img')).toBeNull();
+    expect([...tiles].map((tile) => tile.getAttribute('href'))).toEqual(['/genre/g', '/mood/m']);
   });
 
   it('says so when there are no categories yet', async () => {

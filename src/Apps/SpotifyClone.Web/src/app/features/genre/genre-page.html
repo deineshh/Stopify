@@ -1,0 +1,34 @@
+@if (genre.hasValue() ? genre.value() : null; as data) {
+  <app-collection-layout
+    [style.--genre-color]="data.color"
+    [title]="data.name"
+    [cover]="data.image"
+    [eyebrow]="data.kind === 'mood' ? 'Mood' : 'Genre'"
+    [showDownload]="false"
+    [showViewAs]="false"
+    [target]="{ kind: data.kind, id: data.id }"
+  >
+    @if (tracks().length) {
+      <h2 class="genre-page__section-title">Popular songs</h2>
+      <app-track-table
+        [tracks]="tracks()"
+        [context]="{ kind: data.kind, id: data.id }"
+        [showHeader]="false"
+        [showDateAdded]="false"
+      />
+      @if (expandable()) {
+        <button class="genre-page__more-btn" type="button" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+          {{ expanded() ? 'Show less' : 'See more' }}
+        </button>
+      }
+    } @else {
+      <p class="genre-page__empty">There are no songs here yet.</p>
+    }
+
+    @for (shelf of data.shelves; track shelf.id) {
+      <app-media-shelf [shelf]="shelf" />
+    }
+  </app-collection-layout>
+} @else {
+  <app-page-state [thing]="kind()" [loading]="genre.isLoading()" [error]="genre.error()" (retry)="genre.reload()" />
+}

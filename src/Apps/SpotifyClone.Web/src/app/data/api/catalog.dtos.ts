@@ -99,6 +99,13 @@ export interface TrackLyricsDto {
 export type GenreSummaryDto = GenreRefDto;
 export type MoodSummaryDto = GenreRefDto;
 
+/** The same for a mood. */
+export interface GenreDetailsDto {
+  id: string;
+  name: string;
+  cover: ImageMetadataDto | null;
+}
+
 export interface PlaylistSummaryDto {
   id: string;
   name: string;

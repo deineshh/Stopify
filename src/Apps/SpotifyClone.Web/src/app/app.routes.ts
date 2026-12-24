@@ -39,6 +39,18 @@ const pages: Routes = [
     loadComponent: () => import('@features/artist/artist-page').then((m) => m.ArtistPage),
   },
   {
+    path: 'genre/:id',
+    title: TITLE,
+    data: { kind: 'genre' },
+    loadComponent: () => import('@features/genre/genre-page').then((m) => m.GenrePage),
+  },
+  {
+    path: 'mood/:id',
+    title: TITLE,
+    data: { kind: 'mood' },
+    loadComponent: () => import('@features/genre/genre-page').then((m) => m.GenrePage),
+  },
+  {
     path: 'collection',
     title: 'Your Library - Stopify',
     canActivate: [authGuard],

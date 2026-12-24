@@ -30,7 +30,7 @@ export interface CollectionMetaItem {
 const HEADER_FADE_DISTANCE = 300;
 
 /**
- * Frame shared by playlist, album and artist pages: sticky mini header, hero (cover, title,
+ * Frame shared by playlist, album, artist and genre pages: sticky mini header, hero (cover, title,
  * meta line) and the action bar. Page-specific content (track list, shelves, about) is projected
  * below the action bar. Buttons are rendered here — set `following` / `saved` to `null` to hide them.
  * The page changes them (`follow`, `save`), so a button only shows what really happened.
@@ -49,6 +49,7 @@ export class CollectionLayout {
   protected readonly player = inject(PlayerService);
 
   readonly title = input.required<string>();
+  /** An empty one leaves only the title (genres without a picture). */
   readonly cover = input.required<string>();
   readonly coverShape = input<'square' | 'circle'>('square');
   /** Small label above the title ("Public Playlist", "Album", "Verified Artist"). */
@@ -76,7 +77,7 @@ export class CollectionLayout {
   readonly showInvite = input(false, { transform: booleanAttribute });
   readonly invite = output<void>();
   readonly showViewAs = input(true, { transform: booleanAttribute });
-  /** Menu for the "…" button (a cdkMenu template) and the data it receives as `$implicit`. */
+  /** Menu for the "…" button (a cdkMenu template; `null` hides the button) and the data it receives as `$implicit`. */
   readonly moreMenu = input<TemplateRef<unknown> | null>(null);
   readonly moreMenuData = input<unknown>(null);
   /** The owner can click the title or the cover to edit the details (Spotify's "Edit details"). */

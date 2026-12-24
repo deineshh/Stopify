@@ -8,6 +8,7 @@ import {
   AlbumSummaryDto,
   ArtistDetailsDto,
   ArtistSummaryDto,
+  GenreDetailsDto,
   GenreSummaryDto,
   MoodSummaryDto,
   PlaylistDetailsDto,
@@ -16,6 +17,7 @@ import {
   TrackDetailsDto,
   TrackSummaryDto,
 } from './catalog.dtos';
+import { GenreKind } from '../models/catalog.models';
 
 type QueryValue = string | number | boolean | readonly string[] | null | undefined;
 type Query = Record<string, QueryValue>;
@@ -30,11 +32,13 @@ export interface AlbumFilters {
   type?: string;
   mainArtistIds?: readonly string[];
   genreIds?: readonly string[];
+  moodIds?: readonly string[];
 }
 
 export interface ArtistFilters {
   name?: string;
   genreIds?: readonly string[];
+  moodIds?: readonly string[];
 }
 
 export interface TrackFilters {
@@ -127,6 +131,18 @@ export class CatalogApi {
 
   moods(page: PageRequest = {}): Observable<Page<MoodSummaryDto>> {
     return this.list<MoodSummaryDto>('/moods', {}, page);
+  }
+
+  /** A genre or a mood. */
+  genre(kind: GenreKind, id: string): Observable<GenreDetailsDto> {
+    return this.http.get<GenreDetailsDto>(this.url(`/${kind}s/${encodeURIComponent(id)}`));
+  }
+
+  /** The songs of a genre or a mood, in the same order as an artist's (at most 100). */
+  genreTopTracks(kind: GenreKind, id: string, limit: number): Observable<TrackSummaryDto[]> {
+    return this.http.get<TrackSummaryDto[]>(this.url(`/${kind}s/${encodeURIComponent(id)}/top-tracks`), {
+      params: toParams({ limit }),
+    });
   }
 
   playlists(filters: PlaylistFilters = {}, page: PageRequest = {}): Observable<Page<PlaylistSummaryDto>> {

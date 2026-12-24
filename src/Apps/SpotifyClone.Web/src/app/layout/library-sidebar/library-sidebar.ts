@@ -11,13 +11,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
-import { CdkContextMenuTrigger, CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { CdkContextMenuTrigger, CdkMenu, CdkMenuItem, CdkMenuItemRadio, CdkMenuTrigger } from '@angular/cdk/menu';
 import { ConnectedPosition } from '@angular/cdk/overlay';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { AuthStore } from '@core/auth/auth.store';
 import { canUploadMusic } from '@core/auth/auth.guards';
 import { LayoutStore } from '@core/layout/layout.store';
-import { LIBRARY_FILTERS, LibraryItem } from '@data/models/library.models';
+import { LIBRARY_FILTERS, LIBRARY_SORTS, LibraryItem } from '@data/models/library.models';
 import { PlaybackTarget } from '@data/models/player.models';
 import { PlaylistRef } from '@data/models/playlist.models';
 import { FollowedArtists } from '@data/services/followed-artists.service';
@@ -37,6 +37,7 @@ import { PlaylistMenu } from '@shared/ui/menus/playlist-menu';
     CdkContextMenuTrigger,
     CdkMenu,
     CdkMenuItem,
+    CdkMenuItemRadio,
     CdkMenuTrigger,
     PlaylistMenu,
   ],
@@ -59,6 +60,8 @@ export class LibrarySidebar {
   private readonly savedAlbums = inject(SavedAlbums);
 
   protected readonly filters = LIBRARY_FILTERS;
+  protected readonly sorts = LIBRARY_SORTS;
+  protected readonly sortLabel = computed(() => LIBRARY_SORTS.find((sort) => sort.id === this.library.sort())?.label);
 
   /** Creators and admins also get "Upload music" in the Create menu. */
   protected readonly canUpload = computed(() => canUploadMusic(this.auth.user()));
@@ -67,6 +70,8 @@ export class LibrarySidebar {
     { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 4 },
     { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
   ];
+  /** The Sort menu's button is at the right edge, so it opens the other way around. */
+  protected readonly sortMenuPosition = [...this.createMenuPosition].reverse();
 
   protected readonly searchOpen = signal(false);
   /** The row whose menu is open stays highlighted. */

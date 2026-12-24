@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MediaShelf as MediaShelfModel } from '@data/models/catalog.models';
 import { MediaCard } from '../media-card/media-card';
 import { FilterChip } from '../filter-chip/filter-chip';
@@ -6,11 +7,11 @@ import { SingleRowDirective } from '../../directives/single-row.directive';
 
 /**
  * A titled row of media cards (mockup `.track-group`). On desktop it shows a single
- * row and hides overflow; on phones the row scrolls horizontally.
+ * row and hides overflow; on phones the row scrolls horizontally. "Show all" opens it up.
  */
 @Component({
   selector: 'app-media-shelf',
-  imports: [MediaCard, FilterChip, SingleRowDirective],
+  imports: [RouterLink, MediaCard, FilterChip, SingleRowDirective],
   templateUrl: './media-shelf.html',
   styleUrl: './media-shelf.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -32,4 +33,11 @@ export class MediaShelf {
 
   /** Selected filter; resets to the first one whenever the shelf changes. */
   protected readonly activeFilter = linkedSignal(() => this.shelf().filters?.[0] ?? null);
+  protected readonly items = computed(() => {
+    const kinds = this.activeFilter()?.kinds;
+    return kinds ? this.shelf().items.filter((item) => kinds.includes(item.kind)) : this.shelf().items;
+  });
+
+  /** Every card is shown, not just one row. */
+  protected readonly expanded = linkedSignal({ source: this.shelf, computation: () => false });
 }

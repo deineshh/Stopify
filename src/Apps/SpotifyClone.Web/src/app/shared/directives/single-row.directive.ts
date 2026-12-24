@@ -1,4 +1,4 @@
-import { DestroyRef, Directive, ElementRef, PLATFORM_ID, afterNextRender, inject } from '@angular/core';
+import { DestroyRef, Directive, ElementRef, PLATFORM_ID, afterNextRender, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 
 /**
@@ -8,8 +8,11 @@ import { isPlatformBrowser } from '@angular/common';
  * Only the first child is observed (its size follows the container width), and the
  * height is written in the next frame so the observer never re-triggers itself.
  */
-@Directive({ selector: '[appSingleRow]' })
+@Directive({ selector: '[appSingleRow]', exportAs: 'appSingleRow' })
 export class SingleRowDirective {
+  /** There's more than one row's worth. True until it's measured. */
+  readonly hasMore = signal(true);
+
   constructor() {
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroyRef = inject(DestroyRef);
@@ -20,20 +23,30 @@ export class SingleRowDirective {
 
     afterNextRender(() => {
       let frame = 0;
-      const observer = new ResizeObserver(([entry]) => {
+      const observer = new ResizeObserver(() => {
         cancelAnimationFrame(frame);
         frame = requestAnimationFrame(() => {
-          element.style.height = `${(entry.target as HTMLElement).offsetHeight}px`;
+          const height = (element.firstElementChild as HTMLElement | null)?.offsetHeight ?? 0;
+          element.style.height = `${height}px`;
+          // More rows below, or (phones) more of the row to scroll to.
+          this.hasMore.set(element.scrollHeight > height + 1 || element.scrollWidth > element.clientWidth + 1);
         });
       });
+      const observeFirst = () => {
+        observer.disconnect();
+        if (element.firstElementChild) {
+          observer.observe(element.firstElementChild);
+        }
+      };
+      observeFirst();
+      // Another card can become the first one (a shelf's filters).
+      const cards = new MutationObserver(observeFirst);
+      cards.observe(element, { childList: true });
 
-      const first = element.firstElementChild;
-      if (first) {
-        observer.observe(first);
-      }
       destroyRef.onDestroy(() => {
         cancelAnimationFrame(frame);
         observer.disconnect();
+        cards.disconnect();
       });
     });
   }

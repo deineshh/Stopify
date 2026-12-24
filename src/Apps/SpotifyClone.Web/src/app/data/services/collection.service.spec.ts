@@ -89,19 +89,29 @@ describe('CollectionService', () => {
     expect(view.tracks.length).toBe(1);
     expect(view.moreBy?.title).toBe('More by DESH');
     expect(view.moreBy?.items.map((i) => i.id)).toEqual(['a2']);
+    expect(view.moreBy?.more).toEqual({ label: 'See discography', link: ['/artist', 'desh'] });
   });
 
   it('loads an artist with popular tracks (album artwork attached) and discography', async () => {
     const result = firstValueFrom(service.getArtist('desh'));
     http.expectOne('/api/v1/artists/desh').flush({ ...artist, bio: 'Bio', banner: null, gallery: [] });
     http.expectOne((req) => req.url === '/api/v1/tracks').flush([track('t1', 'a1')]);
-    http.expectOne((req) => req.url === '/api/v1/albums').flush([album('a1')]);
+    http.expectOne((req) => req.url === '/api/v1/albums').flush([album('a1'), album('a2', { type: 'single' })]);
 
     const view = await result;
     expect(view.verified).toBe(true);
     expect(view.popularTracks[0].album.name).toBe('Album a1');
     expect(view.popularTracks[0].cover).toBe('/images/cover-a1/image.webp');
-    expect(view.discography?.items.length).toBe(1);
+    expect(view.discography?.items.length).toBe(2);
+    expect(view.discography?.filters?.map((filter) => filter.label)).toEqual(['All', 'Albums', 'Singles and EPs']);
+  });
+
+  it("doesn't offer filters for a discography of one kind", async () => {
+    const result = firstValueFrom(service.getArtist('desh'));
+    http.expectOne('/api/v1/artists/desh').flush({ ...artist, bio: null, banner: null, gallery: [] });
+    http.expectOne((req) => req.url === '/api/v1/tracks').flush([]);
+    http.expectOne((req) => req.url === '/api/v1/albums').flush([album('a1'), album('a2')]);
+    expect((await result).discography?.filters).toBeUndefined();
   });
 
   it('still renders an artist when the track or album lists fail', async () => {

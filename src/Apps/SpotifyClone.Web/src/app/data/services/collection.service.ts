@@ -4,7 +4,7 @@ import { imageUrl } from '@core/api/media';
 import { CatalogApi } from '../api/catalog-api';
 import { albumToCard, albumTracks, albumTypeLabel, trackToViewModel } from '../api/catalog.mappers';
 import { AlbumView, ArtistView, PlaylistView } from '../models/collection.models';
-import { Track } from '../models/catalog.models';
+import { MediaCard, MediaShelf, Track } from '../models/catalog.models';
 import { TrackLookup } from './track-lookup.service';
 
 const MORE_BY_LIMIT = 10;
@@ -66,7 +66,12 @@ export class CollectionService {
             tracks,
             totalDurationSeconds: sumDurations(tracks),
             moreBy: others.length
-              ? { id: 'more-by', title: `More by ${mainArtist!.name}`, showAllLabel: 'See discography', items: others.map(albumToCard) }
+              ? {
+                  id: 'more-by',
+                  title: `More by ${mainArtist!.name}`,
+                  more: { label: 'See discography', link: ['/artist', mainArtist!.id] },
+                  items: others.map(albumToCard),
+                }
               : null,
           })),
         );
@@ -102,21 +107,27 @@ export class CollectionService {
                   ? { ...track, album: { id: album.id, name: album.title }, cover: imageUrl(album.cover?.imageId) }
                   : track;
               }),
-              discography: albums.length
-                ? {
-                    id: 'discography',
-                    title: 'Discography',
-                    showAllLabel: 'Show all',
-                    filters: ['Popular releases', 'Albums', 'Singles and EPs'],
-                    items: albums.map(albumToCard),
-                  }
-                : null,
+              discography: albums.length ? toDiscography(albums.map(albumToCard)) : null,
             };
           }),
         ),
       ),
     );
   }
+}
+
+/** With chips only when there's something to tell apart. */
+function toDiscography(items: MediaCard[]): MediaShelf {
+  const albums = items.filter((item) => item.kind === 'album').length;
+  return {
+    id: 'discography',
+    title: 'Discography',
+    filters:
+      albums > 0 && albums < items.length
+        ? [{ label: 'All' }, { label: 'Albums', kinds: ['album'] }, { label: 'Singles and EPs', kinds: ['single', 'ep'] }]
+        : undefined,
+    items,
+  };
 }
 
 function sumDurations(tracks: readonly Track[]): number {

@@ -129,7 +129,7 @@ export class CatalogService {
 }
 
 function shelf(id: string, title: string, items: MediaCard[], category: ShelfCategory, eyebrow?: string): HomeShelf {
-  return { id, title, eyebrow, items, category, showAllLabel: 'Show all' };
+  return { id, title, eyebrow, items, category };
 }
 
 function toShortcut(card: MediaCard): ShortcutItem {

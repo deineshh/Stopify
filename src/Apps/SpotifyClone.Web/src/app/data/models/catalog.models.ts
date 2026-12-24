@@ -35,9 +35,17 @@ export interface MediaShelf {
   id: string;
   eyebrow?: string;
   title: string;
-  showAllLabel?: string;
-  filters?: readonly string[];
+  /** A page with more of it ("See discography"). Without one, "Show all" opens up the row. */
+  more?: { label: string; link: readonly string[] };
+  filters?: readonly ShelfFilter[];
   items: readonly MediaCard[];
+}
+
+/** A chip above a shelf that narrows it down. */
+export interface ShelfFilter {
+  label: string;
+  /** What it leaves; everything if not set. */
+  kinds?: readonly MediaKind[];
 }
 
 export interface Track {

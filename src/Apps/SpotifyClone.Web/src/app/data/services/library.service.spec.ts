@@ -45,7 +45,10 @@ describe('LibraryService', () => {
     await TestBed.inject(ApplicationRef).whenStable();
   }
 
-  afterEach(() => TestBed.inject(HttpTestingController).verify());
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+    localStorage.removeItem('stopify.librarySort');
+  });
 
   it('loads nothing while signed out', () => {
     const { service, http } = setup('anonymous');
@@ -174,6 +177,28 @@ describe('LibraryService', () => {
     expect(service.visibleItems().length).toBe(2);
   });
 
+  it('sorts by title or creator, and remembers the order', async () => {
+    const { service, http } = setup();
+    flushLibraryEntries(
+      http,
+      [artistDto('desh', 'DESH')],
+      [{ ...albumDto('a1', 'Bakpakk'), mainArtists: [artistDto('yf', 'Young Fly')] }],
+    );
+    flushLibrary(http, [playlist('p1', 'Road trip'), playlist('p2', 'evening')]);
+    await settle();
+    const titles = () => service.visibleItems().map((item) => item.title);
+    expect(titles()).toEqual(['Road trip', 'evening', 'DESH', 'Bakpakk']);
+
+    service.sort.set('alphabetical');
+    expect(titles()).toEqual(['Bakpakk', 'DESH', 'evening', 'Road trip']);
+    service.sort.set('creator');
+    // By Aqua Studios (the user), DESH and Young Fly.
+    expect(titles()).toEqual(['evening', 'Road trip', 'DESH', 'Bakpakk']);
+
+    TestBed.tick();
+    expect(localStorage.getItem('stopify.librarySort')).toBe('creator');
+  });
+
   it('drops the library on sign-out', async () => {
     const { service, http, auth } = setup();
     flushLibrary(http, [playlist('p1', 'Road trip')]);
@@ -210,10 +235,12 @@ describe('LibraryService', () => {
     TestBed.tick();
     await new Promise((resolve) => setTimeout(resolve));
     http.expectOne('/api/v1/playlists/liked').flush({ ...playlist('liked', 'Liked Songs'), customCoverImageId: null, collaborators: [], tracks: [{ id: 't1', position: 0 }, { id: 't2', position: 1 }] });
-    flushLibrary(http, [playlist('p1', 'Road trip'), playlist('liked', 'Liked Songs')]);
+    flushLibrary(http, [playlist('p1', 'Afternoon'), playlist('liked', 'Liked Songs')]);
     await settle();
 
     expect(service.items().map((item) => item.id)).toEqual(['liked', 'p1']);
+    service.sort.set('alphabetical');
+    expect(service.visibleItems().map((item) => item.id)).toEqual(['liked', 'p1']);
     expect(service.items()[0]).toMatchObject({ likedSongs: true, cover: '/assets/images/liked-songs.svg', subtitle: 'Aqua Studios' });
     expect(service.editablePlaylists().map((item) => item.id)).toEqual(['p1']);
   });

@@ -44,13 +44,13 @@
         }
       </div>
     </ng-template>
-    <button
+    <a
       class="left-sidebar__title-bar--expand-btn left-sidebar__header-title-btn"
-      type="button"
+      routerLink="/collection"
       title="Expand Your Library"
     >
       <fa-icon [icon]="['fas', 'up-right-and-down-left-from-center']" />
-    </button>
+    </a>
   </div>
   @if (auth.isAuthenticated()) {
     <div class="left-sidebar__filter-btns" role="group" aria-label="Filter Your Library">
@@ -114,12 +114,36 @@
             </button>
           </label>
         }
-        <button class="left-sidebar__sort--btn" type="button" title="Sort by">
-          <span class="left-sidebar__sort--text">Recents</span>
+        <button
+          class="left-sidebar__sort--btn"
+          type="button"
+          title="Sort by"
+          [cdkMenuTriggerFor]="sortMenu"
+          [cdkMenuPosition]="sortMenuPosition"
+        >
+          <span class="left-sidebar__sort--text">{{ sortLabel() }}</span>
           <span class="left-sidebar__sort--icon">
             <fa-icon [icon]="['fas', 'list-ul']" />
           </span>
         </button>
+        <ng-template #sortMenu>
+          <div class="menu" cdkMenu aria-label="Sort by">
+            @for (sort of sorts; track sort.id) {
+              <button
+                class="menu__item"
+                type="button"
+                cdkMenuItemRadio
+                [cdkMenuItemChecked]="library.sort() === sort.id"
+                (cdkMenuItemTriggered)="library.sort.set(sort.id)"
+              >
+                <span class="menu__label">{{ sort.label }}</span>
+                @if (library.sort() === sort.id) {
+                  <fa-icon class="menu__icon" [icon]="['fas', 'check']" />
+                }
+              </button>
+            }
+          </div>
+        </ng-template>
       </div>
 
       <!-- Only a list while it has items: the empty, loading and error states aren't list items. -->

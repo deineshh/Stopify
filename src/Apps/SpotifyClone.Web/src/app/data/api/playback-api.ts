@@ -4,6 +4,7 @@ import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { injectApiUrl } from '@core/api/api.config';
 import { toApiError } from '@core/api/api-error';
 import { Page, PageRequest, pageParams, toPage } from '@core/api/pagination';
+import { PlaybackControl } from '@core/playback/playback-signals';
 import {
   DeviceDto,
   PlaybackQueueDto,
@@ -47,6 +48,16 @@ export class PlaybackApi {
    */
   transfer(deviceId: string, targetDeviceId: string): Observable<PlaybackStreamDto> {
     return this.http.put<PlaybackStreamDto>(this.url('/me/playback/device'), { deviceId, targetDeviceId });
+  }
+
+  /** Tells the device that's playing what to do. */
+  control(deviceId: string, control: PlaybackControl): Observable<void> {
+    return this.http.post<void>(this.url('/me/playback/control'), { deviceId, ...control });
+  }
+
+  /** Says how loud this device is (0–100), for the others to show. */
+  reportVolume(deviceId: string, volume: number): Observable<void> {
+    return this.http.put<void>(this.url('/me/playback/volume'), { deviceId, volume: Math.round(volume) });
   }
 
   resume(deviceId: string): Observable<void> {

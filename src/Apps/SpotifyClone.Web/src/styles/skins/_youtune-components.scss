@@ -31,6 +31,14 @@ html[data-skin='youtune'] {
     }
   }
 
+  // Part of the player bar.
+  .remote-bar__btn {
+    border-radius: 0;
+    color: #fff;
+    margin: 0;
+    width: 100%;
+  }
+
   // ------------------------------------------------------------ Home
 
   // Chips are rounded rectangles (8px), not pills.

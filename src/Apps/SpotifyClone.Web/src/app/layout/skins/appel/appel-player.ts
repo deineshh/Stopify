@@ -7,6 +7,7 @@ import { LyricsService } from '@data/services/lyrics.service';
 import { PlayerService } from '@data/services/player.service';
 import { RangeSlider } from '@shared/ui/range-slider/range-slider';
 import { DurationPipe } from '@shared/pipes/duration.pipe';
+import { DevicePicker } from '../../device-picker/device-picker';
 
 /**
  * Appel's player (Apple Music style): a floating glass pill with the controls on the left, a
@@ -14,7 +15,7 @@ import { DurationPipe } from '@shared/pipes/duration.pipe';
  */
 @Component({
   selector: 'app-appel-player',
-  imports: [RouterLink, FaIconComponent, RangeSlider, DurationPipe],
+  imports: [RouterLink, FaIconComponent, RangeSlider, DurationPipe, DevicePicker],
   templateUrl: './appel-player.html',
   styleUrl: './appel-player.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

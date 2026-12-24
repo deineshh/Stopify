@@ -9,7 +9,7 @@ import { fakeHub } from '../../testing/hub.fake';
 describe('PlaybackSignals', () => {
   function setup(status: 'anonymous' | 'authenticated') {
     const auth = mockAuthStore(status);
-    const hub = fakeHub();
+    const hub = fakeHub({ online: true });
     const tabs = Object.assign(new EventTarget(), { postMessage: vi.fn() });
     TestBed.configureTestingModule({
       providers: [
@@ -52,7 +52,27 @@ describe('PlaybackSignals', () => {
     signals.devicesChanged.subscribe(() => others('devices'));
     connection.emit('ReceiveStartPlayback');
     connection.emit('ReceiveDevicesChanged');
-    expect(others.mock.calls).toEqual([['start'], ['devices']]);
+    signals.playbackChanged.subscribe(() => others('playback'));
+    signals.control.subscribe(others);
+    connection.emit('ReceivePlaybackChanged');
+    connection.emit('ReceivePlaybackControl', { action: 'pause' });
+    expect(others.mock.calls).toEqual([['start'], ['devices'], ['playback'], [{ action: 'pause' }]]);
+  });
+
+  it('knows whether it is online, also when the connection is lost for a while', async () => {
+    const { signals, hub, auth } = setup('authenticated');
+    expect(signals.online()).toBe(false);
+    await flush();
+    expect(signals.online()).toBe(true);
+
+    hub.latest()!.emit('reconnecting');
+    expect(signals.online()).toBe(false);
+    hub.latest()!.emit('reconnected');
+    expect(signals.online()).toBe(true);
+
+    auth.mock.logout();
+    TestBed.tick();
+    expect(signals.online()).toBe(false);
   });
 
   it('tells the other tabs when this one plays, and stops when one of them does', () => {

@@ -7,7 +7,7 @@ import { fakeHub } from '../../testing/hub.fake';
 describe('IngestionSignals', () => {
   function setup(role: string) {
     const auth = mockAuthStore('authenticated', { ...TEST_USER, role });
-    const hub = fakeHub();
+    const hub = fakeHub({ online: true });
     TestBed.configureTestingModule({ providers: [auth.provider, hub.provider] });
     const signals = TestBed.inject(IngestionSignals);
     TestBed.tick();

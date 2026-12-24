@@ -303,6 +303,10 @@
 
 // ---------------------------------------------------------------- phones: mini player
 
+.now-playing-bar__device {
+  display: none;
+}
+
 @include bp.mobile {
   :host {
     background-color: var(--color-mini-player);
@@ -335,6 +339,19 @@
     flex: 1;
     min-width: 0;
     width: auto;
+  }
+
+  .now-playing-bar__track-info--artists:has(+ .now-playing-bar__device) {
+    display: none;
+  }
+
+  .now-playing-bar__device {
+    color: var(--color-accent);
+    display: block;
+    font-size: 0.75rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .now-playing-bar__save-btn {

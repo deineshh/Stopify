@@ -117,6 +117,16 @@ export class AudioEngine {
     this.currentTime.set(seconds);
   }
 
+  /** iPhones only change it with their buttons: the page's is always 1. */
+  canSetVolume(): boolean {
+    if (!this.browser) {
+      return false;
+    }
+    const audio = this.document.createElement('audio');
+    audio.volume = 0.5;
+    return audio.volume === 0.5;
+  }
+
   /** 0–1. */
   setVolume(volume: number): void {
     const audio = this.element();

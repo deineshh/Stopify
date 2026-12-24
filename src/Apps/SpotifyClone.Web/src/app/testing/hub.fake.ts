@@ -9,14 +9,27 @@ export class FakeHubConnection implements HubConnectionLike {
   constructor(
     readonly url: string,
     readonly accessToken: () => string,
+    private readonly online: boolean,
   ) {}
 
   on(method: string, handler: (...args: unknown[]) => void): void {
     this.handlers.set(method, handler);
   }
 
+  /** `emit('reconnecting')` and `emit('reconnected')` for a lost connection. */
+  onreconnecting(handler: () => void): void {
+    this.on('reconnecting', handler);
+  }
+
+  onreconnected(handler: () => void): void {
+    this.on('reconnected', handler);
+  }
+
   async start(): Promise<void> {
     this.started = true;
+    if (!this.online) {
+      await new Promise(() => undefined);
+    }
   }
 
   async stop(): Promise<void> {
@@ -28,10 +41,14 @@ export class FakeHubConnection implements HubConnectionLike {
   }
 }
 
-export function fakeHub() {
+/**
+ * By default it never gets online (it only relays what a test emits): an online device looks for
+ * the others and says how loud it is.
+ */
+export function fakeHub({ online = false } = {}) {
   const connections: FakeHubConnection[] = [];
   const factory = async (url: string, accessToken: () => string) => {
-    const connection = new FakeHubConnection(url, accessToken);
+    const connection = new FakeHubConnection(url, accessToken, online);
     connections.push(connection);
     return connection;
   };

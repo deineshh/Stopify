@@ -98,8 +98,11 @@
 
   <div class="full-screen-player__controls">
     <div class="full-screen-player__controls-side full-screen-player__controls-side--start">
-      <button appDevicePicker class="full-screen-player__btn">
+      <button appDevicePicker class="full-screen-player__btn full-screen-player__device-btn">
         <fa-icon [icon]="['fas', 'computer']" />
+        @if (player.remoteDevice(); as device) {
+          <span class="full-screen-player__device">{{ device.name }}</span>
+        }
       </button>
     </div>
     <div class="full-screen-player__controls-main">
@@ -189,16 +192,25 @@
           type="button"
           [title]="player.muted() ? 'Unmute' : 'Mute'"
           [attr.aria-pressed]="player.muted()"
+          [disabled]="!player.canSetVolume()"
           (click)="player.toggleMute()"
         >
           <fa-icon [icon]="['fas', player.effectiveVolume() === 0 ? 'volume-xmark' : 'volume-high']" />
         </button>
         <div class="full-screen-player__volume-slider">
-          <app-range-slider label="Change volume" [value]="player.effectiveVolume()" (valueChange)="player.setVolume($event)" />
+          <app-range-slider label="Change volume" [value]="player.effectiveVolume()" [disabled]="!player.canSetVolume()" (valueChange)="player.setVolume($event)" />
         </div>
       </div>
     </div>
   </div>
+  @if (viewport.isMobile() && player.remoteDevice() && player.canSetVolume()) {
+    <!-- A phone's buttons only change its own volume. -->
+    <div class="full-screen-player__remote-volume">
+      <fa-icon [icon]="['fas', 'volume-low']" />
+      <app-range-slider label="Change volume" [value]="player.effectiveVolume()" (valueChange)="player.setVolume($event)" />
+      <fa-icon [icon]="['fas', 'volume-high']" />
+    </div>
+  }
   <!-- A skin's extras (YouTune's Up next sheet), inside the focus trap. -->
   <ng-content />
 </div>

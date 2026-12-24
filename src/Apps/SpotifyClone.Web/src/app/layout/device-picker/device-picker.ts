@@ -31,16 +31,17 @@ const POSITIONS: ConnectedPosition[] = [
 
 /**
  * Put on the "Connect to a device" button: a click opens the device list above it. The button
- * keeps the look of its toolbar (it's the host's own element).
+ * keeps the look of its toolbar (it's the host's own element), and stays active while the player
+ * controls another device.
  */
 @Directive({
   selector: 'button[appDevicePicker]',
   host: {
     type: 'button',
-    title: 'Connect to a device',
+    '[title]': 'title()',
     'aria-haspopup': 'dialog',
     '[attr.aria-expanded]': 'open()',
-    '[class.active]': 'open()',
+    '[class.active]': 'open() || player.remoteDevice()',
     '(click)': 'toggle()',
   },
 })
@@ -48,9 +49,14 @@ export class DevicePicker {
   private readonly overlay = inject(Overlay);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly player = inject(PlayerService);
   private overlayRef: OverlayRef | null = null;
 
   protected readonly open = signal(false);
+  protected readonly title = computed(() => {
+    const device = this.player.remoteDevice();
+    return device ? `Playing on ${device.name}` : 'Connect to a device';
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.overlayRef?.dispose());
@@ -130,7 +136,7 @@ export class DevicePanel {
   /** Where the session is; this browser if it's nowhere (or its device is offline). */
   private readonly active = computed(() => this.list().find((device) => device.isActive));
   protected readonly current = computed<DeviceItem>(() =>
-    this.toItem(this.active() ?? { ...this.info, id: this.deviceId, isActive: false }),
+    this.toItem(this.active() ?? { ...this.info, id: this.deviceId, isActive: false, volume: null }),
   );
   protected readonly others = computed(() =>
     this.list()

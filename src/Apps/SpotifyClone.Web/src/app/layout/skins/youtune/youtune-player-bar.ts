@@ -5,6 +5,7 @@ import { LikedSongs } from '@data/services/liked-songs.service';
 import { PlayerService } from '@data/services/player.service';
 import { RangeSlider } from '@shared/ui/range-slider/range-slider';
 import { DurationPipe } from '@shared/pipes/duration.pipe';
+import { DevicePicker } from '../../device-picker/device-picker';
 
 /**
  * YouTune's player bar: a full-width bar with the progress line along its top edge, the
@@ -13,7 +14,7 @@ import { DurationPipe } from '@shared/pipes/duration.pipe';
  */
 @Component({
   selector: 'app-youtune-player-bar',
-  imports: [RouterLink, FaIconComponent, RangeSlider, DurationPipe],
+  imports: [RouterLink, FaIconComponent, RangeSlider, DurationPipe, DevicePicker],
   templateUrl: './youtune-player-bar.html',
   styleUrl: './youtune-player-bar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

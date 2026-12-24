@@ -45,6 +45,16 @@
   z-index: 3;
 }
 
+// Right above the pill.
+.ap-layout__remote {
+  bottom: 76px;
+  left: 50%;
+  max-width: calc(100% - 48px);
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 3;
+}
+
 // A column of its own, so the page and the player pill make room for it.
 .ap-layout__drawer {
   background-color: var(--color-menu);

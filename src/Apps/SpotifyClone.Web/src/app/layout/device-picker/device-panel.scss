@@ -30,7 +30,7 @@
   font-size: 1.25rem;
 }
 
-.device-picker__current-text {
+.device-picker__text {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -47,8 +47,7 @@
   font-size: 0.875rem;
 }
 
-.device-picker__current-detail,
-.device-picker__hint {
+.device-picker__detail {
   color: var(--color-text-muted);
   font-size: 0.8125rem;
   line-height: 1.4;
@@ -58,4 +57,39 @@
   font-size: 0.875rem;
   font-weight: bold;
   margin-top: 4px;
+}
+
+.device-picker__list {
+  display: flex;
+  flex-direction: column;
+  margin: -4px -8px -8px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.device-picker__device {
+  align-items: center;
+  border-radius: 6px;
+  display: flex;
+  gap: 12px;
+  padding: 10px 8px;
+  text-align: left;
+  width: 100%;
+}
+
+.device-picker__device:hover,
+.device-picker__device:focus-visible {
+  background-color: var(--color-elevated-hover);
+}
+
+.device-picker__device-icon {
+  color: var(--color-text-muted);
+  flex: none;
+  font-size: 1.15rem;
+  text-align: center;
+  width: 24px;
+}
+
+.device-picker__device-name {
+  font-size: 0.9375rem;
 }

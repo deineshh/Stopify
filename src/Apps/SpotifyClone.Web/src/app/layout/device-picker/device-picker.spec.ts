@@ -1,6 +1,12 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { DevicePicker, describeBrowser } from './device-picker';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { DEVICE_ID } from '@core/playback/device-id';
+import { DEVICE_INFO } from '@core/playback/device-info';
+import { PlayerService } from '@data/services/player.service';
+import { DevicePicker } from './device-picker';
+import { mockAuthStore } from '../../testing/auth-store.mock';
+import { fakeHub } from '../../testing/hub.fake';
 import { provideTestDefaults } from '../../testing/test-providers';
 
 @Component({
@@ -9,14 +15,40 @@ import { provideTestDefaults } from '../../testing/test-providers';
 })
 class Host {}
 
+const device = (id: string, name: string, type: string, isActive = false) => ({ id, name, type, isActive });
+const HERE = device('here', 'Chrome on Windows', 'computer');
+const PHONE = device('phone', 'Safari on iOS', 'smartphone');
+
 describe('DevicePicker', () => {
-  function setup() {
-    TestBed.configureTestingModule({ providers: provideTestDefaults() });
+  function setup(status: 'anonymous' | 'authenticated' = 'anonymous') {
+    const hub = fakeHub();
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideTestDefaults(),
+        mockAuthStore(status).provider,
+        hub.provider,
+        { provide: DEVICE_ID, useValue: 'here' },
+        { provide: DEVICE_INFO, useValue: { name: 'Chrome on Windows', type: 'computer' } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const button = (fixture.nativeElement as HTMLElement).querySelector('button')!;
     const panel = () => document.querySelector('.device-picker');
-    return { fixture, button, panel };
+    const answer = async (devices: object[]) => {
+      http.expectOne('/api/v1/me/playback/devices').flush(devices);
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    const open = async (devices: object[]) => {
+      button.click();
+      fixture.detectChanges();
+      await answer(devices);
+    };
+    const current = () => panel()?.querySelector('.device-picker__current')?.textContent;
+    const others = () => [...panel()!.querySelectorAll('.device-picker__device')].map((item) => item.textContent?.trim());
+    return { fixture, http, hub, button, panel, open, answer, current, others };
   }
 
   it('opens the device list above its button and closes it again', () => {
@@ -30,6 +62,7 @@ describe('DevicePicker', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(button.classList).toContain('active');
     expect(panel()?.textContent).toContain('This web browser');
+    expect(panel()?.textContent).toContain('Chrome on Windows');
     expect(panel()?.textContent).toContain('No other devices found');
 
     button.click();
@@ -48,17 +81,27 @@ describe('DevicePicker', () => {
     expect(document.activeElement).toBe(button);
   });
 
-  it('names this browser from its user agent', () => {
-    const windowsChrome =
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
-    const edge = windowsChrome + ' Edg/131.0';
-    const iphoneSafari =
-      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
-    const macFirefox = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.0; rv:132.0) Gecko/20100101 Firefox/132.0';
-    expect(describeBrowser(windowsChrome)).toBe('Chrome on Windows');
-    expect(describeBrowser(edge)).toBe('Edge on Windows');
-    expect(describeBrowser(iphoneSafari)).toBe('Safari on iOS');
-    expect(describeBrowser(macFirefox)).toBe('Firefox on macOS');
-    expect(describeBrowser('')).toBe('Web browser');
+  it('lists the other devices and moves playback to the one picked', async () => {
+    const { open, current, others, panel } = setup('authenticated');
+    const moveTo = vi.spyOn(TestBed.inject(PlayerService), 'moveTo').mockImplementation(() => undefined);
+    await open([HERE, PHONE]);
+    expect(current()).toContain('This web browser');
+    expect(others()).toEqual(['Safari on iOS']);
+
+    panel()!.querySelector<HTMLButtonElement>('.device-picker__device')!.click();
+    expect(moveTo).toHaveBeenCalledWith(PHONE);
+  });
+
+  it('shows where it plays now, and follows when that changes', async () => {
+    const { fixture, hub, open, answer, current, others } = setup('authenticated');
+    await open([HERE, { ...PHONE, isActive: true }]);
+    expect(current()).toContain('Safari on iOS');
+    expect(others()[0]).toContain('This web browser');
+
+    hub.latest()!.emit('ReceiveDevicesChanged');
+    fixture.detectChanges();
+    await answer([{ ...HERE, isActive: true }]);
+    expect(current()).toContain('This web browser');
+    expect(others()).toEqual([]);
   });
 });

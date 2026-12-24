@@ -35,6 +35,8 @@ export class AudioEngine {
   readonly ended = new Subject<void>();
   /** The stream can't be played (network, decoding or unsupported browser). */
   readonly failed = new Subject<string>();
+  /** The browser wants the user to press play first (a page can't make a sound on its own). */
+  readonly blocked = new Subject<void>();
 
   async load(src: string, startSeconds = 0, autoplay = true): Promise<void> {
     const audio = this.element();
@@ -92,9 +94,12 @@ export class AudioEngine {
     try {
       await audio.play();
     } catch (error) {
-      // AbortError: a newer load interrupted this one. NotAllowedError: autoplay was blocked,
-      // the user simply presses play again.
-      if (!(error instanceof DOMException) || (error.name !== 'AbortError' && error.name !== 'NotAllowedError')) {
+      const name = error instanceof DOMException ? error.name : null;
+      if (name === 'NotAllowedError') {
+        this.buffering.set(false);
+        this.blocked.next();
+      } else if (name !== 'AbortError') {
+        // (AbortError: a newer load interrupted this one.)
         this.fail(String(error));
       }
       this.playing.set(!audio.paused);

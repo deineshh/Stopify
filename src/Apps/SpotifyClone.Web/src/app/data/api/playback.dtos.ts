@@ -23,6 +23,15 @@ export interface PlaybackStreamDto {
   trackId: string | null;
 }
 
+/** One of the user's devices that is online. */
+export interface DeviceDto {
+  id: string;
+  name: string;
+  type: 'computer' | 'smartphone' | 'tablet';
+  /** The playback session is there. */
+  isActive: boolean;
+}
+
 export interface PlaybackSessionDto {
   id: string;
   userId: string;

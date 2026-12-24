@@ -10,7 +10,7 @@ import { DEVICE_ID } from '@core/playback/device-id';
 import { PlaybackSignals } from '@core/playback/playback-signals';
 import { CatalogApi } from '../api/catalog-api';
 import { PlaybackApi } from '../api/playback-api';
-import { PlaybackSessionDto, PlaybackStreamDto } from '../api/playback.dtos';
+import { DeviceDto, PlaybackSessionDto, PlaybackStreamDto } from '../api/playback.dtos';
 import { Track } from '../models/catalog.models';
 import {
   COLLECTION_KINDS,
@@ -46,6 +46,7 @@ export class PlayerService {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly deviceId = inject(DEVICE_ID);
+  private readonly signals = inject(PlaybackSignals);
 
   /** The current song; null until something has been played (or a session restored). */
   readonly track = signal<Track | null>(null);
@@ -70,6 +71,10 @@ export class PlayerService {
 
   /** Where a restored session stopped, until its stream is loaded. */
   private readonly restoredPosition = signal(0);
+  /** The same as the server knows it: if they differ, the user moved the slider since. */
+  private sessionPosition = 0;
+  /** Another device or tab plays the session now; this one's song and position are old. */
+  private movedAway = false;
   /** Slider position (0–100) while the user drags it. */
   private readonly scrubbing = signal<number | null>(null);
 
@@ -103,28 +108,30 @@ export class PlayerService {
       untracked(() => (userId ? this.restore() : this.reset()));
     });
 
-    const destroyRef = inject(DestroyRef);
-    const ended = this.engine.ended.subscribe(() => this.onEnded());
-    const failed = this.engine.failed.subscribe(() => this.toast.show("Couldn't play this song."));
-    // Another device started playing: stop here (pressing play takes the session back).
-    const movedAway = inject(PlaybackSignals).stop.subscribe(() => {
+    effect(() => {
       if (this.isPlaying()) {
-        this.engine.pause();
-        this.toast.show('Playing on another device.');
+        untracked(() => this.signals.announcePlaying());
       }
     });
+
+    const destroyRef = inject(DestroyRef);
+    const subscriptions = [
+      this.engine.ended.subscribe(() => this.onEnded()),
+      this.engine.failed.subscribe(() => this.toast.show("Couldn't play this song.")),
+      this.engine.blocked.subscribe(() => {
+        this.reportStopped(this.engine.currentTime());
+        this.toast.show('Press play to listen here.');
+      }),
+      this.signals.stop.subscribe((by) => this.onMovedAway(by)),
+      this.signals.start.subscribe(() => this.playHere()),
+    ];
     const browser = isPlatformBrowser(inject(PLATFORM_ID));
     const sync = (browser ? interval(SYNC_INTERVAL_MS) : EMPTY).subscribe(() => {
       if (this.isPlaying()) {
         this.api.sync(this.deviceId, this.engine.currentTime() * 1000).subscribe({ error: () => undefined });
       }
     });
-    destroyRef.onDestroy(() => {
-      ended.unsubscribe();
-      failed.unsubscribe();
-      movedAway.unsubscribe();
-      sync.unsubscribe();
-    });
+    destroyRef.onDestroy(() => [...subscriptions, sync].forEach((subscription) => subscription.unsubscribe()));
   }
 
   // ---------------------------------------------------------------- what's playing
@@ -190,13 +197,33 @@ export class PlayerService {
         .sync(this.deviceId, this.engine.currentTime() * 1000)
         .pipe(switchMap(() => this.api.pause(this.deviceId)))
         .subscribe({ error: () => undefined });
+    } else if (this.movedAway) {
+      this.playHere();
     } else if (this.engine.hasSource()) {
       void this.engine.play();
-      // Resuming also moves the session to this device if another one had it.
       this.api.resume(this.deviceId).subscribe({ error: () => undefined });
     } else {
       this.resumeRestored(track);
     }
+  }
+
+  /** Goes on playing on one of the user's devices, this one or another. */
+  moveTo(device: DeviceDto): void {
+    if (device.id === this.deviceId) {
+      this.playHere();
+      return;
+    }
+    const position = this.isPlaying()
+      ? this.api.sync(this.deviceId, this.engine.currentTime() * 1000).pipe(catchError(() => of(null)))
+      : of(null);
+    position.pipe(switchMap(() => this.api.transfer(this.deviceId, device.id))).subscribe({
+      next: () => {
+        this.movedAway = true;
+        this.engine.pause();
+        this.toast.show(`Playing on ${device.name}.`);
+      },
+      error: (error: unknown) => this.toast.show(transferErrorMessage(error)),
+    });
   }
 
   /** Plays songs similar to `track` after it. If it's playing already, it just goes on. */
@@ -303,6 +330,10 @@ export class PlayerService {
       },
       error: (error: unknown) => {
         const apiError = toApiError(error);
+        if (apiError.has('Playback.NotAllowed')) {
+          this.toast.show('Adding songs to the queue is a Premium feature.');
+          return;
+        }
         this.toast.show(
           apiError.isNetworkError ? "Couldn't reach Stopify. Check your connection." : "Couldn't add this song to the queue.",
         );
@@ -436,7 +467,56 @@ export class PlayerService {
     this.onThisDevice(() => this.api.seek(this.deviceId, 0)).subscribe({ error: () => undefined });
   }
 
+  /**
+   * Another device or tab plays now: stop here. Pressing play takes the session back, from
+   * where it is by then.
+   */
+  private onMovedAway(by: 'device' | 'tab'): void {
+    this.movedAway = !!this.track();
+    if (!this.isPlaying()) {
+      return;
+    }
+    this.engine.pause();
+    if (by === 'tab') {
+      this.toast.show('Playing in another tab.');
+      return;
+    }
+    this.api.devices().subscribe({
+      next: (devices) =>
+        this.toast.show(`Playing on ${devices.find((device) => device.isActive)?.name ?? 'another device'}.`),
+      error: () => this.toast.show('Playing on another device.'),
+    });
+  }
+
+  /**
+   * Plays the user's session here, whichever device had it: the song it's at now, from the same
+   * position (or `position`, in seconds) and with the same queue.
+   */
+  private playHere({ position, orElse }: { position?: number; orElse?: () => Observable<PlaybackStreamDto> } = {}): void {
+    this.run(
+      this.api.transfer(this.deviceId, this.deviceId).pipe(
+        switchMap((stream) =>
+          this.api.session().pipe(
+            catchError(() => of(null)),
+            map((session) => {
+              if (session?.trackId) {
+                this.applySettings(session, session.trackId);
+              }
+              this.queueRevision.update((revision) => revision + 1);
+              return stream;
+            }),
+          ),
+        ),
+        switchMap((stream) => (position === undefined ? of(stream) : this.startingAt(position, stream))),
+        catchError((error: unknown) =>
+          orElse && toApiError(error).status === 404 ? orElse() : throwError(() => error),
+        ),
+      ),
+    );
+  }
+
   private startStream(trackId: string, url: string, startSeconds: number, autoplay = true): void {
+    this.movedAway = false;
     this.restoredPosition.set(0);
     if (this.track()?.id !== trackId) {
       this.lookup.track(trackId).subscribe((track) => this.track.set(track));
@@ -444,30 +524,29 @@ export class PlayerService {
     void this.engine.load(url, startSeconds, autoplay);
   }
 
-  /** A restored session has no stream yet: start its context again at the same song and position. */
+  /**
+   * A restored session has no stream yet: go on with it. The server forgets sessions after a
+   * day; then what it played from starts again, at the same song and position.
+   */
   private resumeRestored(track: Track): void {
-    const context = this.context() ?? (track.album.id ? { kind: 'album' as const, id: track.album.id } : null);
-    if (!context) {
-      return;
-    }
     const position = this.restoredPosition();
-    this.loading?.unsubscribe();
-    this.loading = this.start({ ...context, trackId: track.id })
-      .pipe(
-        switchMap((stream) => {
-          const seek: Observable<unknown> = position > 0 ? this.api.seek(this.deviceId, position * 1000) : of(null);
-          return seek.pipe(map(() => stream));
-        }),
-      )
-      .subscribe({
-        next: (stream) => {
-          if (stream.trackId && stream.hlsUrl) {
-            this.context.set(context);
-            this.startStream(stream.trackId, stream.hlsUrl, position);
-          }
-        },
-        error: (error: unknown) => this.toast.show(playbackErrorMessage(error)),
-      });
+    const context = this.context() ?? (track.album.id ? { kind: 'album' as const, id: track.album.id } : null);
+    this.playHere({
+      position: position === this.sessionPosition ? undefined : position,
+      orElse: () =>
+        context
+          ? this.start({ ...context, trackId: track.id }).pipe(
+              switchMap((stream) => this.startingAt(position, stream)),
+              tap(() => this.context.set(context)),
+            )
+          : of(NO_STREAM),
+    });
+  }
+
+  /** The stream from a position in seconds, which the server gets to know too. */
+  private startingAt(position: number, stream: PlaybackStreamDto): Observable<PlaybackStreamDto> {
+    const startPositionMs = position * 1000;
+    return this.api.seek(this.deviceId, startPositionMs).pipe(map(() => ({ ...stream, startPositionMs })));
   }
 
   /**
@@ -553,17 +632,23 @@ export class PlayerService {
   }
 
   private applySession(session: PlaybackSessionDto, trackId: string): void {
-    this.restoreContext(session, trackId);
-    this.shuffle.set(session.isShuffled);
-    this.serverShuffle = session.isShuffled;
-    this.repeat.set(toRepeatMode(session.repeatMode));
-    this.restoredPosition.set(session.currentPositionMs / 1000);
+    this.applySettings(session, trackId);
+    this.sessionPosition = session.currentPositionMs / 1000;
+    this.restoredPosition.set(this.sessionPosition);
     this.lookup.track(trackId).subscribe((track) => this.track.set(track));
     // "Playing" on this device, but this page just loaded and plays nothing: the tab was closed
     // or reloaded mid-song. Say so, or the session looks busy to every other device.
     if (session.isPlaying && session.deviceId === this.deviceId) {
       this.reportStopped(session.currentPositionMs / 1000);
     }
+  }
+
+  /** What it plays from, shuffle and repeat. */
+  private applySettings(session: PlaybackSessionDto, trackId: string): void {
+    this.restoreContext(session, trackId);
+    this.shuffle.set(session.isShuffled);
+    this.serverShuffle = session.isShuffled;
+    this.repeat.set(toRepeatMode(session.repeatMode));
   }
 
   private restoreContext({ contextType, contextExternalId }: PlaybackSessionDto, trackId: string): void {
@@ -600,6 +685,7 @@ export class PlayerService {
     this.serverShuffle = null;
     this.repeat.set('off');
     this.restoredPosition.set(0);
+    this.movedAway = false;
   }
 }
 
@@ -648,6 +734,14 @@ function playbackErrorMessage(error: unknown): string {
     return 'There is nothing to play here yet.';
   }
   return "Couldn't start playback.";
+}
+
+function transferErrorMessage(error: unknown): string {
+  const apiError = toApiError(error);
+  if (apiError.status === 404) {
+    return 'Play something first, then choose where to listen.';
+  }
+  return apiError.has('Playback.DeviceNotConnected') ? "That device isn't online any more." : playbackErrorMessage(error);
 }
 
 function readStoredVolume(): number {

@@ -56,6 +56,21 @@ describe('PlayerService', () => {
     return { player, http, engine: audio.engine, auth, hub };
   }
 
+  const session = (extra: object = {}) => ({
+    id: 's1',
+    userId: 'u1',
+    trackId: 't7',
+    deviceId: 'other-device',
+    contextType: 'Playlist',
+    contextExternalId: 'p1',
+    currentPositionMs: 30_000,
+    isPlaying: false,
+    isShuffled: true,
+    repeatMode: 'Track',
+    updatedAtUtc: '2026-11-20T00:00:00Z',
+    ...extra,
+  });
+
   /** Signed in with no previous session. */
   function signedIn() {
     const ctx = setup();
@@ -68,6 +83,12 @@ describe('PlayerService', () => {
   function expectPost(http: HttpTestingController, path: string): TestRequest {
     const req = http.expectOne((r) => r.method === 'POST' && r.url === `/api/v1/me/playback/${path}`);
     expect(req.request.body.deviceId).toBe(DEVICE);
+    return req;
+  }
+
+  function expectTransfer(http: HttpTestingController, targetDeviceId: string): TestRequest {
+    const req = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/v1/me/playback/device');
+    expect(req.request.body).toEqual({ deviceId: DEVICE, targetDeviceId });
     return req;
   }
 
@@ -346,19 +367,7 @@ describe('PlayerService', () => {
 
   it('restores the last session on sign-in and continues it where it stopped', async () => {
     const { player, http, engine } = setup();
-    http.expectOne('/api/v1/me/playback').flush({
-      id: 's1',
-      userId: 'u1',
-      trackId: 't7',
-      deviceId: 'other-device',
-      contextType: 'Playlist',
-      contextExternalId: 'p1',
-      currentPositionMs: 30_000,
-      isPlaying: false,
-      isShuffled: true,
-      repeatMode: 'Track',
-      updatedAtUtc: '2026-11-20T00:00:00Z',
-    });
+    http.expectOne('/api/v1/me/playback').flush(session());
     flushTrack(http, 't7');
     await settle();
 
@@ -368,7 +377,42 @@ describe('PlayerService', () => {
     expect(player.positionSeconds()).toBe(30);
     expect(engine.load).not.toHaveBeenCalled();
 
+    // The other device has played on since.
     player.togglePlay();
+    expectTransfer(http, DEVICE).flush(stream('t8', 12_000));
+    http.expectOne('/api/v1/me/playback').flush(session({ trackId: 't8', deviceId: DEVICE, isShuffled: false }));
+    flushTrack(http, 't8');
+    await settle();
+    expect(engine.load).toHaveBeenCalledWith('/audio/t8/media_0.m3u8', 12, true);
+    expect(player.track()?.id).toBe('t8');
+    expect(player.shuffle()).toBe(false);
+  });
+
+  it('continues a restored session where the user moved the slider to', async () => {
+    const { player, http, engine } = setup();
+    http.expectOne('/api/v1/me/playback').flush(session());
+    flushTrack(http, 't7');
+    await settle();
+
+    player.seekToSeconds(90);
+    player.togglePlay();
+    expectTransfer(http, DEVICE).flush(stream('t7', 30_000));
+    http.expectOne('/api/v1/me/playback').flush(session({ deviceId: DEVICE }));
+    const seek = http.expectOne('/api/v1/me/playback/seek');
+    expect(seek.request.body.positionMs).toBe(90_000);
+    seek.flush(null);
+    await settle();
+    expect(engine.load).toHaveBeenCalledWith('/audio/t7/media_0.m3u8', 90, true);
+  });
+
+  it('starts what a session played from again when the server has forgotten it', async () => {
+    const { player, http, engine } = setup();
+    http.expectOne('/api/v1/me/playback').flush(session());
+    flushTrack(http, 't7');
+    await settle();
+
+    player.togglePlay();
+    expectTransfer(http, DEVICE).flush(null, { status: 404, statusText: 'Not Found' });
     const play = expectPost(http, 'play');
     expect(play.request.body).toMatchObject({ contextType: 'playlist', contextExternalId: 'p1', startTrackId: 't7' });
     play.flush(stream('t7'));
@@ -508,30 +552,13 @@ describe('PlayerService', () => {
     expect(player.isPlayingTarget({ kind: 'search', query: 'pan', trackIds: ['t1', 't2', 't3'], trackId: 't1' })).toBe(false);
   });
 
-  it('continues a restored search with what is left in its queue', async () => {
+  it('knows a restored search by what is left in its queue', async () => {
     const { player, http } = setup();
-    http.expectOne('/api/v1/me/playback').flush({
-      id: 's1',
-      userId: 'u1',
-      trackId: 't2',
-      deviceId: 'other-device',
-      contextType: 'search',
-      contextExternalId: null,
-      currentPositionMs: 0,
-      isPlaying: false,
-      isShuffled: false,
-      repeatMode: 'Off',
-      updatedAtUtc: '2026-12-24T00:00:00Z',
-    });
+    http.expectOne('/api/v1/me/playback').flush(session({ trackId: 't2', contextType: 'search', contextExternalId: null }));
     http.expectOne('/api/v1/me/playback/queue').flush({ currentTrack: track('t2'), tracksInQueue: [track('t1'), track('t3')] });
     flushTrack(http, 't2');
     await settle();
-
-    player.togglePlay();
-    const play = expectPost(http, 'play');
-    expect(play.request.body).toMatchObject({ contextType: 'search', startTrackId: 't2', trackIds: ['t2', 't1', 't3'] });
-    play.flush(stream('t2'));
-    await settle();
+    expect(player.context()).toEqual({ kind: 'search', trackIds: ['t2', 't1', 't3'] });
   });
 
   it('says so when there are no songs to play', () => {
@@ -563,11 +590,60 @@ describe('PlayerService', () => {
     hub.latest()!.emit('ReceiveStopPlayback');
     expect(engine.pause).toHaveBeenCalled();
     expect(player.isPlaying()).toBe(false);
-    expect(TestBed.inject(ToastService).current()?.text).toBe('Playing on another device.');
+    http.expectOne('/api/v1/me/playback/devices').flush([
+      { id: DEVICE, name: 'Chrome on Windows', type: 'computer', isActive: false },
+      { id: 'phone', name: 'Safari on iOS', type: 'smartphone', isActive: true },
+    ]);
+    expect(TestBed.inject(ToastService).current()?.text).toBe('Playing on Safari on iOS.');
     http.expectNone((r) => r.url.endsWith('/pause'));
 
+    // By then it's at another song there.
     player.togglePlay();
-    expectPost(http, 'resume').flush(null);
+    expectTransfer(http, DEVICE).flush(stream('t2', 5_000));
+    http.expectOne('/api/v1/me/playback').flush(session({ trackId: 't2', deviceId: DEVICE }));
+    flushTrack(http, 't2');
+    await settle();
+    expect(engine.load).toHaveBeenLastCalledWith('/audio/t2/media_0.m3u8', 5, true);
+    expect(player.isPlaying()).toBe(true);
+  });
+
+  it('moves playback to another device', async () => {
+    const { player, http, engine } = signedIn();
+    player.play({ kind: 'album', id: 'a1' });
+    expectPost(http, 'play').flush(stream('t1'));
+    flushTrack(http, 't1');
+    await settle();
+    engine.currentTime.set(33);
+
+    const phone = { id: 'phone', name: 'Safari on iOS', type: 'smartphone', isActive: false } as const;
+    player.moveTo(phone);
+    const sync = http.expectOne('/api/v1/me/playback/sync');
+    expect(sync.request.body.positionMs).toBe(33_000);
+    sync.flush(null);
+    expectTransfer(http, 'phone').flush(stream('t1', 33_000));
+    expect(player.isPlaying()).toBe(false);
+    expect(TestBed.inject(ToastService).current()?.text).toBe('Playing on Safari on iOS.');
+
+    player.moveTo(phone);
+    expectTransfer(http, 'phone').flush({ title: 'Playback.DeviceNotConnected' }, { status: 400, statusText: 'Bad Request' });
+    expect(TestBed.inject(ToastService).current()?.text).toBe("That device isn't online any more.");
+  });
+
+  it('goes on playing when another device moves playback here, or asks for a click if the browser blocks it', async () => {
+    const { player, http, engine, hub } = signedIn();
+    await new Promise((resolve) => setTimeout(resolve));
+    hub.latest()!.emit('ReceiveStartPlayback');
+    expectTransfer(http, DEVICE).flush(stream('t7', 20_000));
+    http.expectOne('/api/v1/me/playback').flush(session({ deviceId: DEVICE }));
+    flushTrack(http, 't7');
+    await settle();
+    expect(engine.load).toHaveBeenCalledWith('/audio/t7/media_0.m3u8', 20, true);
+    expect(player.context()).toEqual({ kind: 'playlist', id: 'p1' });
+
+    engine.blocked.next();
+    http.expectOne('/api/v1/me/playback/sync').flush(null);
+    expectPost(http, 'pause').flush(null);
+    expect(TestBed.inject(ToastService).current()?.text).toBe('Press play to listen here.');
   });
 
   it('forgets the session on sign-out', async () => {

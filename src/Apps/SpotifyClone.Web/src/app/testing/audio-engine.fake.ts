@@ -11,6 +11,7 @@ export class FakeAudioEngine {
   readonly hasSource = signal(false);
   readonly ended = new Subject<void>();
   readonly failed = new Subject<string>();
+  readonly blocked = new Subject<void>();
   volume = 1;
 
   readonly load = vi.fn(async (_src: string, startSeconds = 0, autoplay = true) => {

@@ -1,0 +1,40 @@
+<div class="device-picker" role="dialog" aria-labelledby="device-picker-title">
+  <h2 id="device-picker-title" class="device-picker__title">Connect to a device</h2>
+  <div class="device-picker__current">
+    <span class="device-picker__current-icon" aria-hidden="true">
+      <fa-icon [icon]="['fas', 'volume-high']" />
+    </span>
+    <div class="device-picker__text">
+      <span class="device-picker__current-label">Current device</span>
+      <span class="device-picker__current-name">{{ current().name }}</span>
+      @if (current().detail; as detail) {
+        <span class="device-picker__detail">{{ detail }}</span>
+      }
+    </div>
+  </div>
+  @if (others().length) {
+    <h3 class="device-picker__section-title">Select another device</h3>
+    <ul class="device-picker__list">
+      @for (item of others(); track item.device.id) {
+        <li>
+          <button class="device-picker__device" type="button" (click)="select(item.device)">
+            <span class="device-picker__device-icon" aria-hidden="true">
+              <fa-icon [icon]="['fas', item.icon]" />
+            </span>
+            <span class="device-picker__text">
+              <span class="device-picker__device-name">{{ item.name }}</span>
+              @if (item.detail) {
+                <span class="device-picker__detail">{{ item.detail }}</span>
+              }
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <h3 class="device-picker__section-title">No other devices found</h3>
+    <p class="device-picker__detail">
+      Open Stopify on another device and sign in with the same account: it shows up here.
+    </p>
+  }
+</div>

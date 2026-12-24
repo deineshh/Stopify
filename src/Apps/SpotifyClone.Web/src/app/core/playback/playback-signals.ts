@@ -4,6 +4,7 @@ import { Subject } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
 import { AuthStore } from '@core/auth/auth.store';
 import { DEVICE_ID } from './device-id';
+import { DEVICE_INFO, DeviceInfo } from './device-info';
 
 /** The part of a SignalR `HubConnection` this app uses. */
 export interface HubConnectionLike {
@@ -29,23 +30,37 @@ export const HUB_CONNECTION_FACTORY = new InjectionToken<HubConnectionFactory>('
   },
 });
 
+/** Connects the tabs of this browser, which are one device for the API. Null where there are none (or in old browsers). */
+export const TABS_CHANNEL = new InjectionToken<BroadcastChannel | null>('TABS_CHANNEL', {
+  providedIn: 'root',
+  factory: () =>
+    isPlatformBrowser(inject(PLATFORM_ID)) && typeof BroadcastChannel === 'function'
+      ? new BroadcastChannel('stopify.playback')
+      : null,
+});
+
 const HUB_PATH = '/hubs/streaming';
 /** Waits before retrying a failed first connection (automatic reconnect only covers drops later on). */
 const RETRY_DELAYS_MS = [2_000, 10_000, 30_000];
 
 /**
- * Listens to the Streaming hub while signed in. When playback starts on another device the API
- * sends `ReceiveStopPlayback` to this one, which surfaces as `stop`. Playback still works without
- * the connection; it only means this tab doesn't hear about other devices.
+ * Listens to the Streaming hub while signed in, which also makes this browser a device that
+ * playback can move to. Playback still works without the connection; it only means this tab and
+ * the user's other devices don't hear about each other.
  */
 @Injectable({ providedIn: 'root' })
 export class PlaybackSignals {
   private readonly auth = inject(AuthStore);
   private readonly createConnection = inject(HUB_CONNECTION_FACTORY);
-  private readonly url = `${inject(API_BASE_URL).replace(/\/$/, '')}${HUB_PATH}?deviceId=${encodeURIComponent(inject(DEVICE_ID))}`;
+  private readonly tabs = inject(TABS_CHANNEL);
+  private readonly url = hubUrl(inject(API_BASE_URL), inject(DEVICE_ID), inject(DEVICE_INFO));
 
-  /** Another device took over playback. */
-  readonly stop = new Subject<void>();
+  /** Another device took over playback, or another tab. */
+  readonly stop = new Subject<'device' | 'tab'>();
+  /** Playback was moved here from another device. */
+  readonly start = new Subject<void>();
+  /** One of the user's devices came or went, or playback moved. */
+  readonly devicesChanged = new Subject<void>();
 
   private connection: HubConnectionLike | null = null;
   /** Bumped on every sign-in/out so a slow, outdated connect gives up. */
@@ -66,10 +81,18 @@ export class PlaybackSignals {
         }
       });
     });
+    const onTabPlaying = () => this.stop.next('tab');
+    this.tabs?.addEventListener('message', onTabPlaying);
     inject(DestroyRef).onDestroy(() => {
       this.generation++;
       this.close();
+      this.tabs?.removeEventListener('message', onTabPlaying);
     });
+  }
+
+  /** This tab plays now: the others stop. */
+  announcePlaying(): void {
+    this.tabs?.postMessage('playing');
   }
 
   private async connect(generation: number, attempt: number): Promise<void> {
@@ -78,7 +101,9 @@ export class PlaybackSignals {
       if (generation !== this.generation) {
         return;
       }
-      connection.on('ReceiveStopPlayback', () => this.stop.next());
+      connection.on('ReceiveStopPlayback', () => this.stop.next('device'));
+      connection.on('ReceiveStartPlayback', () => this.start.next());
+      connection.on('ReceiveDevicesChanged', () => this.devicesChanged.next());
       this.connection = connection;
       await connection.start();
     } catch {
@@ -95,4 +120,11 @@ export class PlaybackSignals {
     this.connection = null;
     void connection?.stop().catch(() => undefined);
   }
+}
+
+function hubUrl(baseUrl: string, deviceId: string, { name, type }: DeviceInfo): string {
+  const params = Object.entries({ deviceId, deviceName: name, deviceType: type })
+    .map(([key, value]) => `${key}=${encodeURIComponent(value)}`)
+    .join('&');
+  return `${baseUrl.replace(/\/$/, '')}${HUB_PATH}?${params}`;
 }

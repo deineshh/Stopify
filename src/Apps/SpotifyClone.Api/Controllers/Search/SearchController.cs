@@ -6,6 +6,7 @@ using SpotifyClone.Api.Mappers;
 using SpotifyClone.Search.Application.Features.GlobalSearch;
 using SpotifyClone.Search.Application.Jobs;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Services;
+using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 
 namespace SpotifyClone.Api.Controllers.Search;
@@ -45,11 +46,11 @@ public sealed class PlaylistsController(IMediator mediator)
 
     [EndpointSummary("Trigger Search Reindex")]
     [EndpointDescription("Triggers a reindexing of all searchable entities in the system.")]
-    [ProducesResponseType(typeof(GlobalSearchResponse), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    [AllowAnonymous]
+    [Authorize(Roles = UserRoles.Admin)]
     [HttpPost("reindex")]
     public async Task<ActionResult<GlobalSearchQuery>> TriggerReindex(
         IBackgroundJobService jobService,

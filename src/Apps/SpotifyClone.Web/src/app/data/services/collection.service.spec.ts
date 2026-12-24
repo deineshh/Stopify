@@ -77,7 +77,7 @@ describe('CollectionService', () => {
   it('loads an album with "More by" from the same artist, excluding itself', async () => {
     const result = firstValueFrom(service.getAlbum('a1'));
     http.expectOne('/api/v1/albums/a1').flush(
-      album('a1', { type: 'EP', tracks: [{ id: 't1', title: 'One', containsExplicitContent: false, status: 'p', duration: '00:01:00', position: 1 }] }),
+      album('a1', { type: 'extended_play', tracks: [{ id: 't1', title: 'One', containsExplicitContent: false, status: 'p', duration: '00:01:00', position: 1 }] }),
     );
     const more = http.expectOne((req) => req.url === '/api/v1/albums' && req.params.get('mainArtistIds') === 'desh');
     more.flush([album('a1'), album('a2')]);

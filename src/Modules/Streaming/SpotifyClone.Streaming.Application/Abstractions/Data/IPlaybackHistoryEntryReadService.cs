@@ -13,7 +13,7 @@ public interface IPlaybackHistoryEntryReadService
 
     /// <summary>
     /// The albums, playlists and artists the user played from, each once, the last played first.
-    /// Searches are left out: there is nothing to go back to.
+    /// Searches and radios are left out: there is nothing to go back to.
     /// </summary>
     Task<PagedList<RecentlyPlayedContextSummary>> ListRecentContextsAsync(
         UserId userId,

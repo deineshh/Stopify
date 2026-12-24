@@ -5,6 +5,7 @@ using SpotifyClone.Shared.Kernel.IDs;
 using SpotifyClone.Streaming.Application.Abstractions.Data;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries;
 using SpotifyClone.Streaming.Domain.Aggregates.PlaybackHistoryEntries.ValueObjects;
+using SpotifyClone.Streaming.Domain.ValueObjects;
 using SpotifyClone.Streaming.Infrastructure.Persistence.Database;
 
 namespace SpotifyClone.Streaming.Infrastructure.Persistence.Queries;
@@ -36,7 +37,7 @@ internal sealed class PlaybackHistoryEntryEfCoreReadService(
         CancellationToken cancellationToken = default)
         => await _context.PlaybackHistoryEntries
         .AsNoTracking()
-        .Where(e => e.UserId == userId && e.Context.ExternalId != null)
+        .Where(e => e.UserId == userId && e.Context.ExternalId != null && e.Context.Type != PlaybackContext.RadioType)
         .GroupBy(e => new { e.Context.Type, e.Context.ExternalId })
         .OrderByDescending(g => g.Max(e => e.PlayedAtUtc))
         .Select(g => new RecentlyPlayedContextSummary(

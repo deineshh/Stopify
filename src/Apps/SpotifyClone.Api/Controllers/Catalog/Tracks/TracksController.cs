@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -29,6 +30,7 @@ using SpotifyClone.Catalog.Application.Features.Tracks.Queries;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.GetDetails;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.List;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListByIds;
+using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListSimilar;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
@@ -426,6 +428,54 @@ public sealed class TracksController(IMediator mediator)
         }
 
         return NoContent();
+    }
+
+    [EndpointSummary("List related Tracks")]
+    [EndpointDescription("Returns published Tracks with the same Artists, Genres or Moods, the most similar first.")]
+    [ProducesResponseType(typeof(IEnumerable<TrackSummary>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [AllowAnonymous]
+    [HttpGet("{id:guid}/related")]
+    public async Task<ActionResult<IEnumerable<TrackSummary>>> ListRelated(
+        [FromRoute] Guid id,
+        [FromQuery, Range(1, MaxBatchSize)] int limit = 20,
+        CancellationToken cancellationToken = default)
+    {
+        Result<SimilarTrackList> similarResult = await Mediator.Send(
+            new ListSimilarTracksQuery(id, limit),
+            cancellationToken);
+        if (similarResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                similarResult,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        List<Guid> relatedIds = [.. similarResult.Value.Tracks
+            .Where(t => t.Score > 0)
+            .Select(t => t.TrackId)];
+        if (relatedIds.Count == 0)
+        {
+            return Ok(Array.Empty<TrackSummary>());
+        }
+
+        Result<TrackList> tracksResult = await Mediator.Send(
+            new ListTracksByIdsQuery(relatedIds),
+            cancellationToken);
+        if (tracksResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                tracksResult,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return Ok(tracksResult.Value.Tracks.Items);
     }
 
     [EndpointSummary("Get the Lyrics of a Track")]

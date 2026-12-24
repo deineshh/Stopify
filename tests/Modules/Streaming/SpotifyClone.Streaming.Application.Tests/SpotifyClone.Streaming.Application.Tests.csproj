@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\..\..\src\Shared\BuildingBlocks\SpotifyClone.Shared.BuildingBlocks.Application\SpotifyClone.Shared.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\..\..\..\src\Shared\BuildingBlocks\SpotifyClone.Shared.BuildingBlocks.Domain\SpotifyClone.Shared.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="..\..\..\..\src\Shared\Kernel\SpotifyClone.Shared.Kernel\SpotifyClone.Shared.Kernel.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Shared\ModuleRequests\SpotifyClone.Shared.ModuleRequests\SpotifyClone.Shared.ModuleRequests.csproj" />
   </ItemGroup>
 
   <ItemGroup>

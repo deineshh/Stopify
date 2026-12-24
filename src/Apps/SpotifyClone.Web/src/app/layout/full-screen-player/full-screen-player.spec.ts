@@ -5,6 +5,7 @@ import { FullScreenPlayer } from './full-screen-player';
 import { playbackTestBed } from '../../testing/playback.harness';
 import { albumDto, artistDto } from '../../testing/catalog.fixtures';
 import { flushAnyLibrary } from '../../testing/library.fixtures';
+import { flushLyrics, syncedLyricsDto } from '../../testing/lyrics.fixtures';
 
 describe('FullScreenPlayer', () => {
   const root = document.documentElement;
@@ -29,7 +30,7 @@ describe('FullScreenPlayer', () => {
     delete (document as { exitFullscreen?: unknown }).exitFullscreen;
   });
 
-  async function setup() {
+  async function setup(lyrics: object | null = null) {
     const bed = playbackTestBed();
     const layout = TestBed.inject(LayoutStore);
     layout.openFullScreenPlayer();
@@ -41,6 +42,7 @@ describe('FullScreenPlayer', () => {
     for (const req of bed.http.match('/api/v1/albums/a1')) req.flush(albumDto('a1', 'BAKPAKK'));
     for (const req of bed.http.match('/api/v1/artists/desh')) req.flush({ ...artistDto('desh', 'DESH'), bio: null, banner: null, gallery: [] });
     for (const req of bed.http.match('/api/v1/me/playback/queue')) req.flush({ currentTrack: null, tracksInQueue: [] });
+    flushLyrics(bed.http, lyrics);
     TestBed.tick();
     flushAnyLibrary(bed.http); // The song menu's "Add to playlist" list.
     await bed.settle();
@@ -74,6 +76,28 @@ describe('FullScreenPlayer', () => {
     expect(http.expectOne('/api/v1/me/playback/shuffle').request.method).toBe('PATCH');
     repeat.click();
     expect(http.expectOne('/api/v1/me/playback/repeat').request.method).toBe('PATCH');
+  });
+
+  it('shows the lyrics in place of the cover', async () => {
+    const { el, click } = await setup(syncedLyricsDto());
+    const button = el.querySelector('.full-screen-player__lyrics-btn')!;
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+
+    click('.full-screen-player__lyrics-btn');
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelectorAll('.lyrics-view__line').length).toBe(4);
+    expect(el.querySelector('.full-screen-player__cover')).toBeNull();
+
+    click('.full-screen-player__lyrics-btn');
+    expect(el.querySelector('app-lyrics-view')).toBeNull();
+    expect(el.querySelector('.full-screen-player__cover')).toBeTruthy();
+  });
+
+  it('dims the lyrics button for a song without lyrics', async () => {
+    const { el, click } = await setup();
+    click('.full-screen-player__lyrics-btn');
+    expect(el.querySelector('.full-screen-player__lyrics-btn')?.getAttribute('aria-disabled')).toBe('true');
+    expect(el.querySelector('app-lyrics-view')).toBeNull();
   });
 
   it('closes from its button, on Escape, and when the browser leaves full screen', async () => {

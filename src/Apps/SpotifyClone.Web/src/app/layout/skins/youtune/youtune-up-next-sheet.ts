@@ -1,50 +1,78 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { LyricsService } from '@data/services/lyrics.service';
+import { LyricsView } from '@shared/ui/lyrics-view/lyrics-view';
 import { YoutuneUpNext } from './youtune-up-next';
 
+type SheetTab = 'up-next' | 'lyrics';
+
 /**
- * The bottom of YouTune's phone player: YouTube Music's tab strip. "Up next" slides the queue
- * up as a sheet over the player; tapping the tab again (or Escape) lowers it. Lyrics and
- * Related need features the API doesn't have yet, so they're not shown.
+ * The bottom of YouTune's phone player: YouTube Music's tab strip. A tab slides the queue or the
+ * lyrics up as a sheet over the player; tapping it again (or Escape) lowers the sheet. Related
+ * needs a feature the API doesn't have yet, so it's not shown.
  */
 @Component({
   selector: 'app-youtune-up-next-sheet',
-  imports: [YoutuneUpNext],
+  imports: [LyricsView, YoutuneUpNext],
   template: `
     <div class="yt-sheet__tabs" role="tablist">
       <button
         class="yt-sheet__tab"
         role="tab"
         type="button"
-        id="yt-sheet-tab"
+        id="yt-sheet-up-next-tab"
         aria-controls="yt-sheet-panel"
-        [attr.aria-selected]="open()"
-        [attr.aria-expanded]="open()"
-        (click)="open.set(!open())"
+        [attr.aria-selected]="tab() === 'up-next'"
+        [attr.aria-expanded]="tab() === 'up-next'"
+        (click)="toggle('up-next')"
       >
         Up next
       </button>
+      <button
+        class="yt-sheet__tab"
+        role="tab"
+        type="button"
+        id="yt-sheet-lyrics-tab"
+        aria-controls="yt-sheet-panel"
+        [attr.aria-selected]="tab() === 'lyrics'"
+        [attr.aria-expanded]="tab() === 'lyrics'"
+        [disabled]="!lyrics.available() && tab() !== 'lyrics'"
+        (click)="toggle('lyrics')"
+      >
+        Lyrics
+      </button>
     </div>
-    @if (open()) {
-      <div class="yt-sheet__panel" role="tabpanel" id="yt-sheet-panel" aria-labelledby="yt-sheet-tab">
-        <app-youtune-up-next class="yt-sheet__list" />
+    @if (tab(); as open) {
+      <div class="yt-sheet__panel" role="tabpanel" id="yt-sheet-panel" [attr.aria-labelledby]="'yt-sheet-' + open + '-tab'">
+        @if (open === 'lyrics') {
+          <app-lyrics-view class="yt-sheet__lyrics" />
+        } @else {
+          <app-youtune-up-next class="yt-sheet__list" />
+        }
       </div>
     }
   `,
   styleUrl: './youtune-up-next-sheet.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '[class.open]': 'open()',
+    '[class.open]': '!!tab()',
     '(keydown.escape)': 'close($event)',
   },
 })
 export class YoutuneUpNextSheet {
-  protected readonly open = signal(false);
+  protected readonly lyrics = inject(LyricsService);
+
+  /** What the sheet shows; `null` while it's down. */
+  protected readonly tab = signal<SheetTab | null>(null);
+
+  protected toggle(tab: SheetTab): void {
+    this.tab.update((open) => (open === tab ? null : tab));
+  }
 
   /** Escape lowers the sheet first; the player closes on the next one. */
   protected close(event: Event): void {
-    if (this.open()) {
+    if (this.tab()) {
       event.stopPropagation();
-      this.open.set(false);
+      this.tab.set(null);
     }
   }
 }

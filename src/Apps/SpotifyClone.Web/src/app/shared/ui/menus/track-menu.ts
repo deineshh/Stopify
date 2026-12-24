@@ -7,8 +7,10 @@ import { Track } from '@data/models/catalog.models';
 import { PlaylistRef } from '@data/models/playlist.models';
 import { LibraryService } from '@data/services/library.service';
 import { LikedSongs } from '@data/services/liked-songs.service';
+import { LyricsEditor } from '@data/services/lyrics-editor.service';
 import { PlayerService } from '@data/services/player.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
+import { LyricsDialogs } from '../dialogs/lyrics-dialogs';
 import { SubmenuTrigger } from './submenu-trigger';
 
 /** The playlist a track list belongs to, for "Remove from this playlist". */
@@ -45,6 +47,8 @@ export class TrackMenu {
   private readonly player = inject(PlayerService);
   protected readonly likedSongs = inject(LikedSongs);
   private readonly editor = inject(PlaylistEditor);
+  protected readonly lyricsEditor = inject(LyricsEditor);
+  private readonly lyricsDialogs = inject(LyricsDialogs);
   private readonly router = inject(Router);
 
   /** Set on a playlist page; adds "Remove from this playlist" when allowed. */
@@ -89,6 +93,10 @@ export class TrackMenu {
 
   protected addToQueue(track: Track): void {
     this.player.addToQueue(track);
+  }
+
+  protected editLyrics(track: Track): void {
+    void this.lyricsDialogs.edit(track);
   }
 
   protected logIn(): void {

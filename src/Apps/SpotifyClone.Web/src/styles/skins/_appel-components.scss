@@ -329,7 +329,8 @@ html[data-skin='appel'] {
     }
   }
 
-  // Playing Next: a hairline instead of Stopify's dark header shadow.
+  // Playing Next and the lyrics: a hairline instead of Stopify's dark header shadow.
+  .lyrics-panel__header,
   .queue-view__header {
     border-bottom: 1px solid var(--color-border);
     box-shadow: none;

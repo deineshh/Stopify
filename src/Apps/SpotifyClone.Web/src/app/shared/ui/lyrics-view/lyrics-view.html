@@ -1,0 +1,45 @@
+@let track = player.track();
+@let content = lyrics.lyrics();
+@if (content) {
+  @let active = lyrics.activeLine();
+  <ol class="lyrics-view__lines" [class.synced]="content.synced" aria-label="Lyrics">
+    @for (line of content.lines; track $index) {
+      <li
+        #line
+        class="lyrics-view__line"
+        [class.active]="$index === active"
+        [class.sung]="$index < active"
+        [attr.aria-current]="$index === active || null"
+      >
+        @if (!line.text) {
+          @if (content.synced) {
+            <fa-icon class="lyrics-view__pause" [icon]="['fas', 'music']" />
+          }
+        } @else if (content.synced) {
+          <button class="lyrics-view__seek" type="button" (click)="seekTo(line)">{{ line.text }}</button>
+        } @else {
+          {{ line.text }}
+        }
+      </li>
+    }
+  </ol>
+  @if (!content.synced) {
+    <p class="lyrics-view__note">These lyrics aren't synced to the song.</p>
+  }
+} @else {
+  <div class="lyrics-view__state">
+    @if (!track) {
+      <p class="lyrics-view__message">Play a song to see its lyrics.</p>
+    } @else if (lyrics.loading()) {
+      <p class="lyrics-view__message lyrics-view__message--loading" role="status">Loading lyrics…</p>
+    } @else if (lyrics.failed()) {
+      <p class="lyrics-view__message" role="alert">Couldn't load the lyrics.</p>
+      <button class="lyrics-view__btn" type="button" (click)="lyrics.reload()">Try again</button>
+    } @else {
+      <p class="lyrics-view__message">No lyrics for this song yet.</p>
+      @if (editor.canEdit(track)) {
+        <button class="lyrics-view__btn" type="button" (click)="edit(track)">Add lyrics</button>
+      }
+    }
+  </div>
+}

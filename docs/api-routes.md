@@ -60,6 +60,9 @@ Base URL: `/api/v1`
 | `PATCH`  | `/tracks/{id}/correct-title`            | Correct track title          | `CorrectTrackTitleRequest`          | -                                    |
 | `POST`   | `/tracks/{id}/explicit`                 | Mark track as explicit       | -                                   | -                                    |
 | `DELETE` | `/tracks/{id}/explicit`                 | Unmark track as explicit     | -                                   | -                                    |
+| `GET`    | `/tracks/{id}/lyrics`                   | Get lyrics, 204 if none      | -                                   | `TrackLyricsDetails`                 |
+| `PUT`    | `/tracks/{id}/lyrics`                   | Add or replace lyrics        | `UpdateTrackLyricsRequest`          | -                                    |
+| `DELETE` | `/tracks/{id}/lyrics`                   | Delete lyrics                | -                                   | -                                    |
 
 ### Albums
 
@@ -240,12 +243,6 @@ _Additions to the Streaming module for real-time playback control._
 | `PUT`  | `/me/player/repeat`   | Set repeat mode (off/track/context)          | `SetRepeatModeRequest` (State) | -                          |
 | `POST` | `/me/player/next`     | Skip to next track                           | -                              | -                          |
 | `POST` | `/me/player/previous` | Skip to previous track                       | -                              | -                          |
-
-### Lyrics
-
-| Method | Endpoint                   | Description                   | Request Body | Response                 |
-| :----- | :------------------------- | :---------------------------- | :----------- | :----------------------- |
-| `GET`  | `/tracks/{trackId}/lyrics` | Get synced lyrics for a track | -            | `GetTrackLyricsResponse` |
 
 ---
 

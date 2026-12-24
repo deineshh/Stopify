@@ -45,6 +45,11 @@ const pages: Routes = [
     loadComponent: () => import('@features/library/library-page').then((m) => m.LibraryPage),
   },
   {
+    path: 'lyrics',
+    title: 'Lyrics - Stopify',
+    loadComponent: () => import('@features/lyrics/lyrics-page').then((m) => m.LyricsPage),
+  },
+  {
     path: 'uploads',
     title: 'Your uploads - Stopify',
     canActivate: [creatorGuard],

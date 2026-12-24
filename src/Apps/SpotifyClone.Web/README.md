@@ -2,7 +2,7 @@
 
 Angular 21 web client for Stopify. It is a server-rendered (SSR + hydration), zoneless, standalone-component app built from the HTML/CSS mockups in [`mockups/`](./mockups).
 
-Authentication, the catalog (home, search, albums, artists and playlists), Your Library (playlists, saved albums, followed artists and Liked Songs), playlists (create, edit, delete, add and remove songs), and playback (HLS streaming through the API's playback session, with the Now Playing and Queue panels) are connected to the API. Saving someone else's playlist is UI-only because the API has no endpoint for it yet. The API has no recommendations endpoint, so the home feed is composed from what the user played last and the album, artist and public playlist lists.
+Authentication, the catalog (home, search, albums, artists and playlists), Your Library (playlists, saved albums, followed artists and Liked Songs), playlists (create, edit, delete, add and remove songs), and playback (HLS streaming through the API's playback session, with the Now Playing and Queue panels and lyrics) are connected to the API. Saving someone else's playlist is UI-only because the API has no endpoint for it yet. The API has no recommendations endpoint, so the home feed is composed from what the user played last and the album, artist and public playlist lists.
 
 ## Getting started
 
@@ -67,6 +67,7 @@ Path aliases: `@core/*`, `@data/*`, `@layout/*`, `@features/*`, `@shared/*`.
 - **Play buttons:** `<button appPlayButton [target]="…">` plays an album, playlist or artist and shows pause while it is playing. Track rows play their album or playlist from that song. An artist plays their latest track's album. Guests are sent to log in.
 - **Devices:** each browser has an id (`stopify.deviceId` in localStorage). While signed in, `PlaybackSignals` listens to the Streaming hub (`/hubs/streaming`, SignalR loaded on demand): when playback starts on another device, this one pauses and says so. Skip, seek, shuffle and repeat only work from the active device, so if another device took over, the player resumes here first and retries.
 - **Panels:** `NowPlayingService` loads what the right-hand panels show: the album or playlist name, the first artist's bio and avatar, and the queue (`/me/playback/queue`, only while a panel is on screen). A queued song plays the same album or playlist from that song.
+- **Lyrics:** `LyricsService` loads the current song's lyrics and knows the line being sung; `app-lyrics-view` shows them everywhere, scrolls along (it waits a few seconds after the user scrolled) and jumps to a line that is clicked. Stopify opens them on `/lyrics`, YouTune in a tab next to Up next, Appel in its right column, and the full screen player in place of the cover. Whoever may edit the song has "Edit lyrics" in its menu: a dialog that takes plain text or LRC (`[01:23.45]` in front of every line). `parseLyrics` turns it into lines, because the API doesn't know LRC.
 - **Not yet in the API:** Search has no playback context of its own (the API's `search` context can't be started), so a song from search plays from its album.
 
 ## Playlists
@@ -91,6 +92,7 @@ Path aliases: `@core/*`, `@data/*`, `@layout/*`, `@features/*`, `@shared/*`.
 | `/search/:query` | Search results |
 | `/playlist/:id` | Playlist / artist page |
 | `/collection` | Your Library (signed in only) |
+| `/lyrics` | Lyrics of the current song |
 | `/signup`, `/login` | Sign up, log in and password reset (signed out only) |
 | `/auth-success` | Google sign-in return page |
 

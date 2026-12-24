@@ -74,6 +74,10 @@
     <Project Path="tests/Modules/Accounts/SpotifyClone.Accounts.Domain.Tests/SpotifyClone.Accounts.Domain.Tests.csproj" Id="ef98caff-7514-4e13-8dc0-abf43f9b447b" />
     <Project Path="tests/Modules/Accounts/SpotifyClone.Accounts.Infrastructure.Tests/SpotifyClone.Accounts.Infrastructure.Tests.csproj" Id="0b74994c-5473-433b-a32b-98cada1bf421" />
   </Folder>
+  <Folder Name="/tests/Modules/Catalog/">
+    <Project Path="tests/Modules/Catalog/SpotifyClone.Catalog.Application.Tests/SpotifyClone.Catalog.Application.Tests.csproj" />
+    <Project Path="tests/Modules/Catalog/SpotifyClone.Catalog.Domain.Tests/SpotifyClone.Catalog.Domain.Tests.csproj" />
+  </Folder>
   <Folder Name="/tests/Modules/Library/">
     <Project Path="tests/Modules/Library/SpotifyClone.Library.Application.Tests/SpotifyClone.Library.Application.Tests.csproj" />
     <Project Path="tests/Modules/Library/SpotifyClone.Library.Arch.Tests/SpotifyClone.Library.Arch.Tests.csproj" />

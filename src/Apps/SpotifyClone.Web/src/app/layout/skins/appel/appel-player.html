@@ -91,6 +91,17 @@
   <button
     class="ap-player__btn ap-player__btn--small"
     type="button"
+    [class.active]="lyricsOpen()"
+    [title]="lyricsOpen() ? 'Hide Lyrics' : 'Lyrics'"
+    [attr.aria-pressed]="lyricsOpen()"
+    [disabled]="lyricsDisabled()"
+    (click)="layout.toggleRightPanel('lyrics')"
+  >
+    <fa-icon [icon]="['fas', 'microphone']" />
+  </button>
+  <button
+    class="ap-player__btn ap-player__btn--small"
+    type="button"
     [class.active]="queueOpen()"
     [title]="queueOpen() ? 'Hide Playing Next' : 'Playing Next'"
     [attr.aria-pressed]="queueOpen()"

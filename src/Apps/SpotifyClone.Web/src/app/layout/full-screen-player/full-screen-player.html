@@ -36,8 +36,12 @@
   </header>
 
   @if (track) {
-    <div class="full-screen-player__stage">
-      <img class="full-screen-player__cover" [src]="track.cover" [alt]="track.title + ' cover'" />
+    <div class="full-screen-player__stage" [class.full-screen-player__stage--lyrics]="lyricsOpen()">
+      @if (lyricsOpen()) {
+        <app-lyrics-view class="full-screen-player__lyrics" />
+      } @else {
+        <img class="full-screen-player__cover" [src]="track.cover" [alt]="track.title + ' cover'" />
+      }
       <div class="full-screen-player__info">
         <div class="full-screen-player__titles">
           <a
@@ -154,6 +158,17 @@
       </button>
     </div>
     <div class="full-screen-player__controls-side full-screen-player__controls-side--end">
+      <button
+        class="full-screen-player__btn full-screen-player__lyrics-btn"
+        type="button"
+        [class.active]="lyricsOpen()"
+        [title]="lyricsDisabled() ? 'Lyrics aren\'t available for this song' : 'Lyrics'"
+        [attr.aria-pressed]="lyricsOpen()"
+        [attr.aria-disabled]="lyricsDisabled() || null"
+        (click)="toggleLyrics()"
+      >
+        <fa-icon [icon]="['fas', 'microphone']" />
+      </button>
       <div class="full-screen-player__volume">
         <button
           class="full-screen-player__btn"

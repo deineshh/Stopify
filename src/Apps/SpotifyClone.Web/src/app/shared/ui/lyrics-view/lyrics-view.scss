@@ -1,0 +1,113 @@
+// The place that shows it sets the look: --lyrics-size, --lyrics-gap, --lyrics-padding, and the
+// colors --lyrics-active (being sung), --lyrics-sung and --lyrics-idle (not sung yet).
+:host {
+  color: var(--lyrics-active, var(--color-text));
+  display: block;
+  font-size: var(--lyrics-size, 1.25rem);
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  padding: var(--lyrics-padding, 16px);
+}
+
+.lyrics-view__lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lyrics-gap, 0.6em);
+  list-style: none;
+}
+
+// So that the last lines can scroll up to where the others are read.
+.lyrics-view__lines.synced {
+  padding-bottom: 30vh;
+}
+
+.lyrics-view__line {
+  min-height: 1.35em;
+}
+
+.synced .lyrics-view__line {
+  color: var(--lyrics-idle, var(--color-text-muted));
+  transition: color 0.2s ease;
+}
+
+.synced .lyrics-view__line.sung {
+  color: var(--lyrics-sung, var(--lyrics-idle, var(--color-text-muted)));
+}
+
+.synced .lyrics-view__line.active {
+  color: var(--lyrics-active, var(--color-text));
+}
+
+.lyrics-view__seek {
+  text-align: start;
+}
+
+// Not on touch screens, where the last line tapped would stay lit.
+@media (hover: hover) {
+  .lyrics-view__seek:hover {
+    color: var(--lyrics-active, var(--color-text));
+  }
+}
+
+.lyrics-view__seek:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.lyrics-view__pause {
+  font-size: 0.75em;
+}
+
+.lyrics-view__note {
+  color: var(--lyrics-idle, var(--color-text-muted));
+  font-size: 0.875rem;
+  font-weight: normal;
+  margin-top: 32px;
+}
+
+// ---------------------------------------------------------------- nothing to show
+
+.lyrics-view__state {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  justify-content: center;
+  min-height: 200px;
+  text-align: center;
+}
+
+.lyrics-view__message {
+  font-size: 1.1rem;
+}
+
+// Most lyrics are there before anyone could read this.
+.lyrics-view__message--loading {
+  animation: lyrics-view-appear 0.2s 0.4s both;
+  color: var(--lyrics-idle, var(--color-text-muted));
+}
+
+@keyframes lyrics-view-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.lyrics-view__btn {
+  border: 1px solid currentColor;
+  border-radius: 1000px;
+  font-size: 0.875rem;
+  padding: 8px 20px;
+}
+
+.lyrics-view__btn:hover {
+  transform: scale(1.04);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .synced .lyrics-view__line {
+    transition: none;
+  }
+}

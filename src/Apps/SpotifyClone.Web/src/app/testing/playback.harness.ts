@@ -9,6 +9,7 @@ import { mockAuthStore } from './auth-store.mock';
 import { fakeAudioEngine } from './audio-engine.fake';
 import { albumDto, streamDto, trackDto } from './catalog.fixtures';
 import { flushLikedSongsLookup } from './library.fixtures';
+import { flushLyrics } from './lyrics.fixtures';
 
 /**
  * Signed-in test bed with a fake audio engine and no previous playback session.
@@ -23,9 +24,11 @@ export function playbackTestBed() {
   const player = TestBed.inject(PlayerService);
   TestBed.tick();
   http.expectOne('/api/v1/me/playback').flush(null, { status: 404, statusText: 'Not Found' });
-  // The Liked Songs lookup (made once the shell's services start) would keep the app unstable.
+  // The Liked Songs lookup (made once the shell's services start) and the song's lyrics (none,
+  // unless the test answered them first) would keep the app unstable.
   const settle = () => {
     flushLikedSongsLookup(http);
+    flushLyrics(http);
     return TestBed.inject(ApplicationRef).whenStable();
   };
 

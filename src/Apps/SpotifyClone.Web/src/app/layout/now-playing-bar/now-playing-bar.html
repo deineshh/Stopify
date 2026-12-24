@@ -169,12 +169,14 @@
       <fa-icon [icon]="['fas', 'play']" />
     </span>
   </button>
-  <!-- No lyrics in the API yet: shown like Spotify does for a song without lyrics. -->
   <button
     class="now-playing-bar__lyrics-btn now-playing-bar__btn-base"
     type="button"
-    title="Lyrics aren't available for this song"
-    aria-disabled="true"
+    [class.active]="lyricsOpen()"
+    [title]="lyricsDisabled() ? 'Lyrics aren\'t available for this song' : 'Lyrics'"
+    [attr.aria-pressed]="lyricsOpen()"
+    [attr.aria-disabled]="lyricsDisabled() || null"
+    (click)="toggleLyrics()"
   >
     <span class="now-playing-bar__lyrics-icon now-playing-bar__btns-section--icon">
       <fa-icon [icon]="['fas', 'microphone']" />

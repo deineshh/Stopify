@@ -1,6 +1,7 @@
 ﻿using SpotifyClone.Catalog.Domain.Aggregates.Albums.Exceptions;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists.Exceptions;
 using SpotifyClone.Catalog.Domain.Aggregates.Genres.Exceptions;
+using SpotifyClone.Catalog.Domain.Aggregates.Lyrics.Exceptions;
 using SpotifyClone.Catalog.Domain.Aggregates.Moods.Exceptions;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks.Exceptions;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Mappers;
@@ -30,6 +31,9 @@ public sealed class CatalogDomainExceptionMapper : IDomainExceptionMapper
             TrackAlreadyLinkedToAudioFileDomainException => TrackErrors.AlreadyLinkedToAudioFile,
             TrackAlreadyReleasedDomainException => TrackErrors.AlreadyReleased,
             TrackAlreadyAttachedToAnAlbumDomainException => TrackErrors.AlreadyAttachedToAnAlbum,
+
+            // Lyrics
+            InvalidLyricsDomainException => LyricsErrors.Invalid,
 
             // Album
             InvalidAlbumTitleDomainException => AlbumErrors.InvalidTitle,

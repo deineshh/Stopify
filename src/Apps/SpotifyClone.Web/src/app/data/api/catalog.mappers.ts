@@ -144,12 +144,14 @@ export function trackToViewModel(track: TrackDetailsDto | TrackSummaryDto, album
       ...track.mainArtists.map((artist) => ({ artist: toRef(artist), role: 'Main Artist' as const })),
       ...track.featuredArtists.map((artist) => ({ artist: toRef(artist), role: 'Featured Artist' as const })),
     ],
+    ownerIds: track.mainArtists.map((artist) => artist.ownerId),
   };
 }
 
 /** Tracks listed inside an album (they carry no artists of their own). */
 export function albumTracks(album: AlbumDetailsDto): Track[] {
   const artists = album.mainArtists.map(toRef);
+  const ownerIds = album.mainArtists.map((artist) => artist.ownerId);
   return [...album.tracks]
     .sort((a, b) => a.position - b.position)
     .map((track) => ({
@@ -160,6 +162,7 @@ export function albumTracks(album: AlbumDetailsDto): Track[] {
       cover: imageUrl(album.cover?.imageId),
       durationSeconds: timeSpanToSeconds(track.duration),
       explicit: track.containsExplicitContent,
+      ownerIds,
     }));
 }
 

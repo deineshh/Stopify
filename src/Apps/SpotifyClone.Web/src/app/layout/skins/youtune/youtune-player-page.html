@@ -5,9 +5,37 @@
   }
 </div>
 
-<section class="yt-page__side" aria-label="Up next">
+<div class="yt-page__side">
   <div class="yt-page__tabs" role="tablist">
-    <button class="yt-page__tab" role="tab" type="button" aria-selected="true">Up next</button>
+    <button
+      class="yt-page__tab"
+      role="tab"
+      type="button"
+      id="yt-page-up-next-tab"
+      aria-controls="yt-page-panel"
+      [attr.aria-selected]="tab() === 'up-next'"
+      (click)="tab.set('up-next')"
+    >
+      Up next
+    </button>
+    <button
+      class="yt-page__tab"
+      role="tab"
+      type="button"
+      id="yt-page-lyrics-tab"
+      aria-controls="yt-page-panel"
+      [attr.aria-selected]="tab() === 'lyrics'"
+      [disabled]="!lyrics.available() && tab() !== 'lyrics'"
+      (click)="tab.set('lyrics')"
+    >
+      Lyrics
+    </button>
   </div>
-  <app-youtune-up-next class="yt-page__up-next" />
-</section>
+  <div class="yt-page__panel" role="tabpanel" id="yt-page-panel" [attr.aria-labelledby]="'yt-page-' + tab() + '-tab'">
+    @if (tab() === 'lyrics') {
+      <app-lyrics-view class="yt-page__lyrics" />
+    } @else {
+      <app-youtune-up-next class="yt-page__up-next" />
+    }
+  </div>
+</div>

@@ -103,6 +103,32 @@
   min-width: 0;
 }
 
+// Lyrics take the place of the cover, with the song under them.
+.full-screen-player__stage--lyrics {
+  align-items: stretch;
+  flex-direction: column;
+
+  .full-screen-player__info {
+    flex: 0 0 auto;
+  }
+
+  .full-screen-player__title {
+    font-size: 2rem;
+    -webkit-line-clamp: 1;
+  }
+}
+
+.full-screen-player__lyrics {
+  flex: 1;
+  // Lines fade out where they scroll under the header and the song.
+  mask-image: linear-gradient(transparent, black 48px, black calc(100% - 48px), transparent);
+  min-height: 0;
+  overflow-y: auto;
+  --lyrics-idle: color-mix(in srgb, var(--color-text) 55%, transparent);
+  --lyrics-padding: 48px 0;
+  --lyrics-size: clamp(2rem, 3.6vw, 3.25rem);
+}
+
 .full-screen-player__titles {
   display: flex;
   flex-direction: column;
@@ -237,6 +263,14 @@
   color: var(--color-accent);
 }
 
+.full-screen-player__lyrics-btn[aria-disabled='true'],
+.full-screen-player__lyrics-btn[aria-disabled='true']:hover {
+  color: var(--color-text-muted);
+  cursor: default;
+  opacity: 0.4;
+  transform: none;
+}
+
 .full-screen-player__toggle-btn.active::after {
   background-color: var(--color-accent);
   border-radius: 50%;
@@ -368,6 +402,14 @@
   .full-screen-player__artists {
     font-size: 1rem;
     font-weight: normal;
+  }
+
+  .full-screen-player__lyrics {
+    --lyrics-size: 1.5rem;
+  }
+
+  .full-screen-player__stage--lyrics .full-screen-player__title {
+    font-size: 1.25rem;
   }
 
   .full-screen-player__save-btn {

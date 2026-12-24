@@ -6,9 +6,15 @@ using SpotifyClone.Api.Contracts.v1.Catalog.Tracks.CorrectTitle;
 using SpotifyClone.Api.Contracts.v1.Catalog.Tracks.Create;
 using SpotifyClone.Api.Contracts.v1.Catalog.Tracks.UpdateFeaturedArtists;
 using SpotifyClone.Api.Contracts.v1.Catalog.Tracks.UpdateGenres;
+using SpotifyClone.Api.Contracts.v1.Catalog.Tracks.UpdateLyrics;
 using SpotifyClone.Api.Contracts.v1.Catalog.Tracks.UpdateMainArtists;
 using SpotifyClone.Api.Contracts.v1.Catalog.Tracks.UpdateMoods;
 using SpotifyClone.Api.Mappers;
+using SpotifyClone.Catalog.Application.Errors;
+using SpotifyClone.Catalog.Application.Features.Lyrics.Commands.Delete;
+using SpotifyClone.Catalog.Application.Features.Lyrics.Commands.Update;
+using SpotifyClone.Catalog.Application.Features.Lyrics.Queries;
+using SpotifyClone.Catalog.Application.Features.Lyrics.Queries.GetByTrack;
 using SpotifyClone.Catalog.Application.Features.Tracks.Commands.CorrectTitle;
 using SpotifyClone.Catalog.Application.Features.Tracks.Commands.Create;
 using SpotifyClone.Catalog.Application.Features.Tracks.Commands.Delete;
@@ -409,6 +415,100 @@ public sealed class TracksController(IMediator mediator)
     {
         Result<MarkTrackAsNotExplicitCommandResult> result = await Mediator.Send(
             new MarkTrackAsNotExplicitCommand(id),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return NoContent();
+    }
+
+    [EndpointSummary("Get the Lyrics of a Track")]
+    [EndpointDescription(
+        "Returns the lines of the Track's lyrics in the order they are sung, with start times " +
+        "if they are synced, or 204 when the Track has no lyrics.")]
+    [ProducesResponseType(typeof(TrackLyricsDetails), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [AllowAnonymous]
+    [HttpGet("{id:guid}/lyrics")]
+    public async Task<ActionResult<TrackLyricsDetails>> GetLyrics(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        Result<TrackLyricsDetails> result = await Mediator.Send(
+            new GetTrackLyricsQuery(id),
+            cancellationToken);
+        if (result.IsFailure && result.Errors.Contains(LyricsErrors.NotFound))
+        {
+            return NoContent();
+        }
+
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return Ok(result.Value);
+    }
+
+    [EndpointSummary("Update the Lyrics of a Track")]
+    [EndpointDescription("Adds lyrics to the Track, or replaces the ones it has.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Creator)]
+    [HttpPut("{id:guid}/lyrics")]
+    public async Task<ActionResult> UpdateLyrics(
+        [FromRoute] Guid id,
+        [FromBody] UpdateTrackLyricsRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Result<UpdateTrackLyricsCommandResult> result = await Mediator.Send(
+            new UpdateTrackLyricsCommand(
+                id,
+                request.Lines),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return NoContent();
+    }
+
+    [EndpointSummary("Delete the Lyrics of a Track")]
+    [EndpointDescription("Removes the Track's lyrics. Succeeds when it has none too.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Creator)]
+    [HttpDelete("{id:guid}/lyrics")]
+    public async Task<ActionResult> DeleteLyrics(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        Result<DeleteTrackLyricsCommandResult> result = await Mediator.Send(
+            new DeleteTrackLyricsCommand(id),
             cancellationToken);
         if (result.IsFailure)
         {

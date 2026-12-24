@@ -5,6 +5,7 @@ import { LayoutStore } from '@core/layout/layout.store';
 import { QueuePanel } from './queue-panel';
 import { playbackTestBed } from '../../testing/playback.harness';
 import { albumDto, artistDto, streamDto, trackDto } from '../../testing/catalog.fixtures';
+import { flushAnyLibrary } from '../../testing/library.fixtures';
 
 describe('QueuePanel', () => {
   function setup() {
@@ -13,6 +14,7 @@ describe('QueuePanel', () => {
     const fixture = TestBed.createComponent(QueuePanel);
     fixture.detectChanges();
     const render = async () => {
+      flushAnyLibrary(bed.http); // The song menus' "Add to playlist" list.
       await bed.settle();
       fixture.detectChanges();
     };
@@ -57,10 +59,28 @@ describe('QueuePanel', () => {
     expect(queued[0].querySelector('img')?.getAttribute('src')).toBe('/images/cover-a1/image.webp');
 
     queued[1].querySelector<HTMLButtonElement>('.right-sidebar__track-item--play-btn')!.click();
-    const play = http.expectOne('/api/v1/me/playback/play');
-    expect(play.request.body).toMatchObject({ contextType: 'album', contextExternalId: 'a1', startTrackId: 't3' });
-    play.flush(streamDto('t3'));
+    const next = http.expectOne('/api/v1/me/playback/next');
+    expect(next.request.body).toEqual({ deviceId: 'd1', trackId: 't3' });
+    next.flush(streamDto('t3'));
     http.expectOne('/api/v1/tracks/t3').flush(trackDto('t3'));
+  });
+
+  it('turns autoplay off and on', async () => {
+    const { el, player, fixture, http, startPlaying, render } = setup();
+    await startPlaying({ kind: 'album', id: 'a1' }, 't1');
+    TestBed.tick();
+    http.expectOne('/api/v1/albums/a1').flush(albumDto('a1'));
+    http.expectOne('/api/v1/artists/desh').flush({ ...artistDto('desh'), bio: null, banner: null, gallery: [] });
+    http.expectOne('/api/v1/me/playback/queue').flush({ currentTrack: trackDto('t1'), tracksInQueue: [] });
+    await render();
+
+    const autoplay = el.querySelector<HTMLButtonElement>('[role="switch"]')!;
+    expect(autoplay.getAttribute('aria-checked')).toBe('true');
+    autoplay.click();
+    fixture.detectChanges();
+    expect(autoplay.getAttribute('aria-checked')).toBe('false');
+    expect(player.autoplay()).toBe(false);
+    expect(localStorage.getItem('stopify.autoplay')).toBe('false');
   });
 
   it('says when nothing else is queued', async () => {

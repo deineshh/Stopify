@@ -74,6 +74,13 @@ describe('NowPlayingService', () => {
     await settle();
     expect(service.context()).toEqual({ name: 'DESH', link: ['/artist', 'desh'] });
 
+    player.context.set({ kind: 'radio', id: 't9' });
+    TestBed.tick();
+    http.expectOne('/api/v1/tracks/t9').flush(trackDto('t9', 'a9'));
+    http.expectOne('/api/v1/albums/a9').flush(albumDto('a9'));
+    await settle();
+    expect(service.context()).toEqual({ name: 'Song t9 Radio', link: ['/album', 'a9'] });
+
     player.context.set({ kind: 'search', query: 'pan', trackIds: ['t1'] });
     await settle();
     expect(service.context()).toEqual({ name: '“pan” in Search', link: ['/search', 'pan'] });

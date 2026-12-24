@@ -48,9 +48,11 @@
 
 .right-sidebar__track-item--center-group {
   display: flex;
+  flex: 1; // the menu button is at the right edge
   flex-direction: column;
   gap: 5px;
   justify-content: center;
+  min-width: 0;
 }
 
 .right-sidebar__track-item--title {
@@ -90,6 +92,14 @@
   color: var(--color-text);
   transform: scale(1.02);
   transform: scaleX(1.25);
+}
+
+// Touch screens: tapping the row plays it, and the menu button is always there.
+@media (hover: none) {
+  .right-sidebar__track-item--more-btn {
+    padding: 8px;
+    visibility: visible;
+  }
 }
 
 // ---------------------------------------------------------------- API data (not in the mockup)

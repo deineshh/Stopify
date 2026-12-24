@@ -2,16 +2,17 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { LyricsService } from '@data/services/lyrics.service';
 import { PlayerService } from '@data/services/player.service';
 import { LyricsView } from '@shared/ui/lyrics-view/lyrics-view';
+import { YoutuneRelated } from './youtune-related';
+import { YoutuneTab } from './youtune-tab';
 import { YoutuneUpNext } from './youtune-up-next';
 
 /**
- * YouTune's player page: the cover large on the left, "Up next" and "Lyrics" on the right, over
- * the content (the guide and the player bar stay). Related needs a feature the API doesn't have
- * yet, so it's not shown (see the ui-skins project doc).
+ * YouTune's player page: the cover large on the left, "Up next", "Lyrics" and "Related" on the
+ * right, over the content (the guide and the player bar stay).
  */
 @Component({
   selector: 'app-youtune-player-page',
-  imports: [LyricsView, YoutuneUpNext],
+  imports: [LyricsView, YoutuneRelated, YoutuneUpNext],
   templateUrl: './youtune-player-page.html',
   styleUrl: './youtune-player-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,5 +22,5 @@ export class YoutunePlayerPage {
   protected readonly player = inject(PlayerService);
   protected readonly lyrics = inject(LyricsService);
 
-  protected readonly tab = signal<'up-next' | 'lyrics'>('up-next');
+  protected readonly tab = signal<YoutuneTab>('up-next');
 }

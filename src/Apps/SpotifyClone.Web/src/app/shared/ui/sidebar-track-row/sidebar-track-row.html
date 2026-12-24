@@ -6,13 +6,13 @@
       <img class="right-sidebar__track-item--img" [src]="item.cover" alt="" loading="lazy" />
     }
   </div>
-  @if (current() || target()) {
+  @if (current() || queued() || target()) {
     <button
       class="right-sidebar__track-item--play-btn"
       type="button"
       [title]="(playing() ? 'Pause ' : 'Play ') + byline"
       [attr.aria-pressed]="playing()"
-      (click)="onPlay()"
+      (click)="toggle()"
     >
       <span class="right-sidebar__track-item--play-icon">
         <fa-icon [icon]="['fas', playing() ? 'pause' : 'play']" />
@@ -36,7 +36,13 @@
   </p>
 </div>
 <div class="right-sidebar__track-item--right-group">
-  <button class="right-sidebar__track-item--more-btn" type="button" [title]="'More options for ' + item.title">
+  <button
+    class="right-sidebar__track-item--more-btn"
+    type="button"
+    [title]="'More options for ' + item.title"
+    [cdkMenuTriggerFor]="menu().template()"
+    [cdkMenuTriggerData]="{ $implicit: item }"
+  >
     <span class="right-sidebar__track-item--more-icon">
       <fa-icon [icon]="['fas', 'ellipsis']" />
     </span>

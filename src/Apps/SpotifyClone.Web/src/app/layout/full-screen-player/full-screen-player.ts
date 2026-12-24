@@ -26,6 +26,7 @@ import { LyricsView } from '@shared/ui/lyrics-view/lyrics-view';
 import { TrackMenu } from '@shared/ui/menus/track-menu';
 import { RangeSlider } from '@shared/ui/range-slider/range-slider';
 import { DevicePicker } from '../device-picker/device-picker';
+import { QueueList } from '../queue-list/queue-list';
 
 /**
  * The player over the whole screen. On desktop it's Spotify's "Full screen" (it also asks the
@@ -43,6 +44,7 @@ import { DevicePicker } from '../device-picker/device-picker';
     DurationPipe,
     ArtistNamesPipe,
     LyricsView,
+    QueueList,
     TrackMenu,
     DevicePicker,
   ],
@@ -72,8 +74,11 @@ export class FullScreenPlayer {
   /** Whether this view put the page in browser full screen (and so should take it out again). */
   private requestedFullscreen = false;
 
-  /** The lyrics are where the cover was. */
-  protected readonly lyricsOpen = signal(false);
+  /** What's where the cover was. */
+  private readonly panel = signal<'lyrics' | 'queue' | null>(null);
+  protected readonly lyricsOpen = computed(() => this.panel() === 'lyrics');
+  /** Phones only: on larger screens the queue is next to the page, and this view is all about the cover. */
+  protected readonly queueOpen = computed(() => this.panel() === 'queue' && this.viewport.isMobile());
   /** Dimmed for a song without lyrics; open ones can always be closed. */
   protected readonly lyricsDisabled = computed(() => !this.lyrics.available() && !this.lyricsOpen());
 
@@ -123,8 +128,12 @@ export class FullScreenPlayer {
 
   protected toggleLyrics(): void {
     if (!this.lyricsDisabled()) {
-      this.lyricsOpen.update((open) => !open);
+      this.panel.set(this.lyricsOpen() ? null : 'lyrics');
     }
+  }
+
+  protected toggleQueue(): void {
+    this.panel.set(this.queueOpen() ? null : 'queue');
   }
 
   protected close(): void {

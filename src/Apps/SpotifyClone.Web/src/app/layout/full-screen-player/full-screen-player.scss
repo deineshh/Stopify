@@ -103,8 +103,8 @@
   min-width: 0;
 }
 
-// Lyrics take the place of the cover, with the song under them.
-.full-screen-player__stage--lyrics {
+// Lyrics (and on phones the queue) take the place of the cover, with the song under them.
+.full-screen-player__stage--panel {
   align-items: stretch;
   flex-direction: column;
 
@@ -127,6 +127,13 @@
   --lyrics-idle: color-mix(in srgb, var(--color-text) 55%, transparent);
   --lyrics-padding: 48px 0;
   --lyrics-size: clamp(2rem, 3.6vw, 3.25rem);
+}
+
+.full-screen-player__queue {
+  flex: 1;
+  margin: 0 -8px; // the rows' own padding lines up with the song under them
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .full-screen-player__titles {
@@ -408,7 +415,7 @@
     --lyrics-size: 1.5rem;
   }
 
-  .full-screen-player__stage--lyrics .full-screen-player__title {
+  .full-screen-player__stage--panel .full-screen-player__title {
     font-size: 1.25rem;
   }
 

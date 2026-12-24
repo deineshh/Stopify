@@ -1,7 +1,7 @@
 import { AlbumSummaryDto, ArtistSummaryDto, PlaylistSummaryDto, TrackSummaryDto } from './catalog.dtos';
 
-/** Contexts the API can build a queue from. */
-export type PlaybackContextType = 'album' | 'playlist' | 'artist' | 'search';
+/** Contexts the API can build a queue from. A radio's id is the song it's made from. */
+export type PlaybackContextType = 'album' | 'playlist' | 'artist' | 'radio' | 'search';
 
 export interface StartPlaybackRequestDto {
   deviceId: string;
@@ -45,7 +45,7 @@ export interface PlaybackQueueDto {
 
 /** An album, a playlist or an artist the user played from, as `contextType` says; the other ones are null. */
 export interface RecentlyPlayedDto {
-  contextType: Exclude<PlaybackContextType, 'search'>;
+  contextType: Exclude<PlaybackContextType, 'radio' | 'search'>;
   playedAtUtc: string;
   album: AlbumSummaryDto | null;
   playlist: PlaylistSummaryDto | null;

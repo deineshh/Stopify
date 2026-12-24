@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Track } from '@data/models/catalog.models';
-import { PlaybackTarget } from '@data/models/player.models';
 import { NowPlayingService } from '@data/services/now-playing.service';
 import { PlayerService } from '@data/services/player.service';
+import { AutoplayToggle } from '@shared/ui/autoplay-toggle/autoplay-toggle';
+import { TrackMenu } from '@shared/ui/menus/track-menu';
 import { SidebarTrackRow } from '@shared/ui/sidebar-track-row/sidebar-track-row';
 
 /**
@@ -12,7 +12,7 @@ import { SidebarTrackRow } from '@shared/ui/sidebar-track-row/sidebar-track-row'
  */
 @Component({
   selector: 'app-youtune-up-next',
-  imports: [RouterLink, SidebarTrackRow],
+  imports: [RouterLink, AutoplayToggle, SidebarTrackRow, TrackMenu],
   templateUrl: './youtune-up-next.html',
   styleUrl: './youtune-up-next.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,11 +23,5 @@ export class YoutuneUpNext {
 
   constructor() {
     inject(DestroyRef).onDestroy(this.nowPlaying.openQueueView());
-  }
-
-  /** A queued song plays the same album, playlist, artist or search from that song. */
-  protected rowTarget(track: Track): PlaybackTarget | null {
-    const context = this.player.context();
-    return context ? { ...context, trackId: track.id } : null;
   }
 }

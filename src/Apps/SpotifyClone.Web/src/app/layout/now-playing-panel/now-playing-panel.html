@@ -175,7 +175,8 @@
       </button>
     </div>
     @if (nowPlaying.next(); as next) {
-      <app-sidebar-track-row [track]="next" [target]="rowTarget(next)" />
+      <app-sidebar-track-row queued [track]="next" [menu]="queueMenu" />
+      <app-track-menu #queueMenu inQueue />
     } @else if (!nowPlaying.queueLoading()) {
       <p class="now-playing-view__next--empty">Nothing else in the queue.</p>
     }

@@ -41,53 +41,8 @@
 }
 
 .queue-view__main {
-  display: flex;
-  flex-direction: column;
   overflow: auto;
   padding-top: var(--layout-section-spacing-primary);
   padding-left: var(--layout-section-padding);
   padding-bottom: var(--layout-section-padding);
-}
-
-.queue-view__now-playing--title {
-  font-size: 1.1rem;
-  margin: 7px;
-}
-
-.queue-view__next-from--group {
-  margin-top: 23px;
-}
-
-.queue-view__next-from--title-group {
-  align-items: center;
-  display: flex;
-  gap: 3px;
-  margin: 8px;
-}
-
-.queue-view__next-from--title-text,
-.queue-view__next-from--title-artist--anchor {
-  font-size: 1.05rem;
-  font-weight: bold;
-}
-
-// ---------------------------------------------------------------- API states (not in the mockup)
-
-.queue-view__empty {
-  color: var(--color-text-muted);
-  font-size: 0.9rem;
-  padding: 8px 0;
-}
-
-.queue-view__empty-state {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 48px 16px;
-  text-align: center;
-}
-
-.queue-view__empty-state--title {
-  font-size: 1.1rem;
-  font-weight: bold;
 }

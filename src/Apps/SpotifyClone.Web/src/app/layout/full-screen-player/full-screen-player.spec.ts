@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { LayoutStore } from '@core/layout/layout.store';
+import { ViewportService } from '@core/layout/viewport.service';
 import { FullScreenPlayer } from './full-screen-player';
 import { playbackTestBed } from '../../testing/playback.harness';
 import { albumDto, artistDto } from '../../testing/catalog.fixtures';
@@ -30,8 +31,11 @@ describe('FullScreenPlayer', () => {
     delete (document as { exitFullscreen?: unknown }).exitFullscreen;
   });
 
-  async function setup(lyrics: object | null = null) {
+  async function setup(lyrics: object | null = null, screen: 'desktop' | 'phone' = 'desktop') {
     const bed = playbackTestBed();
+    if (screen === 'phone') {
+      vi.spyOn(TestBed.inject(ViewportService), 'isMobile').mockReturnValue(true);
+    }
     const layout = TestBed.inject(LayoutStore);
     layout.openFullScreenPlayer();
     await bed.startPlaying({ kind: 'album', id: 'a1' }, 't1');
@@ -90,6 +94,25 @@ describe('FullScreenPlayer', () => {
 
     click('.full-screen-player__lyrics-btn');
     expect(el.querySelector('app-lyrics-view')).toBeNull();
+    expect(el.querySelector('.full-screen-player__cover')).toBeTruthy();
+  });
+
+  it('shows the queue in place of the cover, on phones', async () => {
+    const desktop = await setup();
+    expect(desktop.el.querySelector('.full-screen-player__queue-btn')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const { el, click } = await setup(syncedLyricsDto(), 'phone');
+    click('.full-screen-player__queue-btn');
+    expect(el.querySelector('.full-screen-player__queue-btn')?.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('app-queue-list')?.textContent).toContain('Song t1');
+    expect(el.querySelector('.full-screen-player__cover')).toBeNull();
+
+    // Lyrics replace the queue, not the cover under it.
+    click('.full-screen-player__lyrics-btn');
+    expect(el.querySelector('app-queue-list')).toBeNull();
+    expect(el.querySelector('app-lyrics-view')).toBeTruthy();
+    click('.full-screen-player__lyrics-btn');
     expect(el.querySelector('.full-screen-player__cover')).toBeTruthy();
   });
 

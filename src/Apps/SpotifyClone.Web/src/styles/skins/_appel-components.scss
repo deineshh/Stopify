@@ -295,6 +295,8 @@ html[data-skin='appel'] {
   // Like Apple Music's Now Playing: light text over the cover's colors in both themes, a
   // rounded cover with a soft shadow, and plain (circle-less) transport buttons.
   app-full-screen-player {
+    --color-accent: #fff; // red can't be read on a red cover's colors
+    --color-on-accent: #1d1d1f;
     --color-text: #fff;
     --color-text-muted: rgba(255, 255, 255, 0.64);
     --color-text-inverse: #1d1d1f;
@@ -315,6 +317,20 @@ html[data-skin='appel'] {
 
     .full-screen-player__title {
       font-weight: 600;
+    }
+
+    [aria-checked='true'] > .switch::after {
+      background-color: var(--color-on-accent);
+    }
+
+    // Lit up instead of colored: shuffle, repeat, lyrics and the queue.
+    .full-screen-player__btn.active {
+      background-color: rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+    }
+
+    .full-screen-player__toggle-btn.active::after {
+      display: none;
     }
 
     .full-screen-player__play-btn {

@@ -31,6 +31,8 @@ export interface SkinDefinition {
   readonly queueTitle?: string;
   /** What the skin calls Home's shelf of recent plays ("Listen again" in YouTube Music). Default: "Recently played". */
   readonly recentlyPlayedTitle?: string;
+  /** The menu item that plays songs similar to one ("Start radio" in YouTube Music). Default: "Go to song radio". */
+  readonly radioLabel?: string;
   /** The follow button on artist pages ("Subscribe" in YouTube Music). Default: "Follow" and "Following". */
   readonly followLabels?: { readonly follow: string; readonly following: string };
 }
@@ -54,6 +56,7 @@ export const SKINS: readonly SkinDefinition[] = [
     stylesheet: 'skin-youtune.css',
     phoneTopBar: true,
     recentlyPlayedTitle: 'Listen again',
+    radioLabel: 'Start radio',
     followLabels: { follow: 'Subscribe', following: 'Subscribed' },
   },
   {
@@ -68,6 +71,7 @@ export const SKINS: readonly SkinDefinition[] = [
     phoneTopBar: true,
     queueTitle: 'Playing Next',
     recentlyPlayedTitle: 'Recently Played',
+    radioLabel: 'Create Station',
   },
 ];
 

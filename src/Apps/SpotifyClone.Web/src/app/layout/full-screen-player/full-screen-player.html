@@ -36,9 +36,11 @@
   </header>
 
   @if (track) {
-    <div class="full-screen-player__stage" [class.full-screen-player__stage--lyrics]="lyricsOpen()">
+    <div class="full-screen-player__stage" [class.full-screen-player__stage--panel]="lyricsOpen() || queueOpen()">
       @if (lyricsOpen()) {
         <app-lyrics-view class="full-screen-player__lyrics" />
+      } @else if (queueOpen()) {
+        <app-queue-list class="full-screen-player__queue" />
       } @else {
         <img class="full-screen-player__cover" [src]="track.cover" [alt]="track.title + ' cover'" />
       }
@@ -169,6 +171,18 @@
       >
         <fa-icon [icon]="['fas', 'microphone']" />
       </button>
+      @if (viewport.isMobile()) {
+        <button
+          class="full-screen-player__btn full-screen-player__queue-btn"
+          type="button"
+          title="Queue"
+          [class.active]="queueOpen()"
+          [attr.aria-pressed]="queueOpen()"
+          (click)="toggleQueue()"
+        >
+          <fa-icon [icon]="['fas', 'list-ul']" />
+        </button>
+      }
       <div class="full-screen-player__volume">
         <button
           class="full-screen-player__btn"

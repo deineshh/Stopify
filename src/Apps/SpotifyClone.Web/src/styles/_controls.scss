@@ -40,6 +40,47 @@
   outline-offset: 2px;
 }
 
+// ---------------------------------------------------------------- switch
+
+// Drawn inside a `role="switch"` button, which holds the state.
+.switch {
+  background-color: var(--color-control-border);
+  border-radius: 999px;
+  display: block;
+  flex: none;
+  height: 20px;
+  position: relative;
+  transition: background-color .15s ease;
+  width: 36px;
+}
+
+.switch::after {
+  background-color: #fff;
+  border-radius: 50%;
+  content: '';
+  height: 16px;
+  left: 2px;
+  position: absolute;
+  top: 2px;
+  transition: transform .15s ease;
+  width: 16px;
+}
+
+[aria-checked='true'] > .switch {
+  background-color: var(--color-accent);
+}
+
+[aria-checked='true'] > .switch::after {
+  transform: translateX(16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .switch::after {
+    transition: none;
+  }
+}
+
 // ---------------------------------------------------------------- lookup field
 
 .lookup {

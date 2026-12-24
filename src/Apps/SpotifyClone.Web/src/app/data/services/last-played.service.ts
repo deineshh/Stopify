@@ -34,7 +34,7 @@ export class LastPlayed {
   constructor() {
     effect(() => {
       const context = this.player.context();
-      if (this.player.isPlaying() && context && context.kind !== 'search') {
+      if (this.player.isPlaying() && context && context.kind !== 'search' && context.kind !== 'radio') {
         const { id } = context;
         untracked(() => this.playedHere.update((played) => new Map(played).set(id, Date.now())));
       }

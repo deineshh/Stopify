@@ -1,0 +1,51 @@
+// Ported from the queue rules in mockups/css/layout/queue-view.css
+:host {
+  display: block;
+}
+
+.queue-view__now-playing--title {
+  font-size: 1.1rem;
+  margin: 7px;
+}
+
+.queue-view__next-from--group {
+  margin-top: 23px;
+}
+
+.queue-view__next-from--title-group {
+  align-items: center;
+  display: flex;
+  gap: 3px;
+  margin: 8px;
+}
+
+.queue-view__next-from--title-text,
+.queue-view__next-from--title-artist--anchor {
+  font-size: 1.05rem;
+  font-weight: bold;
+}
+
+.queue-view__next-from--title-text {
+  flex-shrink: 0;
+}
+
+// ---------------------------------------------------------------- API states (not in the mockup)
+
+.queue-view__empty {
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+  padding: 8px;
+}
+
+.queue-view__empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 48px 16px;
+  text-align: center;
+}
+
+.queue-view__empty-state--title {
+  font-size: 1.1rem;
+  font-weight: bold;
+}

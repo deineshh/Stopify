@@ -1,105 +1,39 @@
-﻿using System.Net.Http.Json;
-using Microsoft.Extensions.Logging;
+﻿using MediatR;
 using SpotifyClone.Search.Application.Abstractions.Clients;
+using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Shared.Kernel.Contracts.Catalog;
+using SpotifyClone.Shared.ModuleRequests.Catalog.Albums;
+using SpotifyClone.Shared.ModuleRequests.Catalog.Artists;
+using SpotifyClone.Shared.ModuleRequests.Catalog.Genres;
+using SpotifyClone.Shared.ModuleRequests.Catalog.Moods;
+using SpotifyClone.Shared.ModuleRequests.Catalog.Tracks;
 
 namespace SpotifyClone.Search.Infrastructure.Clients;
 
+/// <summary>Sends module requests to Catalog in process.</summary>
 internal sealed class CatalogModuleSearchClient(
-    HttpClient httpClient,
-    ILogger<CatalogModuleSearchClient> logger)
+    ISender sender)
     : ICatalogModuleSearchClient
 {
-    private readonly HttpClient _httpClient = httpClient;
-    private readonly ILogger<CatalogModuleSearchClient> _logger = logger;
+    private readonly ISender _sender = sender;
 
-    public async Task<IEnumerable<GenreSharedDto>> GetAllGenresAsync(
+    public Task<Result<IReadOnlyList<GenreSharedDto>>> GetAllGenresAsync(
         CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            IEnumerable<GenreSharedDto>? response
-                = await _httpClient.GetFromJsonAsync<IEnumerable<GenreSharedDto>>(
-                    "api/v1/shared/genres", cancellationToken);
+        => _sender.Send(new ListAllGenresModuleRequest(), cancellationToken);
 
-            return response ?? Enumerable.Empty<GenreSharedDto>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while getting Genres from Catalog module");
-            return Enumerable.Empty<GenreSharedDto>();
-        }
-    }
-
-    public async Task<IEnumerable<MoodSharedDto>> GetAllMoodsAsync(
+    public Task<Result<IReadOnlyList<MoodSharedDto>>> GetAllMoodsAsync(
         CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            IEnumerable<MoodSharedDto>? response
-                = await _httpClient.GetFromJsonAsync<IEnumerable<MoodSharedDto>>(
-                    "api/v1/shared/moods", cancellationToken);
+        => _sender.Send(new ListAllMoodsModuleRequest(), cancellationToken);
 
-            return response ?? Enumerable.Empty<MoodSharedDto>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while getting Moods from Catalog module");
-            return Enumerable.Empty<MoodSharedDto>();
-        }
-    }
-
-    public async Task<IEnumerable<ArtistSharedDto>> GetAllArtistsAsync(
+    public Task<Result<IReadOnlyList<ArtistSharedDto>>> GetAllArtistsAsync(
         CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            IEnumerable<ArtistSharedDto>? response
-                = await _httpClient.GetFromJsonAsync<IEnumerable<ArtistSharedDto>>(
-                    "api/v1/shared/artists", cancellationToken);
+        => _sender.Send(new ListAllArtistsModuleRequest(), cancellationToken);
 
-            return response ?? Enumerable.Empty<ArtistSharedDto>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while getting Artists from Catalog module");
-            return Enumerable.Empty<ArtistSharedDto>();
-        }
-    }
-
-    public async Task<IEnumerable<AlbumSharedDto>> GetAllAlbumsAsync(
+    public Task<Result<IReadOnlyList<AlbumSharedDto>>> GetAllAlbumsAsync(
         CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            IEnumerable<AlbumSharedDto>? response
-                = await _httpClient.GetFromJsonAsync<IEnumerable<AlbumSharedDto>>(
-                    "api/v1/shared/albums", cancellationToken);
+        => _sender.Send(new ListAllAlbumsModuleRequest(), cancellationToken);
 
-            return response ?? Enumerable.Empty<AlbumSharedDto>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while getting Albums from Catalog module");
-            return Enumerable.Empty<AlbumSharedDto>();
-        }
-    }
-
-    public async Task<IEnumerable<TrackSharedDto>> GetAllTracksAsync(
+    public Task<Result<IReadOnlyList<TrackSharedDto>>> GetAllTracksAsync(
         CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            IEnumerable<TrackSharedDto>? response
-                = await _httpClient.GetFromJsonAsync<IEnumerable<TrackSharedDto>>(
-                    "api/v1/shared/tracks", cancellationToken);
-
-            return response ?? Enumerable.Empty<TrackSharedDto>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while getting Tracks from Catalog module");
-            return Enumerable.Empty<TrackSharedDto>();
-        }
-    }
+        => _sender.Send(new ListAllTracksModuleRequest(), cancellationToken);
 }

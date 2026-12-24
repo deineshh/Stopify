@@ -24,10 +24,7 @@ internal sealed class TrackPublishedIntegrationEventHandler(
                 SearchIndexNames.Albums,
                 $"id = {notification.AlbumId}",
                 cancellationToken: cancellationToken);
-        if (albumSearchResult.TotalCount > 1)
-        {
-            return;
-        }
+        AlbumSearchDocument? album = albumSearchResult.Items.SingleOrDefault();
 
         SearchResult<ArtistSearchDocument> artistsSearchResult
             = await _searchProvider.SearchAsync<ArtistSearchDocument>(
@@ -53,9 +50,7 @@ internal sealed class TrackPublishedIntegrationEventHandler(
             notification.IsExplicit,
             notification.ReleaseDateUtc.Year,
             notification.CoverImageId.ToString(),
-            new AlbumCompactDocument(
-                notification.AlbumId.ToString(),
-                albumSearchResult.Items.Single().Title),
+            album is null ? null : new AlbumCompactDocument(album.Id, album.Title),
             artistsSearchResult.Items.Select(artist => new ArtistCompactDocument(
                 artist.Id.ToString(),
                 artist.Name)).ToArray(),

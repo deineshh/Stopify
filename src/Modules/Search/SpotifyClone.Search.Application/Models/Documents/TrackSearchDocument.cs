@@ -8,7 +8,7 @@ public sealed record TrackSearchDocument(
     bool IsExplicit,
     int ReleaseYear,
     string CoverImageId,
-    AlbumCompactDocument Album,
+    AlbumCompactDocument? Album,
     ArtistCompactDocument[] Artists,
     GenreCompactDocument[] Genres,
     MoodCompactDocument[] Moods);

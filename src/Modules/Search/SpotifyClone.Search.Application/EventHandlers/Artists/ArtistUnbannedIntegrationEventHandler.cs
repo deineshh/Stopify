@@ -1,18 +1,20 @@
 ﻿using MediatR;
 using SpotifyClone.Search.Application.Abstractions.Services;
+using SpotifyClone.Search.Application.Jobs;
 using SpotifyClone.Search.Application.Models;
 using SpotifyClone.Search.Application.Models.Documents;
+using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Services;
 using SpotifyClone.Shared.IntegrationEvents.Catalog.Artists;
 
 namespace SpotifyClone.Search.Application.EventHandlers.Artists;
 
 internal sealed class ArtistUnbannedIntegrationEventHandler(
     ISearchIndexer searchIndexer,
-    ISearchProvider searchProvider)
+    IBackgroundJobService backgroundJobs)
     : INotificationHandler<ArtistUnbannedIntegrationEvent>
 {
     private readonly ISearchIndexer _searchIndexer = searchIndexer;
-    private readonly ISearchProvider _searchProvider = searchProvider;
+    private readonly IBackgroundJobService _backgroundJobs = backgroundJobs;
 
     public async Task Handle(
         ArtistUnbannedIntegrationEvent notification,
@@ -26,5 +28,8 @@ internal sealed class ArtistUnbannedIntegrationEventHandler(
 
         await _searchIndexer.IndexDocumentAsync(
             SearchIndexNames.Artists, artist, cancellationToken);
+
+        // Banning removed the artist's albums and tracks too.
+        _backgroundJobs.Enqueue<FullReindexJob>(job => job.ProcessAsync(CancellationToken.None));
     }
 }

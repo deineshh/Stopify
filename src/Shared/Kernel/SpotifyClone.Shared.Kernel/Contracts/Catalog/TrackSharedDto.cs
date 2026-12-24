@@ -5,6 +5,7 @@ public sealed record TrackSharedDto(
     string Title,
     bool IsExplicit,
     DateTimeOffset? ReleaseDateUtc,
+    bool IsPublished,
     Guid? CoverImageId,
     Guid? AlbumId,
     IEnumerable<Guid> MainArtistIds,

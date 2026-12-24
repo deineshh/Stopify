@@ -2,7 +2,7 @@
 
 Angular 21 web client for Stopify. It is a server-rendered (SSR + hydration), zoneless, standalone-component app built from the HTML/CSS mockups in [`mockups/`](./mockups).
 
-Authentication, the catalog (home, search, albums, artists and playlists), Your Library (playlists, saved albums, followed artists and Liked Songs), playlists (create, edit, delete, add and remove songs), and playback (HLS streaming through the API's playback session, with the Now Playing and Queue panels and lyrics) are connected to the API. Saving someone else's playlist is UI-only because the API has no endpoint for it yet. The API has no recommendations endpoint, so the home feed is composed from what the user played last and the album, artist and public playlist lists.
+Authentication, the catalog (home, search, albums, artists and playlists), Your Library (playlists, saved albums and playlists, followed artists and Liked Songs), playlists (create, edit, delete, add and remove songs), and playback (HLS streaming through the API's playback session, with the Now Playing and Queue panels and lyrics) are connected to the API. The API has no recommendations endpoint, so the home feed is composed from what the user played last and the album, artist and public playlist lists.
 
 ## Getting started
 

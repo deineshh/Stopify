@@ -30,6 +30,7 @@ export class CollectionService {
             hasCustomCover: !!playlist.customCoverImageId,
             isPublic: playlist.isPublic,
             ownerId: playlist.ownerId,
+            ownerName: playlist.ownerName,
             tracks,
             trackIds: ordered.map((track) => track.id),
             collaborators: playlist.collaborators.map((collaborator) => ({

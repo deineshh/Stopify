@@ -206,7 +206,7 @@ _Endpoints responsible for the "Home" page and content discovery._
 
 ## User Library Module
 
-_Endpoints for managing the user's personal collection (Saved Albums, Followed Artists)._
+_Endpoints for managing the user's personal collection (Saved Albums, Saved Playlists, Followed Artists)._
 
 ### Saved Albums
 
@@ -216,6 +216,14 @@ _Endpoints for managing the user's personal collection (Saved Albums, Followed A
 | `PUT`    | `/me/albums/{albumId}` | Save an album to library                | -                                 | -                          |
 | `DELETE` | `/me/albums/{albumId}` | Remove an album from library            | -                                 | -                          |
 | `GET`    | `/me/albums/contains`  | Check if user has saved specific albums | `CheckSavedAlbumsRequest` (Query) | `CheckSavedAlbumsResponse` |
+
+### Saved Playlists
+
+| Method   | Endpoint                            | Description                      | Request Body       | Response                  |
+| :------- | :---------------------------------- | :------------------------------- | :----------------- | :------------------------ |
+| `GET`    | `/me/playlists/saved`               | List the user's saved playlists  | Pagination (Query) | `SavedPlaylistResponse[]` |
+| `PUT`    | `/me/playlists/saved/{playlistId}`  | Save a playlist to library       | -                  | -                         |
+| `DELETE` | `/me/playlists/saved/{playlistId}`  | Remove a playlist from library   | -                  | -                         |
 
 ### Followed Artists
 

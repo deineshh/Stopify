@@ -10,15 +10,17 @@ export const isCollaborativePlaylistsRequest = (req: HttpRequest<unknown>) =>
 export const isLikedSongsRequest = (req: HttpRequest<unknown>) =>
   req.url === '/api/v1/me/playlists' && req.params.get('type') === 'LikedTracks';
 
-/** The artists the user follows and the albums they saved. */
+/** The artists the user follows and the albums and playlists they saved. */
 export const isFollowedArtistsRequest = (req: HttpRequest<unknown>) =>
   req.method === 'GET' && req.url === '/api/v1/me/following/artists';
 export const isSavedAlbumsRequest = (req: HttpRequest<unknown>) => req.method === 'GET' && req.url === '/api/v1/me/albums';
+export const isSavedPlaylistsRequest = (req: HttpRequest<unknown>) =>
+  req.method === 'GET' && req.url === '/api/v1/me/playlists/saved';
 
 /**
  * Answers one load of Your Library (and the Liked Songs lookup, with "none", if it's pending:
- * a test about Liked Songs answers it itself first). The artists and albums come back empty;
- * answer them first with `flushLibraryEntries` to have some.
+ * a test about Liked Songs answers it itself first). The artists, albums and saved playlists come
+ * back empty; answer them first with `flushLibraryEntries` to have some.
  */
 export function flushLibrary(http: HttpTestingController, own: object[] = [], collaborative: object[] = []): void {
   flushLikedSongsLookup(http);
@@ -39,13 +41,21 @@ export function flushAnyLibrary(http: HttpTestingController): void {
   }
 }
 
-/** Answers the pending loads of the followed artists and the saved albums (API DTOs of the artists and albums). */
-export function flushLibraryEntries(http: HttpTestingController, artists: object[] = [], albums: object[] = []): void {
+/** Answers the pending loads of the followed artists and the saved albums and playlists (their API DTOs). */
+export function flushLibraryEntries(
+  http: HttpTestingController,
+  artists: object[] = [],
+  albums: object[] = [],
+  playlists: object[] = [],
+): void {
   for (const req of http.match(isFollowedArtistsRequest)) {
     req.flush(artists.map((artist) => ({ artist, followedAtUtc: '2026-12-24T10:00:00Z' })));
   }
   for (const req of http.match(isSavedAlbumsRequest)) {
     req.flush(albums.map((album) => ({ album, savedAtUtc: '2026-12-24T10:00:00Z' })));
+  }
+  for (const req of http.match(isSavedPlaylistsRequest)) {
+    req.flush(playlists.map((playlist) => ({ playlist, savedAtUtc: '2026-12-24T10:00:00Z' })));
   }
 }
 

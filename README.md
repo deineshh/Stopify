@@ -81,7 +81,7 @@ The domain model is organized by bounded context. Aggregate roots own invariants
 - **Key concepts:** user-to-subscription mapping and external provider identity binding
 
 ### Library Bounded Context
-- **Aggregate Roots:** `SavedAlbum`, `FollowedArtist`
+- **Aggregate Roots:** `SavedAlbum`, `SavedPlaylist`, `FollowedArtist`
 - **Purpose:** the user's personal collection
 - **Key concepts:** references to catalog albums and artists by id, unique per user
 
@@ -150,7 +150,7 @@ Implemented core features:
 - Artist moderation/admin actions (ban/unban/verify/unverify).
 - Playlist CRUD, cover updates, collaborators, and track reorder/add/remove.
 - Current user playlists and current user tracks endpoints.
-- Personal library: saved albums and followed artists.
+- Personal library: saved albums and playlists, and followed artists.
 - Recently played albums and playlists.
 - Playback controls (play, pause, resume, seek, next/previous, shuffle/repeat, queue operations).
 - Media upload/access endpoints for audio and images.
@@ -180,7 +180,7 @@ Main entities/aggregates:
 - Playlists: `playlists`, `playlist_tracks`, `playlist_collaborators`, reference tables.
 - Streaming: `audio_assets`, `image_assets`, `playback_history_entries`, playback entities.
 - Billing: `subscriptions`.
-- Library: `saved_albums`, `followed_artists`.
+- Library: `saved_albums`, `saved_playlists`, `followed_artists`.
 - Cross-cutting module outbox tables with processed timestamp indexing.
 
 Notable relationships and constraints visible in EF mappings:
@@ -265,7 +265,7 @@ Main route groups implemented:
 - **Admin catalog:** `/admin/artists/*`, `/admin/genres/*`, `/admin/moods/*`
 - **Playlists:** `/playlists/*`, `/me/playlists`
 - **Playback:** `/me/playback/*`
-- **Library:** `/me/albums`, `/me/following/artists`
+- **Library:** `/me/albums`, `/me/playlists/saved`, `/me/following/artists`
 - **Media:** `/media/audio`, `/media/images`
 - **Search:** `/search`, `/search/reindex`
 - **Shared read endpoints:** `/shared/*`

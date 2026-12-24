@@ -31,13 +31,15 @@ describe('LibraryApi', () => {
     req.flush([]);
   });
 
-  it('saves and removes albums, follows and unfollows artists', () => {
+  it('saves and removes albums and playlists, follows and unfollows artists', () => {
     api.saveAlbum('a1').subscribe();
     api.removeAlbum('a1').subscribe();
+    api.savePlaylist('p1').subscribe();
+    api.removePlaylist('p1').subscribe();
     api.followArtist('desh').subscribe();
     api.unfollowArtist('desh').subscribe();
-    const albums = http.match('/api/v1/me/albums/a1');
-    const artists = http.match('/api/v1/me/following/artists/desh');
-    expect([...albums, ...artists].map((req) => req.request.method)).toEqual(['PUT', 'DELETE', 'PUT', 'DELETE']);
+    for (const url of ['/api/v1/me/albums/a1', '/api/v1/me/playlists/saved/p1', '/api/v1/me/following/artists/desh']) {
+      expect(http.match(url).map((req) => req.request.method)).toEqual(['PUT', 'DELETE']);
+    }
   });
 });

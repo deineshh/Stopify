@@ -120,6 +120,8 @@ export interface PlaylistDetailsDto {
   name: string;
   description: string | null;
   ownerId: string;
+  /** `null` for a user that isn't there any more. */
+  ownerName: string | null;
   isPublic: boolean;
   /** Named `customCoverImageId` by the API, but it is the full image metadata. */
   customCoverImageId: ImageMetadataDto | null;

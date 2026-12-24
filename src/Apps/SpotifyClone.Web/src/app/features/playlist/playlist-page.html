@@ -13,8 +13,8 @@
     [showInvite]="canManage()"
     (invite)="openCollaborators()"
     [target]="{ kind: 'playlist', id: data.id }"
-    [saved]="isOwner() ? null : saved()"
-    (save)="saved.set(!saved())"
+    [saved]="saved()"
+    (save)="savedPlaylists.toggle(data)"
   >
     @if (order()?.tracks?.length) {
       <app-track-table

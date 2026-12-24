@@ -31,6 +31,8 @@ export interface LibraryItem {
   owned?: boolean;
   /** Someone else's playlist the user collaborates on: they may add, remove and reorder songs. */
   collaborative?: boolean;
+  /** Someone else's playlist the user saved. */
+  saved?: boolean;
   isPublic?: boolean;
   description?: string | null;
   /** The cover is an uploaded photo. */

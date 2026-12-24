@@ -5,6 +5,8 @@ using SpotifyClone.Library.Domain.Aggregates.FollowedArtists;
 using SpotifyClone.Library.Domain.Aggregates.FollowedArtists.ValueObjects;
 using SpotifyClone.Library.Domain.Aggregates.SavedAlbums;
 using SpotifyClone.Library.Domain.Aggregates.SavedAlbums.ValueObjects;
+using SpotifyClone.Library.Domain.Aggregates.SavedPlaylists;
+using SpotifyClone.Library.Domain.Aggregates.SavedPlaylists.ValueObjects;
 using SpotifyClone.Shared.IntegrationEvents.Accounts.Users;
 using SpotifyClone.Shared.Kernel.IDs;
 
@@ -14,6 +16,7 @@ public sealed class UserDeletedIntegrationEventHandlerTests
 {
     private readonly Mock<ILibraryUnitOfWork> _unit = new();
     private readonly Mock<ISavedAlbumRepository> _savedAlbums = new();
+    private readonly Mock<ISavedPlaylistRepository> _savedPlaylists = new();
     private readonly Mock<IFollowedArtistRepository> _followedArtists = new();
 
     private readonly UserDeletedIntegrationEventHandler _handler;
@@ -22,6 +25,8 @@ public sealed class UserDeletedIntegrationEventHandlerTests
     {
         _unit.SetupGet(x => x.SavedAlbums)
             .Returns(_savedAlbums.Object);
+        _unit.SetupGet(x => x.SavedPlaylists)
+            .Returns(_savedPlaylists.Object);
         _unit.SetupGet(x => x.FollowedArtists)
             .Returns(_followedArtists.Object);
 
@@ -35,12 +40,17 @@ public sealed class UserDeletedIntegrationEventHandlerTests
         var userId = UserId.New();
         List<SavedAlbum> savedAlbums =
             [SavedAlbum.Create(SavedAlbumId.New(), userId, AlbumId.From(Guid.NewGuid()))];
+        List<SavedPlaylist> savedPlaylists =
+            [SavedPlaylist.Create(SavedPlaylistId.New(), userId, PlaylistId.From(Guid.NewGuid()))];
         List<FollowedArtist> followedArtists =
             [FollowedArtist.Create(FollowedArtistId.New(), userId, ArtistId.From(Guid.NewGuid()))];
 
         _savedAlbums
             .Setup(x => x.GetAllByUserAsync(userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(savedAlbums);
+        _savedPlaylists
+            .Setup(x => x.GetAllByUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(savedPlaylists);
         _followedArtists
             .Setup(x => x.GetAllByUserAsync(userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(followedArtists);
@@ -51,6 +61,9 @@ public sealed class UserDeletedIntegrationEventHandlerTests
         // Assert
         _savedAlbums.Verify(
             x => x.DeleteAllAsync(savedAlbums, It.IsAny<CancellationToken>()),
+            Times.Once);
+        _savedPlaylists.Verify(
+            x => x.DeleteAllAsync(savedPlaylists, It.IsAny<CancellationToken>()),
             Times.Once);
         _followedArtists.Verify(
             x => x.DeleteAllAsync(followedArtists, It.IsAny<CancellationToken>()),

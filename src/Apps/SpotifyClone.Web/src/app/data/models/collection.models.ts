@@ -11,6 +11,7 @@ export interface PlaylistView {
   hasCustomCover: boolean;
   isPublic: boolean;
   ownerId: string;
+  ownerName: string | null;
   tracks: readonly Track[];
   /** Every song id in the playlist's order, including songs that no longer load (not in `tracks`). */
   trackIds: readonly string[];

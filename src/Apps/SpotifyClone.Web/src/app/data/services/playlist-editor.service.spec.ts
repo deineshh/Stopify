@@ -63,13 +63,39 @@ describe('PlaylistEditor', () => {
 
   it('creates a playlist with a song in it', async () => {
     const { editor, http, toast } = await setup();
-    editor.createWith('t1').subscribe();
+    editor.createWith(['t1']).subscribe();
     http.expectOne((r) => r.method === 'POST' && r.url === '/api/v1/playlists').flush({ playlistId: 'new' });
-    const add = http.expectOne('/api/v1/playlists/new/tracks');
-    expect(add.request.body).toEqual({ trackId: 't1' });
-    add.flush(null, { status: 204, statusText: 'No Content' });
+    const add = http.expectOne('/api/v1/playlists/new/tracks/batch');
+    expect(add.request.body).toEqual({ trackIds: ['t1'] });
+    add.flush({ addedCount: 1 });
     expect(toast.current()?.text).toBe('Added to a new playlist.');
     await expectLibraryReload(http);
+  });
+
+  it('makes a playlist of an album, with its name', async () => {
+    const { editor, http } = await setup();
+    editor.createWith(['t1', 't2'], 'BAKPAKK').subscribe();
+    http.expectOne((r) => r.method === 'POST' && r.url === '/api/v1/playlists').flush({ playlistId: 'new' });
+    http.expectOne('/api/v1/playlists/new/tracks/batch').flush({ addedCount: 2 });
+    const edit = http.expectOne((r) => r.method === 'PUT' && r.url === '/api/v1/playlists/new');
+    expect(edit.request.body).toEqual({ name: 'BAKPAKK', description: null, isPublic: false });
+    edit.flush(null);
+    await expectLibraryReload(http);
+  });
+
+  it('adds several songs and says how many were new', async () => {
+    const { editor, http, toast } = await setup();
+    editor.addTracks(roadTrip, ['t1', 't2', 't3']).subscribe();
+    const add = http.expectOne('/api/v1/playlists/p1/tracks/batch');
+    expect(add.request.body).toEqual({ trackIds: ['t1', 't2', 't3'] });
+    add.flush({ addedCount: 2 });
+    expect(toast.current()?.text).toBe('Added 2 songs to Road trip.');
+    await expectLibraryReload(http);
+
+    editor.addTracks(roadTrip, ['t1', 't2']).subscribe();
+    http.expectOne('/api/v1/playlists/p1/tracks/batch').flush({ addedCount: 0 });
+    expect(toast.current()?.text).toBe('These songs are already in Road trip.');
+    expect(editor.revision('p1')).toBe(1);
   });
 
   it('adds a song and says so, or explains that it is already there', async () => {

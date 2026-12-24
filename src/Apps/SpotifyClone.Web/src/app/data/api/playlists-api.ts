@@ -42,6 +42,13 @@ export class PlaylistsApi {
     return this.http.post<void>(this.url(`/playlists/${encodeURIComponent(id)}/tracks`), { trackId });
   }
 
+  /** Adds the songs of an album or another playlist and returns how many: ones it has already are left out. */
+  addTracks(id: string, trackIds: readonly string[]): Observable<number> {
+    return this.http
+      .post<{ addedCount: number }>(this.url(`/playlists/${encodeURIComponent(id)}/tracks/batch`), { trackIds })
+      .pipe(map((response) => response.addedCount));
+  }
+
   removeTrack(id: string, trackId: string): Observable<void> {
     return this.http.delete<void>(
       this.url(`/playlists/${encodeURIComponent(id)}/tracks/${encodeURIComponent(trackId)}`),

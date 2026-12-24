@@ -157,9 +157,8 @@
             class="left-sidebar__main-item"
             role="listitem"
             [title]="item.title"
-            [cdkContextMenuTriggerFor]="item.kind === 'playlist' && !item.saved ? playlistMenu.template() : entryMenu"
-            [cdkContextMenuTriggerData]="{ $implicit: item.kind === 'playlist' && !item.saved ? refFor(item.id) : item }"
-            [cdkContextMenuDisabled]="item.kind === 'playlist' && !item.saved && (!item.owned || !!item.likedSongs)"
+            [cdkContextMenuTriggerFor]="itemMenu.template()"
+            [cdkContextMenuTriggerData]="{ $implicit: refFor(item.id) }"
             [class.menu-open]="menuItemId() === item.id"
             (cdkContextMenuOpened)="menuItemId.set(item.id)"
             (cdkContextMenuClosed)="menuClosed(item.id)"
@@ -240,14 +239,4 @@
   }
 }
 
-<app-playlist-menu #playlistMenu />
-
-<!-- The menu of an artist's, an album's or a saved playlist's row. -->
-<ng-template #entryMenu let-item>
-  <div class="menu" cdkMenu [attr.aria-label]="'Options for ' + item.title">
-    <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="remove(item)">
-      <fa-icon class="menu__icon" [icon]="['fas', 'circle-minus']" />
-      <span class="menu__label">{{ item.kind === 'artist' ? 'Unfollow' : 'Remove from Your Library' }}</span>
-    </button>
-  </div>
-</ng-template>
+<app-collection-menu #itemMenu />

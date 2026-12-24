@@ -21,8 +21,6 @@ import { ToastService } from '@core/notifications/toast.service';
 import { AudioEngine } from '@core/playback/audio-engine';
 import { DEVICE_ID } from '@core/playback/device-id';
 import { PlaybackControl, PlaybackControlTarget, PlaybackSignals } from '@core/playback/playback-signals';
-import { CatalogApi } from '../api/catalog-api';
-import { MixesApi } from '../api/mixes-api';
 import { PlaybackApi } from '../api/playback-api';
 import { DeviceDto, PlaybackSessionDto, PlaybackStreamDto, StartPlaybackRequestDto } from '../api/playback.dtos';
 import { Track } from '../models/catalog.models';
@@ -33,6 +31,7 @@ import {
   PlaybackTarget,
   RepeatMode,
 } from '../models/player.models';
+import { CollectionTracks } from './collection-tracks.service';
 import { RemotePlayback } from './remote-playback.service';
 import { TrackLookup } from './track-lookup.service';
 
@@ -42,8 +41,6 @@ const SYNC_INTERVAL_MS = 10_000;
 const RESTART_THRESHOLD_SECONDS = 3;
 /** The other devices hear about the volume once the slider rests. */
 const VOLUME_REPORT_DELAY_MS = 300;
-/** As many as the API queues when an artist, a genre or a mood is played. */
-const MAX_TOP_TRACKS = 100;
 const VOLUME_KEY = 'stopify.volume';
 const AUTOPLAY_KEY = 'stopify.autoplay';
 const NO_STREAM: PlaybackStreamDto = { hlsUrl: null, dashUrl: null, startPositionMs: null, trackId: null };
@@ -59,8 +56,7 @@ const NO_STREAM: PlaybackStreamDto = { hlsUrl: null, dashUrl: null, startPositio
 @Injectable({ providedIn: 'root' })
 export class PlayerService {
   private readonly api = inject(PlaybackApi);
-  private readonly catalog = inject(CatalogApi);
-  private readonly mixes = inject(MixesApi);
+  private readonly collections = inject(CollectionTracks);
   private readonly lookup = inject(TrackLookup);
   private readonly engine = inject(AudioEngine);
   private readonly auth = inject(AuthStore);
@@ -313,6 +309,14 @@ export class PlayerService {
       });
   }
 
+  /** Songs like the first one (an artist's most popular song). */
+  startRadioOf(collection: { kind: CollectionKind; id: string }): void {
+    this.collections.ids(collection).subscribe({
+      next: ([id]) => (id ? this.play({ kind: 'radio', id }) : this.toast.show('There is nothing to play here yet.')),
+      error: (error: unknown) => this.toast.show(playbackErrorMessage(error)),
+    });
+  }
+
   next(): void {
     if (this.remoteDevice()) {
       this.remote.send({ action: 'next' });
@@ -393,8 +397,21 @@ export class PlayerService {
     this.autoplay.update((on) => !on);
   }
 
-  /** Plays `track` after the current song. The queue belongs to a session, so something must be playing. */
+  /** Plays `track` after the current song. */
   addToQueue(track: Track): void {
+    this.queue(this.api.addToQueue(track.id), "Couldn't add this song to the queue.");
+  }
+
+  /** Plays all the songs of an album, a playlist or a mix after the current one. */
+  addAllToQueue(collection: { kind: CollectionKind; id: string }): void {
+    this.queue(
+      this.collections.ids(collection).pipe(switchMap((ids) => (ids.length ? this.api.addManyToQueue(ids) : of(undefined)))),
+      "Couldn't add these songs to the queue.",
+    );
+  }
+
+  /** The queue belongs to a session, so something must be playing. */
+  private queue(request: Observable<void>, failure: string): void {
     if (!this.auth.isAuthenticated()) {
       void this.router.navigate(['/login'], { queryParams: { redirect: this.router.url } });
       return;
@@ -403,17 +420,13 @@ export class PlayerService {
       this.toast.show('Play something first, then add songs to its queue.');
       return;
     }
-    this.api.addToQueue(track.id).subscribe({
+    request.subscribe({
       next: () => {
         this.queueRevision.update((revision) => revision + 1);
         this.toast.show('Added to queue.');
       },
-      error: (error: unknown) => {
-        const apiError = toApiError(error);
-        this.toast.show(
-          apiError.isNetworkError ? "Couldn't reach Stopify. Check your connection." : "Couldn't add this song to the queue.",
-        );
-      },
+      error: (error: unknown) =>
+        this.toast.show(toApiError(error).isNetworkError ? "Couldn't reach Stopify. Check your connection." : failure),
     });
   }
 
@@ -740,31 +753,9 @@ export class PlayerService {
     if (target.kind === 'search' || target.trackId || !this.shuffle()) {
       return of(target);
     }
-    return this.trackIds(target).pipe(
+    return this.collections.ids(target).pipe(
       map((ids) => ({ ...target, trackId: ids.length ? ids[Math.floor(Math.random() * ids.length)] : undefined })),
     );
-  }
-
-  private trackIds({ kind, id }: Exclude<PlaybackTarget, { kind: 'search' }>): Observable<string[]> {
-    switch (kind) {
-      case 'album':
-        return this.catalog
-          .album(id)
-          .pipe(map((album) => album.tracks.filter((track) => track.status !== 'draft').map((track) => track.id)));
-      case 'playlist':
-        return this.catalog.playlist(id).pipe(map((playlist) => playlist.tracks.map((track) => track.id)));
-      case 'artist':
-        return this.catalog.artistTopTracks(id, MAX_TOP_TRACKS).pipe(map((tracks) => tracks.map((track) => track.id)));
-      case 'genre':
-      case 'mood':
-        return this.catalog
-          .genreTopTracks(kind, id, MAX_TOP_TRACKS)
-          .pipe(map((tracks) => tracks.map((track) => track.id)));
-      case 'mix':
-        return this.mixes.mix(id).pipe(map((mix) => mix.tracks.map((track) => track.id)));
-      case 'radio':
-        return of([]); // Its order is random already.
-    }
   }
 
   /** A new session starts unshuffled: switch it on if the user chose shuffle before playing. */

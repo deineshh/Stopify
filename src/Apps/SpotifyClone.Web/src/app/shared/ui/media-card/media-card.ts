@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MediaCard as MediaCardModel } from '@data/models/catalog.models';
+import { CollectionRef } from '@data/models/collection.models';
 import { PlaybackTarget } from '@data/models/player.models';
 import { CoverLabel } from '../cover-label/cover-label';
 import { PlayButton } from '../play-button/play-button';
@@ -26,6 +27,25 @@ export class MediaCard {
   /** Albums, singles and EPs open the album page, the others the page of their kind. */
   protected readonly link = computed(() => cardLink(this.item()));
   protected readonly target = computed(() => cardTarget(this.item()));
+  /** What its menu is about (see `MediaShelf`); profiles have none. */
+  readonly collection = computed(() => cardCollection(this.item()));
+}
+
+function cardCollection(card: MediaCardModel): CollectionRef | null {
+  const { id, title, coverLabel, authors: artists } = card;
+  const name = title ?? coverLabel?.text ?? '';
+  switch (card.kind) {
+    case 'album':
+    case 'single':
+    case 'ep':
+      return { kind: 'album', id, name, artists };
+    case 'artist':
+    case 'playlist':
+    case 'mix':
+      return { kind: card.kind, id, name };
+    case 'profile':
+      return null;
+  }
 }
 
 /** What the card's play button starts; profiles have nothing to play. */

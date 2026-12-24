@@ -8,8 +8,8 @@
     [editableCover]="canManage()"
     [editable]="canManage()"
     (edit)="dialogs.editDetails(ref()!)"
-    [moreMenu]="canManage() ? playlistMenu.template() : null"
-    [moreMenuData]="ref"
+    [moreMenu]="menu.template()"
+    [moreMenuData]="menuRef"
     [showInvite]="canManage()"
     (invite)="openCollaborators()"
     [target]="{ kind: 'playlist', id: data.id }"
@@ -43,4 +43,4 @@
   <app-page-state thing="playlist" [loading]="playlist.isLoading()" [error]="playlist.error()" (retry)="playlist.reload()" />
 }
 
-<app-playlist-menu #playlistMenu />
+<app-collection-menu #menu />

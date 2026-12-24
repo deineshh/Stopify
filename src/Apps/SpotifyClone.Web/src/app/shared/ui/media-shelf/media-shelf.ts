@@ -1,17 +1,20 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
+import { CdkContextMenuTrigger } from '@angular/cdk/menu';
 import { RouterLink } from '@angular/router';
 import { MediaShelf as MediaShelfModel } from '@data/models/catalog.models';
 import { MediaCard } from '../media-card/media-card';
+import { CollectionMenu } from '../menus/collection-menu';
 import { FilterChip } from '../filter-chip/filter-chip';
 import { SingleRowDirective } from '../../directives/single-row.directive';
 
 /**
  * A titled row of media cards (mockup `.track-group`). On desktop it shows a single
  * row and hides overflow; on phones the row scrolls horizontally. "Show all" opens it up.
+ * A right-click on a card (a long press on phones) opens its menu.
  */
 @Component({
   selector: 'app-media-shelf',
-  imports: [RouterLink, MediaCard, FilterChip, SingleRowDirective],
+  imports: [RouterLink, CdkContextMenuTrigger, MediaCard, CollectionMenu, FilterChip, SingleRowDirective],
   templateUrl: './media-shelf.html',
   styleUrl: './media-shelf.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -10,6 +10,8 @@
     [target]="{ kind: 'artist', id: data.id }"
     [following]="followedArtists.has(data.id)"
     (follow)="followedArtists.toggle(data)"
+    [moreMenu]="menu.template()"
+    [moreMenuData]="ref"
   >
     @if (data.popularTracks.length) {
       <h2 class="artist-page__section-title">Popular</h2>
@@ -37,3 +39,5 @@
 } @else {
   <app-page-state thing="artist" shape="circle" [loading]="artist.isLoading()" [error]="artist.error()" (retry)="artist.reload()" />
 }
+
+<app-collection-menu #menu />

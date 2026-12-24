@@ -8,6 +8,8 @@
     [target]="{ kind: 'album', id: data.id }"
     [saved]="savedAlbums.has(data.id)"
     (save)="savedAlbums.toggle(data)"
+    [moreMenu]="menu.template()"
+    [moreMenuData]="ref"
   >
     <app-track-table [tracks]="data.tracks" [context]="{ kind: 'album', id: data.id }" [showAlbum]="false" [showDateAdded]="false" />
 
@@ -24,3 +26,5 @@
 } @else {
   <app-page-state thing="album" [loading]="album.isLoading()" [error]="album.error()" (retry)="album.reload()" />
 }
+
+<app-collection-menu #menu />

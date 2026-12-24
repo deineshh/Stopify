@@ -6,7 +6,7 @@ import { ArtistPage } from './artist-page';
 import { resetAppearance } from '../../testing/appearance.fixtures';
 import { mockAuthStore } from '../../testing/auth-store.mock';
 import { artistDto } from '../../testing/catalog.fixtures';
-import { flushLibraryEntries } from '../../testing/library.fixtures';
+import { flushAnyLibrary, flushLibraryEntries } from '../../testing/library.fixtures';
 import { provideTestDefaults } from '../../testing/test-providers';
 
 describe('ArtistPage', () => {
@@ -24,6 +24,7 @@ describe('ArtistPage', () => {
     http.expectOne((req) => req.url === '/api/v1/albums').flush([]);
     http.match('/api/v1/me/playback').forEach((req) => req.flush(null));
     flushLibraryEntries(http, followed);
+    flushAnyLibrary(http);
     await fixture.whenStable();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;

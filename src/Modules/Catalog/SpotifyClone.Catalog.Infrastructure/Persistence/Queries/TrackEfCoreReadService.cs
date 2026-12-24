@@ -8,6 +8,8 @@ using SpotifyClone.Catalog.Application.Models;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums.ValueObjects;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists.Enums;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists.ValueObjects;
+using SpotifyClone.Catalog.Domain.Aggregates.Genres.ValueObjects;
+using SpotifyClone.Catalog.Domain.Aggregates.Moods.ValueObjects;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks.Enums;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks.ValueObjects;
@@ -433,6 +435,38 @@ internal sealed class TrackEfCoreReadService(
         .Select(t => t.Id.Value)
         .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> GetPublishedIdsByGenreAsync(
+        GenreId genreId,
+        CancellationToken cancellationToken = default)
+    {
+        List<Guid> bannedArtistIds = await GetBannedArtistIdsAsync(cancellationToken);
+
+        return await _context.Tracks
+            .AsNoTracking()
+            .Where(t => t.Status == TrackStatus.Published && t.Genres.Any(g => g.Value == genreId.Value))
+            .Where(t => !t.MainArtists.Any(a => bannedArtistIds.Contains(a.Value)))
+            .OrderByDescending(t => t.ReleaseDate)
+            .ThenByDescending(t => t.CreatedAtUtc)
+            .Select(t => t.Id.Value)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetPublishedIdsByMoodAsync(
+        MoodId moodId,
+        CancellationToken cancellationToken = default)
+    {
+        List<Guid> bannedArtistIds = await GetBannedArtistIdsAsync(cancellationToken);
+
+        return await _context.Tracks
+            .AsNoTracking()
+            .Where(t => t.Status == TrackStatus.Published && t.Moods.Any(m => m.Value == moodId.Value))
+            .Where(t => !t.MainArtists.Any(a => bannedArtistIds.Contains(a.Value)))
+            .OrderByDescending(t => t.ReleaseDate)
+            .ThenByDescending(t => t.CreatedAtUtc)
+            .Select(t => t.Id.Value)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<SimilarTrack>> ListSimilarAsync(
         TrackId id,
         int limit,
@@ -454,11 +488,7 @@ internal sealed class TrackEfCoreReadService(
         List<Guid> genreIds = [.. track.GenreIds.Select(g => g.Value)];
         List<Guid> moodIds = [.. track.MoodIds.Select(m => m.Value)];
 
-        List<Guid> bannedArtistIds = await _context.Artists
-            .AsNoTracking()
-            .Where(a => a.Status == ArtistStatus.Banned)
-            .Select(a => a.Id.Value)
-            .ToListAsync(cancellationToken);
+        List<Guid> bannedArtistIds = await GetBannedArtistIdsAsync(cancellationToken);
 
         var similar = await _context.Tracks
             .AsNoTracking()
@@ -541,4 +571,12 @@ internal sealed class TrackEfCoreReadService(
             t.Genres.Select(g => g.Value),
             t.Moods.Select(m => m.Value)));
     }
+
+    private async Task<List<Guid>> GetBannedArtistIdsAsync(
+        CancellationToken cancellationToken = default)
+        => await _context.Artists
+        .AsNoTracking()
+        .Where(a => a.Status == ArtistStatus.Banned)
+        .Select(a => a.Id.Value)
+        .ToListAsync(cancellationToken);
 }

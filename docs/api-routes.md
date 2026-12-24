@@ -109,6 +109,7 @@ Base URL: `/api/v1`
 | `POST`   | `/genres`                               | Create a new genre       | `CreateGenreRequest`            | `CreateGenreResponse`            |
 | `GET`    | `/genres`                               | List genres              | -                               | `GenreList`                      |
 | `GET`    | `/genres/{id}`                          | Get genre details        | -                               | `GenreDetails`                   |
+| `GET`    | `/genres/{id}/top-tracks?limit={n}`     | List most played tracks  | -                               | `TrackSummary[]`                 |
 | `DELETE` | `/genres/{id}`                          | Delete a genre           | -                               | -                                |
 | `PATCH`  | `/genres/{id}/name`                     | Rename genre             | `RenameGenreRequest`            | -                                |
 | `PATCH`  | `/genres/{id}/description`              | Update genre description | `UpdateGenreDescriptionRequest` | -                                |
@@ -121,6 +122,7 @@ Base URL: `/api/v1`
 | `POST`   | `/moods`                                | Create a new mood        | `CreateMoodRequest`             | `CreateMoodResponse`             |
 | `GET`    | `/moods`                                | List moods               | -                               | `MoodList`                       |
 | `GET`    | `/moods/{id}`                           | Get mood details         | -                               | `MoodDetails`                    |
+| `GET`    | `/moods/{id}/top-tracks?limit={n}`      | List most played tracks  | -                               | `TrackSummary[]`                 |
 | `DELETE` | `/moods/{id}`                           | Delete a mood            | -                               | -                                |
 | `PATCH`  | `/moods/{id}/name`                      | Rename mood              | `RenameMoodRequest`             | -                                |
 | `PATCH`  | `/moods/{id}/description`               | Update mood description  | `UpdateMoodDescriptionRequest`  | -                                |
@@ -165,7 +167,7 @@ Base URL: `/api/v1`
 | `POST`  | `/streaming/playback/end`      | End playback session     | `EndPlaybackRequest`            | `EndPlaybackResponse`            |
 | `PATCH` | `/streaming/playback/position` | Update playback progress | `UpdatePlaybackPositionRequest` | `UpdatePlaybackPositionResponse` |
 | `GET`   | `/streaming/playback/session`  | Get current session info | -                               | `GetPlaybackSessionResponse`     |
-| `POST`  | `/me/playback/play`            | Play an `album`, `playlist`, `artist`, `radio` (songs similar to a track) or `search` | `StartPlaybackRequest` | `StartPlaybackResponse` |
+| `POST`  | `/me/playback/play`            | Play an `album`, `playlist`, `artist`, `genre`, `mood`, `radio` (songs similar to a track) or `search` | `StartPlaybackRequest` | `StartPlaybackResponse` |
 | `POST`  | `/me/playback/next`            | Play the next track, or jump ahead to one in the queue | `SkipToNextTrackRequest` | `SkipToTrackResponse` |
 
 ### History & Likes

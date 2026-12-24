@@ -10,6 +10,8 @@ public sealed class PlaybackContextTests
     [InlineData("album", PlaybackContext.AlbumType)]
     [InlineData("Playlist", PlaybackContext.PlaylistType)]
     [InlineData(" ARTIST ", PlaybackContext.ArtistType)]
+    [InlineData("genre", PlaybackContext.GenreType)]
+    [InlineData("mood", PlaybackContext.MoodType)]
     [InlineData("radio", PlaybackContext.RadioType)]
     public void From_Should_CreateContext_When_ExternalIdIsGiven(string type, string expectedType)
     {
@@ -29,6 +31,8 @@ public sealed class PlaybackContextTests
     [InlineData("album")]
     [InlineData("playlist")]
     [InlineData("artist")]
+    [InlineData("genre")]
+    [InlineData("mood")]
     [InlineData("radio")]
     [InlineData("podcast")]
     public void From_Should_ThrowException_When_ContextIsInvalid(string type)

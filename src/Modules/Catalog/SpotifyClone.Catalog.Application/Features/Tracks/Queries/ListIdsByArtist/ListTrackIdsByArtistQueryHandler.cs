@@ -7,17 +7,17 @@ namespace SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListIdsByArti
 
 internal sealed class ListTrackIdsByArtistQueryHandler(
     ITrackReadService trackReadService)
-    : IQueryHandler<ListTrackIdsByArtistQuery, ArtistTrackIdList>
+    : IQueryHandler<ListTrackIdsByArtistQuery, TrackIdList>
 {
     private readonly ITrackReadService _trackReadService = trackReadService;
 
-    public async Task<Result<ArtistTrackIdList>> Handle(
+    public async Task<Result<TrackIdList>> Handle(
         ListTrackIdsByArtistQuery request,
         CancellationToken cancellationToken)
     {
         IReadOnlyList<Guid> trackIds = await _trackReadService.GetPublishedIdsByArtistAsync(
             ArtistId.From(request.ArtistId), cancellationToken);
 
-        return new ArtistTrackIdList(trackIds);
+        return new TrackIdList(trackIds);
     }
 }

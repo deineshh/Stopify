@@ -59,11 +59,11 @@ namespace SpotifyClone.Api.Controllers.Streaming;
 public sealed class PlaybackController(IMediator mediator)
     : ApiController(mediator)
 {
-    /// <summary>Playing an artist queues up to this many of their songs, the most played first.</summary>
-    private const int MaxArtistTracks = 100;
+    /// <summary>Playing an artist, a genre or a mood queues up to this many of its songs, the most played first.</summary>
+    private const int MaxTopTracks = 100;
 
     [EndpointSummary("Start Playback")]
-    [EndpointDescription("With the current User, modifies an existing Playback session or create a new one. An Artist plays their most played Tracks, a Radio plays Tracks similar to one.")]
+    [EndpointDescription("With the current User, modifies an existing Playback session or create a new one. An Artist, a Genre and a Mood play their most played Tracks, a Radio plays Tracks similar to one.")]
     [ProducesResponseType(typeof(StartPlaybackResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -769,6 +769,10 @@ public sealed class PlaybackController(IMediator mediator)
                 context.ExternalId!.Value, cancellationToken),
             PlaybackContext.ArtistType => await GetTracksByArtistContextTypeAsync(
                 context.ExternalId!.Value, cancellationToken),
+            PlaybackContext.GenreType => await GetTracksByGenreContextTypeAsync(
+                context.ExternalId!.Value, cancellationToken),
+            PlaybackContext.MoodType => await GetTracksByMoodContextTypeAsync(
+                context.ExternalId!.Value, cancellationToken),
             PlaybackContext.RadioType => await GetTracksByRadioContextTypeAsync(
                 context.ExternalId!.Value, startTrackId, cancellationToken),
             PlaybackContext.SearchType => await GetTracksBySearchContextTypeAsync(
@@ -813,7 +817,35 @@ public sealed class PlaybackController(IMediator mediator)
         CancellationToken cancellationToken = default)
     {
         Result<IReadOnlyList<Guid>> tracksResult = await Mediator.GetArtistTopTrackIdsAsync(
-            contextExternalId, MaxArtistTracks, cancellationToken);
+            contextExternalId, MaxTopTracks, cancellationToken);
+        if (tracksResult.IsFailure)
+        {
+            return Result.Failure<IEnumerable<Guid>>(tracksResult.Errors);
+        }
+
+        return tracksResult.Value.ToList();
+    }
+
+    private async Task<Result<IEnumerable<Guid>>> GetTracksByGenreContextTypeAsync(
+        Guid contextExternalId,
+        CancellationToken cancellationToken = default)
+    {
+        Result<IReadOnlyList<Guid>> tracksResult = await Mediator.GetGenreTopTrackIdsAsync(
+            contextExternalId, MaxTopTracks, cancellationToken);
+        if (tracksResult.IsFailure)
+        {
+            return Result.Failure<IEnumerable<Guid>>(tracksResult.Errors);
+        }
+
+        return tracksResult.Value.ToList();
+    }
+
+    private async Task<Result<IEnumerable<Guid>>> GetTracksByMoodContextTypeAsync(
+        Guid contextExternalId,
+        CancellationToken cancellationToken = default)
+    {
+        Result<IReadOnlyList<Guid>> tracksResult = await Mediator.GetMoodTopTrackIdsAsync(
+            contextExternalId, MaxTopTracks, cancellationToken);
         if (tracksResult.IsFailure)
         {
             return Result.Failure<IEnumerable<Guid>>(tracksResult.Errors);

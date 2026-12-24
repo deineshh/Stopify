@@ -1,0 +1,57 @@
+<form class="dialog edit-lyrics" (submit)="save($event)">
+  <div class="dialog__header">
+    <h2 id="edit-lyrics-title" class="dialog__title">Lyrics</h2>
+    <button class="dialog__close" type="button" title="Close" (click)="ref.close(false)">
+      <fa-icon [icon]="['fas', 'xmark']" />
+    </button>
+  </div>
+
+  @if (error(); as message) {
+    <p class="dialog__error" role="alert">{{ message }}</p>
+  }
+
+  <p id="edit-lyrics-hint" class="dialog__text">
+    Write or paste the lyrics of {{ track.title }}. To make them follow the song, start every line with its time, like
+    <span class="edit-lyrics__example">[01:23.45]</span>.
+  </p>
+
+  @if (current.error()) {
+    <div class="edit-lyrics__state" role="alert">
+      <p>Couldn't load the lyrics.</p>
+      <button class="edit-lyrics__retry" type="button" (click)="current.reload()">Try again</button>
+    </div>
+  } @else if (current.isLoading()) {
+    <p class="edit-lyrics__state" role="status">Loading lyrics…</p>
+  } @else {
+    <textarea
+      #field
+      class="edit-lyrics__text"
+      name="lyrics"
+      aria-label="Lyrics"
+      aria-describedby="edit-lyrics-hint edit-lyrics-status"
+      spellcheck="false"
+      [value]="text()"
+      [attr.aria-invalid]="!!parsed().problem"
+      (input)="text.set($any($event.target).value)"
+    ></textarea>
+    <p
+      id="edit-lyrics-status"
+      class="edit-lyrics__status"
+      role="status"
+      [class.edit-lyrics__status--error]="!!parsed().problem"
+    >{{ parsed().problem ?? summary() }}</p>
+  }
+
+  <div class="dialog__actions">
+    <button class="dialog__btn dialog__btn--secondary" type="button" (click)="ref.close(false)">Cancel</button>
+    <button
+      class="dialog__btn"
+      type="submit"
+      [class.dialog__btn--primary]="!removes()"
+      [class.dialog__btn--danger]="removes()"
+      [disabled]="!canSave()"
+    >
+      {{ saving() ? 'Saving…' : removes() ? 'Remove lyrics' : 'Save' }}
+    </button>
+  </div>
+</form>

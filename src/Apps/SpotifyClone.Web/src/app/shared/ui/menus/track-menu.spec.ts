@@ -5,9 +5,11 @@ import { Router } from '@angular/router';
 import { Track } from '@data/models/catalog.models';
 import { PlayerService } from '@data/services/player.service';
 import { TrackReorder, TrackTable } from '../track-table/track-table';
+import { LyricsDialogs } from '../dialogs/lyrics-dialogs';
 import { TrackMenuPlaylist } from './track-menu';
 import { provideTestDefaults } from '../../../testing/test-providers';
 import { mockAuthStore } from '../../../testing/auth-store.mock';
+import { TEST_USER } from '../../../testing/auth.fixtures';
 import { flushLibrary, isLikedSongsRequest } from '../../../testing/library.fixtures';
 
 const pannonia: Track = {
@@ -51,8 +53,10 @@ const ownPlaylist = (id: string, name: string) => ({
 });
 
 describe('TrackMenu (through TrackTable)', () => {
-  async function setup(status: 'anonymous' | 'authenticated' = 'authenticated') {
-    TestBed.configureTestingModule({ providers: [...provideTestDefaults(), mockAuthStore(status).provider] });
+  async function setup(status: 'anonymous' | 'authenticated' = 'authenticated', role = TEST_USER.role) {
+    TestBed.configureTestingModule({
+      providers: [...provideTestDefaults(), mockAuthStore(status, { ...TEST_USER, role }).provider],
+    });
     const http = TestBed.inject(HttpTestingController);
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
@@ -100,6 +104,20 @@ describe('TrackMenu (through TrackTable)', () => {
     expect(menus().length).toBe(1);
     expect(menus()[0].getAttribute('role')).toBe('menu');
     expect(labels(menus()[0])).toEqual(['Add to playlist', 'Save to your Liked Songs', 'Add to queue', 'Go to artist', 'Go to album']);
+  });
+
+  it("edits the lyrics of the user's own songs", async () => {
+    const { row, fixture } = await setup('authenticated', 'Creator');
+    const edit = vi.spyOn(TestBed.inject(LyricsDialogs), 'edit').mockResolvedValue();
+    const own = { ...pnf, ownerIds: ['u1'] };
+    fixture.componentInstance.tracks.set([pannonia, own]);
+    await settle();
+    await rightClick(row);
+    expect(labels(menus()[0])).not.toContain('Edit lyrics');
+
+    await rightClick(row.nextElementSibling as HTMLElement);
+    item(menus()[0], 'Edit lyrics').click();
+    expect(edit).toHaveBeenCalledWith(own);
   });
 
   it('opens from the "…" button too', async () => {

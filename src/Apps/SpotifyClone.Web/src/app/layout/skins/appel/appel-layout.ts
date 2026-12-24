@@ -9,6 +9,7 @@ import { FullScreenPlayer } from '@layout/full-screen-player/full-screen-player'
 import { UserMenu } from '@layout/global-header/user-menu/user-menu';
 import { MobileNav, MobileNavTab } from '@layout/mobile-nav/mobile-nav';
 import { NowPlayingBar } from '@layout/now-playing-bar/now-playing-bar';
+import { LyricsPanel } from '@layout/lyrics-panel/lyrics-panel';
 import { QueuePanel } from '@layout/queue-panel/queue-panel';
 import { setUpShell } from '@layout/player-integration/shell';
 import { AppelLogo } from './appel-logo';
@@ -17,7 +18,8 @@ import { AppelSidebar } from './appel-sidebar';
 
 /**
  * Appel Music's layout (Apple Music style). Desktop: sidebar, the page, a floating player pill
- * over the bottom of it, and "Playing Next" (Stopify's queue panel) as a drawer on the right.
+ * over the bottom of it, and "Playing Next" (Stopify's queue panel) or the lyrics as a drawer on
+ * the right.
  * Phones: a top bar with the account, the page, and Stopify's mini player and tabs as floating
  * pills (skin stylesheet).
  */
@@ -32,6 +34,7 @@ import { AppelSidebar } from './appel-sidebar';
     UserMenu,
     MobileNav,
     NowPlayingBar,
+    LyricsPanel,
     QueuePanel,
     AppelLogo,
     AppelPlayer,
@@ -48,7 +51,11 @@ export class AppelLayout {
   protected readonly layout = inject(LayoutStore);
   protected readonly viewport = inject(ViewportService);
 
-  protected readonly queueOpen = computed(() => this.layout.rightPanel() === 'queue' && !this.viewport.isMobile());
+  /** What the drawer shows. Stopify's Now Playing view isn't part of this skin. */
+  protected readonly drawer = computed(() => {
+    const panel = this.layout.rightPanel();
+    return panel === 'now-playing' || this.viewport.isMobile() ? null : panel;
+  });
 
   protected readonly tabs: readonly MobileNavTab[] = [
     { label: 'Home', icon: 'house', link: '/', exact: true },

@@ -1,6 +1,8 @@
 import { ApplicationRef, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
+import { Location } from '@angular/common';
+import { Router, provideRouter } from '@angular/router';
 import { NowPlayingBar } from './now-playing-bar';
 import { LayoutStore } from '@core/layout/layout.store';
 import { ViewportService } from '@core/layout/viewport.service';
@@ -10,6 +12,7 @@ import { provideTestDefaults } from '../../testing/test-providers';
 import { mockAuthStore } from '../../testing/auth-store.mock';
 import { fakeAudioEngine } from '../../testing/audio-engine.fake';
 import { flushLikedSongsLookup } from '../../testing/library.fixtures';
+import { flushLyrics, syncedLyricsDto } from '../../testing/lyrics.fixtures';
 
 describe('NowPlayingBar', () => {
   function setup(options: { mobile?: boolean } = {}) {
@@ -27,6 +30,7 @@ describe('NowPlayingBar', () => {
     const el = fixture.nativeElement as HTMLElement;
     const render = async () => {
       flushLikedSongsLookup(http);
+      flushLyrics(http);
       await TestBed.inject(ApplicationRef).whenStable();
       fixture.detectChanges();
     };
@@ -37,7 +41,7 @@ describe('NowPlayingBar', () => {
     return { el, http, render, click, engine: audio.engine, layout: TestBed.inject(LayoutStore), player: TestBed.inject(PlayerService) };
   }
 
-  async function startPlaying(ctx: ReturnType<typeof setup>) {
+  async function startPlaying(ctx: ReturnType<typeof setup>, lyrics: object | null = null) {
     ctx.player.play({ kind: 'album', id: 'a1' });
     ctx.http.expectOne('/api/v1/me/playback/play').flush({ hlsUrl: '/audio/x/media_0.m3u8', dashUrl: null, startPositionMs: 0, trackId: 't1' });
     ctx.http.expectOne('/api/v1/tracks/t1').flush({
@@ -58,6 +62,8 @@ describe('NowPlayingBar', () => {
       moods: [],
     });
     ctx.http.expectOne('/api/v1/albums/a1').flush({ id: 'a1', title: 'BAKPAKK', releaseDate: null, status: 'p', type: 'extended_play', cover: null, mainArtists: [], tracks: [] });
+    TestBed.tick();
+    flushLyrics(ctx.http, lyrics);
     await ctx.render();
   }
 
@@ -146,11 +152,60 @@ describe('NowPlayingBar', () => {
     expect(ctx.layout.fullScreenPlayer()).toBe(true);
   });
 
-  it('shows lyrics as unavailable (the API has none) and hides the Miniplayer where the browser lacks it', () => {
+  describe('lyrics button', () => {
+    const lyricsButton = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('.now-playing-bar__lyrics-btn')!;
+
+    function spyOnNavigation() {
+      return {
+        navigate: vi.spyOn(TestBed.inject(Router), 'navigateByUrl'),
+        back: vi.spyOn(TestBed.inject(Location), 'back'),
+      };
+    }
+
+    beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([{ path: '**', children: [] }])] }));
+
+    it('is dimmed for a song without lyrics', async () => {
+      const ctx = setup();
+      await startPlaying(ctx);
+      const { navigate } = spyOnNavigation();
+      expect(lyricsButton(ctx.el).getAttribute('aria-disabled')).toBe('true');
+      expect(lyricsButton(ctx.el).title).toBe("Lyrics aren't available for this song");
+      ctx.click('.now-playing-bar__lyrics-btn');
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('opens the lyrics page and goes back from it', async () => {
+      const ctx = setup();
+      await startPlaying(ctx, syncedLyricsDto());
+      const { navigate, back } = spyOnNavigation();
+      expect(lyricsButton(ctx.el).hasAttribute('aria-disabled')).toBe(false);
+      expect(lyricsButton(ctx.el).title).toBe('Lyrics');
+
+      ctx.click('.now-playing-bar__lyrics-btn');
+      expect(navigate).toHaveBeenCalledWith('/lyrics');
+      await ctx.render();
+      expect(lyricsButton(ctx.el).getAttribute('aria-pressed')).toBe('true');
+
+      ctx.click('.now-playing-bar__lyrics-btn');
+      expect(back).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes a lyrics page it did not open by going home, with or without lyrics', async () => {
+      const ctx = setup();
+      await startPlaying(ctx);
+      await TestBed.inject(Router).navigateByUrl('/lyrics');
+      await ctx.render();
+      const { navigate, back } = spyOnNavigation();
+      expect(lyricsButton(ctx.el).hasAttribute('aria-disabled')).toBe(false);
+
+      ctx.click('.now-playing-bar__lyrics-btn');
+      expect(navigate).toHaveBeenCalledWith('/');
+      expect(back).not.toHaveBeenCalled();
+    });
+  });
+
+  it('hides the Miniplayer where the browser lacks it', () => {
     const { el } = setup();
-    const lyrics = el.querySelector('.now-playing-bar__lyrics-btn')!;
-    expect(lyrics.getAttribute('aria-disabled')).toBe('true');
-    expect(lyrics.getAttribute('title')).toBe("Lyrics aren't available for this song");
     // jsdom has no Document Picture-in-Picture.
     expect(el.querySelector('.now-playing-bar__miniplayer-btn')).toBeNull();
   });

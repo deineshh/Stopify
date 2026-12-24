@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Location } from '@angular/common';
+import { Router, RouterLink, isActive } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { LayoutStore } from '@core/layout/layout.store';
 import { ViewportService } from '@core/layout/viewport.service';
 import { LikedSongs } from '@data/services/liked-songs.service';
+import { LyricsService } from '@data/services/lyrics.service';
 import { PlayerService } from '@data/services/player.service';
 import { RangeSlider } from '@shared/ui/range-slider/range-slider';
 import { DurationPipe } from '@shared/pipes/duration.pipe';
@@ -32,8 +34,11 @@ export class NowPlayingBar {
   protected readonly layout = inject(LayoutStore);
   protected readonly player = inject(PlayerService);
   protected readonly likedSongs = inject(LikedSongs);
+  private readonly lyrics = inject(LyricsService);
   protected readonly viewport = inject(ViewportService);
   protected readonly miniplayer = inject(Miniplayer);
+  private readonly router = inject(Router);
+  private readonly location = inject(Location);
 
   protected readonly volumeIcon = computed(() => {
     const volume = this.player.effectiveVolume();
@@ -51,6 +56,26 @@ export class NowPlayingBar {
       this.layout.openFullScreenPlayer();
     } else {
       this.layout.toggleRightPanel('now-playing');
+    }
+  }
+
+  protected readonly lyricsOpen = isActive('/lyrics', this.router);
+  /** Dimmed for a song without lyrics; a page that's open can always be closed. */
+  protected readonly lyricsDisabled = computed(() => !this.lyrics.available() && !this.lyricsOpen());
+  private openedLyrics = false;
+
+  /** Opens the lyrics page, or goes back to the page it was opened from. */
+  protected toggleLyrics(): void {
+    if (this.lyricsDisabled()) {
+      return;
+    }
+    if (!this.lyricsOpen()) {
+      this.openedLyrics = true;
+      void this.router.navigateByUrl('/lyrics');
+    } else if (this.openedLyrics) {
+      this.location.back();
+    } else {
+      void this.router.navigateByUrl('/');
     }
   }
 

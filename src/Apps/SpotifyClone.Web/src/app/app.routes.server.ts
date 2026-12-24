@@ -9,6 +9,8 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'upload', renderMode: RenderMode.Client },
   { path: 'uploads', renderMode: RenderMode.Client },
   { path: 'uploads/:id', renderMode: RenderMode.Client },
+  // Shows what's playing, which only the browser knows.
+  { path: 'lyrics', renderMode: RenderMode.Client },
   // Reads browser cookies — nothing to render on the server.
   { path: 'auth-success', renderMode: RenderMode.Client },
   // Everything else shows live catalog data: render per request.

@@ -1,15 +1,16 @@
 import { TestBed } from '@angular/core/testing';
 import { YoutuneUpNextSheet } from './youtune-up-next-sheet';
 import { playbackTestBed } from '../../../testing/playback.harness';
+import { flushLyrics, syncedLyricsDto } from '../../../testing/lyrics.fixtures';
 
 describe('YoutuneUpNextSheet', () => {
   function setup() {
-    playbackTestBed();
+    const bed = playbackTestBed();
     const fixture = TestBed.createComponent(YoutuneUpNextSheet);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const tab = el.querySelector<HTMLButtonElement>('.yt-sheet__tab')!;
-    return { fixture, el, tab };
+    const [tab, lyricsTab] = [...el.querySelectorAll<HTMLButtonElement>('.yt-sheet__tab')];
+    return { ...bed, fixture, el, tab, lyricsTab };
   }
 
   it('raises and lowers the Up next list from its tab', () => {
@@ -27,6 +28,27 @@ describe('YoutuneUpNextSheet', () => {
     fixture.detectChanges();
     expect(el.classList).not.toContain('open');
     expect(el.querySelector('app-youtune-up-next')).toBeNull();
+  });
+
+  it('shows the lyrics from their tab, if the song has them', async () => {
+    const { el, tab, lyricsTab, http, startPlaying } = setup();
+    expect(lyricsTab.disabled).toBe(true);
+
+    await startPlaying({ kind: 'album', id: 'a1' }, 't1');
+    flushLyrics(http, syncedLyricsDto());
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.tick();
+    expect(lyricsTab.disabled).toBe(false);
+    lyricsTab.click();
+    TestBed.tick();
+    expect(el.querySelectorAll('[role="tabpanel"] .lyrics-view__line').length).toBe(4);
+
+    // The other tab changes what the sheet shows without lowering it.
+    tab.click();
+    TestBed.tick();
+    expect(el.classList).toContain('open');
+    expect(el.querySelector('app-lyrics-view')).toBeNull();
+    expect(el.querySelector('app-youtune-up-next')).toBeTruthy();
   });
 
   it('takes the first Escape to lower itself, so the player stays open', () => {

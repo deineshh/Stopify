@@ -74,6 +74,13 @@
         <span class="menu__label">Go to album</span>
       </button>
     }
+    @if (lyricsEditor.canEdit(track)) {
+      <hr class="menu__divider" />
+      <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="editLyrics(track)">
+        <fa-icon class="menu__icon" [icon]="['fas', 'microphone']" />
+        <span class="menu__label">Edit lyrics</span>
+      </button>
+    }
   </div>
 </ng-template>
 

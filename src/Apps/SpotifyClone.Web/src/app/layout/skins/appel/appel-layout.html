@@ -28,9 +28,13 @@
       <app-appel-player class="ap-layout__player" />
     }
   </div>
-  @if (queueOpen()) {
-    <aside class="ap-layout__queue" aria-label="Playing Next">
-      <app-queue-panel />
+  @if (drawer(); as panel) {
+    <aside class="ap-layout__drawer" [attr.aria-label]="panel === 'lyrics' ? 'Lyrics' : 'Playing Next'">
+      @if (panel === 'lyrics') {
+        <app-lyrics-panel />
+      } @else {
+        <app-queue-panel />
+      }
     </aside>
   }
 </div>

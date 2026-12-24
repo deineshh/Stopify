@@ -290,7 +290,6 @@
 // ---------------------------------------------------------------- tablet
 
 @include bp.below-laptop {
-  .now-playing-bar__lyrics-btn,
   .now-playing-bar__connect-to-device-btn,
   .now-playing-bar__miniplayer-btn {
     display: none;
@@ -298,7 +297,7 @@
 
   .now-playing-bar__btns-section {
     justify-content: flex-end;
-    min-width: 180px;
+    min-width: 212px;
   }
 }
 
@@ -370,7 +369,7 @@
   }
 }
 
-// No lyrics in the API: dimmed like Spotify's button for a song without lyrics (still shows its tooltip).
+// Dimmed like Spotify's button for a song without lyrics (still shows its tooltip).
 .now-playing-bar__lyrics-btn[aria-disabled='true'],
 .now-playing-bar__lyrics-btn[aria-disabled='true']:hover {
   color: var(--color-text-muted);

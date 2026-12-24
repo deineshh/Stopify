@@ -7,6 +7,7 @@ import {
   afterNextRender,
   computed,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -16,10 +17,12 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { LayoutStore } from '@core/layout/layout.store';
 import { ViewportService } from '@core/layout/viewport.service';
 import { LikedSongs } from '@data/services/liked-songs.service';
+import { LyricsService } from '@data/services/lyrics.service';
 import { NowPlayingService } from '@data/services/now-playing.service';
 import { PlayerService } from '@data/services/player.service';
 import { ArtistNamesPipe } from '@shared/pipes/artist-names.pipe';
 import { DurationPipe } from '@shared/pipes/duration.pipe';
+import { LyricsView } from '@shared/ui/lyrics-view/lyrics-view';
 import { TrackMenu } from '@shared/ui/menus/track-menu';
 import { RangeSlider } from '@shared/ui/range-slider/range-slider';
 import { DevicePicker } from '../device-picker/device-picker';
@@ -31,7 +34,18 @@ import { DevicePicker } from '../device-picker/device-picker';
  */
 @Component({
   selector: 'app-full-screen-player',
-  imports: [RouterLink, CdkTrapFocus, CdkMenuTrigger, FaIconComponent, RangeSlider, DurationPipe, ArtistNamesPipe, TrackMenu, DevicePicker],
+  imports: [
+    RouterLink,
+    CdkTrapFocus,
+    CdkMenuTrigger,
+    FaIconComponent,
+    RangeSlider,
+    DurationPipe,
+    ArtistNamesPipe,
+    LyricsView,
+    TrackMenu,
+    DevicePicker,
+  ],
   templateUrl: './full-screen-player.html',
   styleUrl: './full-screen-player.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -45,6 +59,7 @@ import { DevicePicker } from '../device-picker/device-picker';
 export class FullScreenPlayer {
   protected readonly player = inject(PlayerService);
   protected readonly likedSongs = inject(LikedSongs);
+  private readonly lyrics = inject(LyricsService);
   protected readonly nowPlaying = inject(NowPlayingService);
   protected readonly viewport = inject(ViewportService);
   private readonly layout = inject(LayoutStore);
@@ -56,6 +71,11 @@ export class FullScreenPlayer {
   private readonly opener = this.document.activeElement as HTMLElement | null;
   /** Whether this view put the page in browser full screen (and so should take it out again). */
   private requestedFullscreen = false;
+
+  /** The lyrics are where the cover was. */
+  protected readonly lyricsOpen = signal(false);
+  /** Dimmed for a song without lyrics; open ones can always be closed. */
+  protected readonly lyricsDisabled = computed(() => !this.lyrics.available() && !this.lyricsOpen());
 
   protected readonly closeLabel = computed(() => (this.viewport.isMobile() ? 'Close' : 'Exit full screen'));
 
@@ -99,6 +119,12 @@ export class FullScreenPlayer {
       }
       this.opener?.focus?.();
     });
+  }
+
+  protected toggleLyrics(): void {
+    if (!this.lyricsDisabled()) {
+      this.lyricsOpen.update((open) => !open);
+    }
   }
 
   protected close(): void {

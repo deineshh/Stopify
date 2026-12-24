@@ -260,6 +260,11 @@ html[data-skin='youtune'] {
         visibility: hidden;
       }
 
+      // The sheet has a Lyrics tab.
+      .full-screen-player__lyrics-btn {
+        display: none;
+      }
+
       .full-screen-player__backdrop {
         filter: blur(64px) brightness(0.35) saturate(1.2);
       }

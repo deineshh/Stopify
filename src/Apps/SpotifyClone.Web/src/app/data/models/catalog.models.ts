@@ -53,6 +53,8 @@ export interface Track {
   explicit?: boolean;
   /** Who is credited and how (only known for tracks loaded on their own, not album listings). */
   credits?: readonly TrackCredit[];
+  /** Who manages each of its main artists (`null`: nobody), so who may edit it. Not known in search results. */
+  ownerIds?: readonly (string | null)[];
 }
 
 export interface TrackCredit {

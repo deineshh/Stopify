@@ -46,15 +46,16 @@
 }
 
 // A column of its own, so the page and the player pill make room for it.
-.ap-layout__queue {
+.ap-layout__drawer {
   background-color: var(--color-menu);
   border-left: 1px solid var(--color-border);
   display: flex;
   flex-shrink: 0;
   min-height: 0;
-  position: relative; // the queue panel positions its parts against this
+  position: relative; // the panels position their parts against this
   width: 320px;
 
+  app-lyrics-panel,
   app-queue-panel {
     flex: 1;
     min-width: 0;

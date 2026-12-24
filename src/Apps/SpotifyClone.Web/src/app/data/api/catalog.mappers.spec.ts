@@ -109,6 +109,7 @@ describe('catalog mappers', () => {
         { artist: { id: 'desh', name: 'DESH' }, role: 'Main Artist' },
         { artist: { id: 'yf', name: 'Young Fly' }, role: 'Featured Artist' },
       ],
+      ownerIds: [null],
     });
   });
 
@@ -120,7 +121,7 @@ describe('catalog mappers', () => {
       status: 'published',
       type: 'album',
       cover: null,
-      mainArtists: [desh],
+      mainArtists: [{ ...desh, ownerId: 'u1' }],
       tracks: [
         { id: 'b', title: 'Two', containsExplicitContent: false, status: 'p', duration: '00:03:00', position: 2 },
         { id: 'a', title: 'One', containsExplicitContent: false, status: 'p', duration: '00:02:00', position: 1 },
@@ -129,6 +130,7 @@ describe('catalog mappers', () => {
     const tracks = albumTracks(album);
     expect(tracks.map((t) => t.title)).toEqual(['One', 'Two']);
     expect(tracks[0].artists).toEqual([{ id: 'desh', name: 'DESH' }]);
+    expect(tracks[0].ownerIds).toEqual(['u1']);
   });
 
   it('maps search documents', () => {

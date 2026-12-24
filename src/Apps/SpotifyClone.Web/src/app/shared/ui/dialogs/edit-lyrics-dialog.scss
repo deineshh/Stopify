@@ -1,0 +1,54 @@
+.edit-lyrics__example {
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.edit-lyrics__text,
+.edit-lyrics__state {
+  height: min(44vh, 400px);
+}
+
+.edit-lyrics__text {
+  background-color: var(--color-raised);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  padding: 10px 12px;
+  resize: none;
+  white-space: pre-wrap;
+}
+
+.edit-lyrics__text:focus {
+  border-color: var(--color-border-strong);
+  outline: none;
+}
+
+.edit-lyrics__state {
+  align-items: center;
+  color: var(--color-text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  justify-content: center;
+}
+
+.edit-lyrics__retry {
+  color: var(--color-text);
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.edit-lyrics__status {
+  color: var(--color-text-muted);
+  font-size: 0.8125rem;
+  margin-top: -8px;
+  min-height: 1.2em;
+}
+
+.edit-lyrics__status--error {
+  color: var(--color-error);
+}

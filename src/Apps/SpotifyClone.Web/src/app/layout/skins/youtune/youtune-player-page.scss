@@ -37,16 +37,41 @@
 }
 
 .yt-page__tab {
-  border-bottom: 2px solid var(--color-text);
-  color: var(--color-text);
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-muted);
   flex: 1;
   font-size: 0.875rem;
   font-weight: 500;
   height: 48px;
   letter-spacing: 0.02em;
+  text-align: center;
   text-transform: uppercase;
+
+  &[aria-selected='true'] {
+    border-color: var(--color-text);
+    color: var(--color-text);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+.yt-page__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .yt-page__up-next {
   flex: 1;
+}
+
+.yt-page__lyrics {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  --lyrics-padding: 24px 16px;
 }

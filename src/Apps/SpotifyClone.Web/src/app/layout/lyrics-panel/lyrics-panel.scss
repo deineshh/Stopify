@@ -1,0 +1,45 @@
+// The queue panel's frame (layout/queue-panel), around the lyrics.
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  inset: 0;
+  position: absolute;
+}
+
+.lyrics-panel__header {
+  align-items: center;
+  box-shadow: 0 6px 10px -6px black;
+  display: flex;
+  justify-content: space-between;
+  padding: var(--layout-section-spacing-primary);
+}
+
+.lyrics-panel__title {
+  font-size: 1.1rem;
+}
+
+.lyrics-panel__close-btn {
+  align-items: center;
+  aspect-ratio: 1 / 1;
+  border-radius: 100%;
+  color: var(--color-text-muted);
+  display: flex;
+  font-size: 1.2rem;
+  justify-content: center;
+  transition: .15s ease-in-out;
+  transition-property: color background transform;
+  width: 32px;
+}
+
+.lyrics-panel__close-btn:hover {
+  background-color: var(--color-elevated);
+  color: var(--color-text);
+  transform: scale(1.05);
+}
+
+.lyrics-panel__lyrics {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}

@@ -1,0 +1,136 @@
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Track } from '@data/models/catalog.models';
+import { LyricsDialogs } from './lyrics-dialogs';
+import { playbackTestBed } from '../../../testing/playback.harness';
+import { flushLyrics, plainLyricsDto, syncedLyricsDto } from '../../../testing/lyrics.fixtures';
+
+const song: Track = {
+  id: 't1',
+  title: 'PANNONIA',
+  artists: [],
+  album: { id: 'a1', name: 'BAKPAKK' },
+  cover: '',
+  durationSeconds: 147,
+  ownerIds: ['u1'],
+};
+
+describe('EditLyricsDialog', () => {
+  async function open(lyrics: object | null) {
+    const { http } = playbackTestBed();
+    await TestBed.inject(LyricsDialogs).edit(song);
+    TestBed.tick();
+    expect($('.edit-lyrics__state')?.textContent).toContain('Loading');
+    flushLyrics(http, lyrics);
+    await settle();
+    return { http };
+  }
+
+  async function settle() {
+    TestBed.inject(ApplicationRef).tick();
+    await new Promise((resolve) => setTimeout(resolve));
+    TestBed.inject(ApplicationRef).tick();
+  }
+
+  const $ = <T extends Element = HTMLElement>(selector: string) => document.querySelector<T & HTMLElement>(selector);
+  const field = () => $<HTMLTextAreaElement>('.edit-lyrics__text')!;
+  const button = () => $<HTMLButtonElement>('.edit-lyrics [type="submit"]')!;
+  const submit = () => $('form.edit-lyrics')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  async function write(text: string) {
+    field().value = text;
+    field().dispatchEvent(new Event('input'));
+    await settle();
+  }
+
+  afterEach(() => {
+    document.querySelectorAll('.cdk-overlay-container').forEach((container) => (container.innerHTML = ''));
+  });
+
+  it("opens with the song's lyrics as text", async () => {
+    await open(syncedLyricsDto());
+    expect($('[role="dialog"]')?.getAttribute('aria-labelledby')).toBe('edit-lyrics-title');
+    expect(field().value).toBe('[00:00.00]\n[00:10.00] First line\n[00:20.00] Second line\n[00:30.00] Third line');
+    expect($('.edit-lyrics__status')?.textContent).toBe('3 lines, synced to the song');
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('adds lyrics to a song without any', async () => {
+    const { http } = await open(null);
+    expect(field().value).toBe('');
+    expect(button().disabled).toBe(true);
+
+    await write('One\n\nTwo\n');
+    expect($('.edit-lyrics__status')?.textContent).toBe('2 lines, not synced');
+    submit();
+    const req = http.expectOne('/api/v1/tracks/t1/lyrics');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({
+      lines: [
+        { text: 'One', startMs: null },
+        { text: '', startMs: null },
+        { text: 'Two', startMs: null },
+      ],
+    });
+    req.flush(null);
+    await settle();
+    expect($('.edit-lyrics')).toBeNull();
+  });
+
+  it("explains what's wrong and doesn't save it", async () => {
+    const { http } = await open(null);
+    await write('[00:01.00]One\nTwo');
+    expect($('.edit-lyrics__status')?.textContent).toBe('Line 2 has no time. Give every line a time, or none.');
+    expect(field().getAttribute('aria-invalid')).toBe('true');
+    expect(button().disabled).toBe(true);
+    submit();
+    http.expectNone('/api/v1/tracks/t1/lyrics');
+  });
+
+  it('removes the lyrics when the text is cleared', async () => {
+    const { http } = await open(plainLyricsDto());
+    expect(button().textContent?.trim()).toBe('Save');
+    await write('  ');
+    expect(button().textContent?.trim()).toBe('Remove lyrics');
+    submit();
+    const req = http.expectOne('/api/v1/tracks/t1/lyrics');
+    expect(req.request.method).toBe('DELETE');
+    req.flush(null);
+    await settle();
+    expect($('.edit-lyrics')).toBeNull();
+  });
+
+  it('closes without a request when nothing changed', async () => {
+    const { http } = await open(plainLyricsDto());
+    submit();
+    await settle();
+    http.expectNone('/api/v1/tracks/t1/lyrics');
+    expect($('.edit-lyrics')).toBeNull();
+  });
+
+  it('keeps the text when saving fails', async () => {
+    const { http } = await open(null);
+    await write('One');
+    submit();
+    http.expectOne('/api/v1/tracks/t1/lyrics').flush({ title: 'Track.NotOwned' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    expect($('.dialog__error')?.textContent).toContain("Only the song's owner can change its lyrics.");
+    expect(field().value).toBe('One');
+    expect(button().disabled).toBe(false);
+  });
+
+  it('can load them again after a failure', async () => {
+    const { http } = playbackTestBed();
+    await TestBed.inject(LyricsDialogs).edit(song);
+    TestBed.tick();
+    http.expectOne('/api/v1/tracks/t1/lyrics').flush(null, { status: 500, statusText: 'Server Error' });
+    await settle();
+    expect($('.edit-lyrics__state')?.textContent).toContain("Couldn't load the lyrics.");
+    expect(button().disabled).toBe(true);
+
+    $('.edit-lyrics__retry')!.click();
+    TestBed.tick();
+    flushLyrics(http, plainLyricsDto());
+    await settle();
+    expect(field().value).toBe('First line\n\nSecond line');
+  });
+});

@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { AuthStore } from '@core/auth/auth.store';
+import { InstallApp } from '@core/install/install-app';
 import { SearchQuery } from '@core/layout/search-query';
 import { UserMenu } from './user-menu/user-menu';
 
@@ -22,6 +23,7 @@ import { UserMenu } from './user-menu/user-menu';
 export class GlobalHeader {
   private readonly router = inject(Router);
   protected readonly auth = inject(AuthStore);
+  protected readonly installApp = inject(InstallApp);
 
   protected readonly search = inject(SearchQuery);
   private readonly currentUrl = signal('/');

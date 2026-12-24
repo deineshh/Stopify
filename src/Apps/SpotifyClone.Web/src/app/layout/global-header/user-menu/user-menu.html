@@ -23,6 +23,9 @@
       <fa-icon class="user-menu__external" [icon]="['fas', 'up-right-from-square']" />
     </a>
     <a class="user-menu__item" role="menuitem" routerLink="/collection" (click)="close()">Profile</a>
+    @if (installApp.available()) {
+      <button class="user-menu__item" role="menuitem" type="button" (click)="install()">Install app</button>
+    }
     <hr class="user-menu__divider" />
     @let skin = appearance.skin();
     @let theme = appearance.theme();

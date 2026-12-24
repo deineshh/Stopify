@@ -5,6 +5,8 @@ export interface ThemeDefinition {
   /** Shown in the Theme menu. */
   readonly name: string;
   readonly scheme: 'dark' | 'light';
+  /** The theme's `--color-bg`, for the status bar of phones. */
+  readonly background: string;
 }
 
 /**
@@ -45,13 +47,13 @@ export const SKINS: readonly SkinDefinition[] = [
   {
     id: 'stopify',
     name: 'Stopify',
-    themes: [{ id: 'stopify-dark', name: 'Dark', scheme: 'dark' }],
+    themes: [{ id: 'stopify-dark', name: 'Dark', scheme: 'dark', background: '#000000' }],
     defaultTheme: 'stopify-dark',
   },
   {
     id: 'youtune',
     name: 'YouTune Music',
-    themes: [{ id: 'youtune-dark', name: 'Dark', scheme: 'dark' }],
+    themes: [{ id: 'youtune-dark', name: 'Dark', scheme: 'dark', background: '#030303' }],
     defaultTheme: 'youtune-dark',
     stylesheet: 'skin-youtune.css',
     phoneTopBar: true,
@@ -63,8 +65,8 @@ export const SKINS: readonly SkinDefinition[] = [
     id: 'appel',
     name: 'Appel Music',
     themes: [
-      { id: 'appel-light', name: 'Light', scheme: 'light' },
-      { id: 'appel-dark', name: 'Dark', scheme: 'dark' },
+      { id: 'appel-light', name: 'Light', scheme: 'light', background: '#ffffff' },
+      { id: 'appel-dark', name: 'Dark', scheme: 'dark', background: '#1f1f1f' },
     ],
     defaultTheme: 'appel-light',
     stylesheet: 'skin-appel.css',

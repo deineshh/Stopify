@@ -11,9 +11,10 @@ import { Router, RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { AuthStore } from '@core/auth/auth.store';
 import { AppearanceStore } from '@core/appearance/appearance.store';
+import { InstallApp } from '@core/install/install-app';
 import { SkinId } from '@core/appearance/skins';
 
-/** Avatar button with the account menu (Account, Profile, Skin, Theme, Log out). */
+/** Avatar button with the account menu (Account, Profile, Install app, Skin, Theme, Log out). */
 @Component({
   selector: 'app-user-menu',
   imports: [RouterLink, FaIconComponent],
@@ -34,6 +35,7 @@ export class UserMenu {
   readonly openUp = input(false);
   protected readonly auth = inject(AuthStore);
   protected readonly appearance = inject(AppearanceStore);
+  protected readonly installApp = inject(InstallApp);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
@@ -46,6 +48,11 @@ export class UserMenu {
   protected toggle(): void {
     this.open.update((open) => !open);
     this.section.set(null);
+  }
+
+  protected install(): void {
+    this.close();
+    this.installApp.install();
   }
 
   protected toggleSection(section: 'skin' | 'theme'): void {

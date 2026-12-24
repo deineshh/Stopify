@@ -12,6 +12,12 @@ public interface ISearchIndexer
         IEnumerable<T> documents,
         CancellationToken cancellationToken);
 
+    /// <summary>Leaves only these documents in the index.</summary>
+    Task ReplaceDocumentsAsync<T>(
+        string indexName,
+        IReadOnlyCollection<T> documents,
+        CancellationToken cancellationToken = default);
+
     Task DeleteDocumentAsync(
         string indexName,
         string documentId,

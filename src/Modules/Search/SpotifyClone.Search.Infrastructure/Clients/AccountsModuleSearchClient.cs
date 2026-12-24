@@ -1,33 +1,19 @@
-﻿using System.Net.Http.Json;
-using Microsoft.Extensions.Logging;
+﻿using MediatR;
 using SpotifyClone.Search.Application.Abstractions.Clients;
+using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Shared.Kernel.Contracts.Accounts;
+using SpotifyClone.Shared.ModuleRequests.Accounts.Users;
 
 namespace SpotifyClone.Search.Infrastructure.Clients;
 
+/// <summary>Sends module requests to Accounts in process.</summary>
 internal sealed class AccountsModuleSearchClient(
-    HttpClient httpClient,
-    ILogger<AccountsModuleSearchClient> logger)
+    ISender sender)
     : IAccountsModuleSearchClient
 {
-    private readonly HttpClient _httpClient = httpClient;
-    private readonly ILogger<AccountsModuleSearchClient> _logger = logger;
+    private readonly ISender _sender = sender;
 
-    public async Task<IEnumerable<UserSharedDto>> GetAllUsersAsync(
+    public Task<Result<IReadOnlyList<UserSharedDto>>> GetAllUsersAsync(
         CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            IEnumerable<UserSharedDto>? response
-                = await _httpClient.GetFromJsonAsync<IEnumerable<UserSharedDto>>(
-                    "api/v1/shared/users", cancellationToken);
-
-            return response ?? Enumerable.Empty<UserSharedDto>();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Error while getting Users from Accounts module");
-            return Enumerable.Empty<UserSharedDto>();
-        }
-    }
+        => _sender.Send(new ListAllUsersModuleRequest(), cancellationToken);
 }

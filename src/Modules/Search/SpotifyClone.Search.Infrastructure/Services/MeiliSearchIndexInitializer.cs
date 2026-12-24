@@ -140,6 +140,8 @@ internal sealed class MeiliSearchIndexInitializer(
             "id",
             "artists.id",
             "album.id",
+            "genres.id",
+            "moods.id",
             "coverImageId",
             "isExplicit"
         ], cancellationToken);

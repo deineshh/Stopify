@@ -27,7 +27,10 @@ public static class SearchModule
 
         services.AddHostedService<MeiliSearchIndexInitializer>();
         services.Configure<MeiliSearchOptions>(configuration.GetSection("MeiliSearch"));
-        RegisterClients(services, configuration);
+
+        services.AddScoped<IAccountsModuleSearchClient, AccountsModuleSearchClient>();
+        services.AddScoped<ICatalogModuleSearchClient, CatalogModuleSearchClient>();
+        services.AddScoped<IPlaylistsModuleSearchClient, PlaylistsModuleSearchClient>();
 
         services.AddSingleton(sp =>
         {
@@ -53,26 +56,5 @@ public static class SearchModule
             job => job.ProcessAsync(),
             Cron.Daily(3)
         );
-    }
-
-    private static void RegisterClients(IServiceCollection services, IConfiguration configuration)
-    {
-        services.AddHttpClient<IAccountsModuleSearchClient, AccountsModuleSearchClient>(client =>
-        {
-            client.BaseAddress = new Uri(configuration["Application:ApiUrl"]!);
-            client.DefaultRequestHeaders.Add("Accept", "application/json");
-        });
-
-        services.AddHttpClient<ICatalogModuleSearchClient, CatalogModuleSearchClient>(client =>
-        {
-            client.BaseAddress = new Uri(configuration["Application:ApiUrl"]!);
-            client.DefaultRequestHeaders.Add("Accept", "application/json");
-        });
-
-        services.AddHttpClient<IPlaylistsModuleSearchClient, PlaylistsModuleSearchClient>(client =>
-        {
-            client.BaseAddress = new Uri(configuration["Application:ApiUrl"]!);
-            client.DefaultRequestHeaders.Add("Accept", "application/json");
-        });
     }
 }

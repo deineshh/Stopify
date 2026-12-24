@@ -2,6 +2,7 @@
 using SpotifyClone.Search.Application.Abstractions.Services;
 using SpotifyClone.Search.Application.Models;
 using SpotifyClone.Search.Application.Models.Documents;
+using SpotifyClone.Search.Application.Models.Documents.Compacts;
 using SpotifyClone.Shared.IntegrationEvents.Catalog.Albums;
 
 namespace SpotifyClone.Search.Application.EventHandlers.Albums;
@@ -44,10 +45,7 @@ internal sealed class AlbumTitleChangedIntegrationEventHandler(
 
         TrackSearchDocument[] updatedTracks = tracksResult.Items.Select(track => track with
         {
-            Album = track.Album with
-            {
-                Title = notification.Title
-            }
+            Album = new AlbumCompactDocument(notification.Id.ToString(), notification.Title)
         }).ToArray();
 
         await _searchIndexer.IndexDocumentsAsync(

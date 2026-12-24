@@ -1,21 +1,22 @@
-﻿using SpotifyClone.Shared.Kernel.Contracts.Catalog;
+﻿using SpotifyClone.Shared.BuildingBlocks.Application.Results;
+using SpotifyClone.Shared.Kernel.Contracts.Catalog;
 
 namespace SpotifyClone.Search.Application.Abstractions.Clients;
 
 public interface ICatalogModuleSearchClient
 {
-    Task<IEnumerable<GenreSharedDto>> GetAllGenresAsync(
+    Task<Result<IReadOnlyList<GenreSharedDto>>> GetAllGenresAsync(
         CancellationToken cancellationToken = default);
 
-    Task<IEnumerable<MoodSharedDto>> GetAllMoodsAsync(
+    Task<Result<IReadOnlyList<MoodSharedDto>>> GetAllMoodsAsync(
         CancellationToken cancellationToken = default);
 
-    Task<IEnumerable<ArtistSharedDto>> GetAllArtistsAsync(
+    Task<Result<IReadOnlyList<ArtistSharedDto>>> GetAllArtistsAsync(
         CancellationToken cancellationToken = default);
 
-    Task<IEnumerable<TrackSharedDto>> GetAllTracksAsync(
+    Task<Result<IReadOnlyList<AlbumSharedDto>>> GetAllAlbumsAsync(
         CancellationToken cancellationToken = default);
 
-    Task<IEnumerable<AlbumSharedDto>> GetAllAlbumsAsync(
+    Task<Result<IReadOnlyList<TrackSharedDto>>> GetAllTracksAsync(
         CancellationToken cancellationToken = default);
 }

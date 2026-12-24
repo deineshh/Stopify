@@ -41,10 +41,6 @@ internal sealed class ArtistNameChangedIntegrationEventHandler(
                 SearchIndexNames.Albums,
                 $"artists.id = {notification.Id}",
                 cancellationToken: cancellationToken);
-        if (albumsResult.TotalCount <= 0)
-        {
-            return;
-        }
 
         AlbumSearchDocument[] updatedAlbums = albumsResult.Items.Select(album =>
         {
@@ -64,7 +60,7 @@ internal sealed class ArtistNameChangedIntegrationEventHandler(
         SearchResult<TrackSearchDocument> tracksResult
             = await _searchProvider.SearchAsync<TrackSearchDocument>(
                 SearchIndexNames.Tracks,
-                $"genres.id = {notification.Id}",
+                $"artists.id = {notification.Id}",
                 cancellationToken: cancellationToken);
         if (tracksResult.TotalCount <= 0)
         {

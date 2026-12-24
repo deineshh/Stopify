@@ -87,6 +87,16 @@ Individual audio recording.
 - FeaturedArtists: List<ArtistId> (Value Object [Artist](#artist))
 - Genres: List<GenreId> (Aggregate Root [Genre](#genre))
 
+### TrackLyrics
+
+Lyrics of a track, plain or synced with it. Not part of Track, so that loading tracks doesn't load their lyrics.
+
+- Id: TrackId (Value Object - [SharedKernel](#shared-kernel))
+- IsSynced: Boolean (Either every line has a start time, or none has)
+- Lines: List<LyricsLine> (Value Object):
+    - Text: String
+    - StartMs?: Integer
+
 ### Album
 
 Collection of tracks.

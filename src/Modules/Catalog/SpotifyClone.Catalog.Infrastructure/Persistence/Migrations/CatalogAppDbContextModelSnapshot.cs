@@ -143,6 +143,26 @@ partial class CatalogAppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("genres", "catalog");
             });
 
+        modelBuilder.Entity("SpotifyClone.Catalog.Domain.Aggregates.Lyrics.TrackLyrics", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("track_id");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<string>("Lines")
+                    .IsRequired()
+                    .HasColumnType("jsonb")
+                    .HasColumnName("lines");
+
+                b.HasKey("Id");
+
+                b.ToTable("track_lyrics", "catalog");
+            });
+
         modelBuilder.Entity("SpotifyClone.Catalog.Domain.Aggregates.Moods.Mood", b =>
             {
                 b.Property<Guid>("Id")
@@ -561,6 +581,15 @@ partial class CatalogAppDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Cover");
+            });
+
+        modelBuilder.Entity("SpotifyClone.Catalog.Domain.Aggregates.Lyrics.TrackLyrics", b =>
+            {
+                b.HasOne("SpotifyClone.Catalog.Domain.Aggregates.Tracks.Track", null)
+                    .WithOne()
+                    .HasForeignKey("SpotifyClone.Catalog.Domain.Aggregates.Lyrics.TrackLyrics", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("SpotifyClone.Catalog.Domain.Aggregates.Moods.Mood", b =>

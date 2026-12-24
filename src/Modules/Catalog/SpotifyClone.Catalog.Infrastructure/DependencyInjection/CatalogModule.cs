@@ -15,6 +15,7 @@ using SpotifyClone.Catalog.Application.Jobs;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists;
 using SpotifyClone.Catalog.Domain.Aggregates.Genres;
+using SpotifyClone.Catalog.Domain.Aggregates.Lyrics;
 using SpotifyClone.Catalog.Domain.Aggregates.Moods;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks;
 using SpotifyClone.Catalog.Domain.Services;
@@ -47,6 +48,7 @@ public static class CatalogModule
         services.AddScoped<ICatalogUnitOfWork, CatalogEfCoreUnitOfWork>();
 
         services.AddScoped<ITrackRepository, TrackEfCoreRepository>();
+        services.AddScoped<ITrackLyricsRepository, TrackLyricsEfCoreRepository>();
         services.AddScoped<IAlbumRepository, AlbumEfCoreRepository>();
         services.AddScoped<IArtistRepository, ArtistEfCoreRepository>();
         services.AddScoped<IGenreRepository, GenreEfCoreRepository>();
@@ -55,6 +57,7 @@ public static class CatalogModule
 
         services.AddScoped<AlbumTrackDomainService>();
         services.AddScoped<ITrackReadService, TrackEfCoreReadService>();
+        services.AddScoped<ITrackLyricsReadService, TrackLyricsEfCoreReadService>();
         services.AddScoped<IAlbumReadService, AlbumEfCoreReadService>();
         services.AddScoped<IArtistReadService, ArtistEfCoreReadService>();
         services.AddScoped<IGenreReadService, GenreEfCoreReadService>();

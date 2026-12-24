@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SpotifyClone.Api.Contracts.v1.Playlists.AddCollaborator;
 using SpotifyClone.Api.Contracts.v1.Playlists.AddTrack;
+using SpotifyClone.Api.Contracts.v1.Playlists.AddTracks;
 using SpotifyClone.Api.Contracts.v1.Playlists.Create;
 using SpotifyClone.Api.Contracts.v1.Playlists.EditDetails;
 using SpotifyClone.Api.Contracts.v1.Playlists.LinkNewCover;
@@ -11,6 +12,7 @@ using SpotifyClone.Api.Contracts.v1.Playlists.MoveTrack;
 using SpotifyClone.Api.Mappers;
 using SpotifyClone.Playlists.Application.Features.Playlists.Commands.AddCollaborator;
 using SpotifyClone.Playlists.Application.Features.Playlists.Commands.AddTrack;
+using SpotifyClone.Playlists.Application.Features.Playlists.Commands.AddTracks;
 using SpotifyClone.Playlists.Application.Features.Playlists.Commands.Create;
 using SpotifyClone.Playlists.Application.Features.Playlists.Commands.Delete;
 using SpotifyClone.Playlists.Application.Features.Playlists.Commands.EditDetails;
@@ -339,6 +341,38 @@ public sealed class PlaylistsController(IMediator mediator)
         }
 
         return NoContent();
+    }
+
+    [EndpointSummary("Add several tracks to Playlist")]
+    [EndpointDescription("Adds the tracks of an Album or another Playlist to a playlist, in order. Ones it has already and unpublished ones are left out.")]
+    [ProducesResponseType(typeof(AddTracksToPlaylistResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    [HttpPost("{id:guid}/tracks/batch")]
+    public async Task<ActionResult<AddTracksToPlaylistResponse>> AddTracks(
+        [FromRoute] Guid id,
+        [FromBody] AddTracksToPlaylistRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Result<AddTracksToPlaylistCommandResult> result = await Mediator.Send(
+            new AddTracksToPlaylistCommand(
+                id,
+                request.TrackIds),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return Ok(new AddTracksToPlaylistResponse(
+            result.Value.AddedCount));
     }
 
     [EndpointSummary("Remove track from Playlist")]

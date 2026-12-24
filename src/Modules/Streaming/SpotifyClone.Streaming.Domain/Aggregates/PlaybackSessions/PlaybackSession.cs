@@ -301,8 +301,17 @@ public sealed class PlaybackSession
     }
 
     public void AddTrackToQueue(TrackId trackId)
+        => AddTracksToQueue([trackId]);
+
+    public void AddTracksToQueue(IEnumerable<TrackId> trackIds)
     {
-        Queue.Enqueue(trackId);
+        ArgumentNullException.ThrowIfNull(trackIds);
+
+        foreach (TrackId trackId in trackIds)
+        {
+            Queue.Enqueue(trackId);
+        }
+
         RaiseDomainEvent(new PlaybackQueueChangedDomainEvent(UserId));
     }
 

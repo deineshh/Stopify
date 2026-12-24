@@ -14,6 +14,11 @@ public interface ITrackReferenceRepository
         Guid trackId,
         CancellationToken cancellationToken);
 
+    /// <summary>The ones of these tracks that are published.</summary>
+    Task<IReadOnlySet<Guid>> GetPublishedAsync(
+        IReadOnlyCollection<Guid> trackIds,
+        CancellationToken cancellationToken = default);
+
     Task AddAsync(
         Guid trackId,
         CancellationToken cancellationToken = default);

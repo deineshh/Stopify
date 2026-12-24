@@ -164,6 +164,38 @@ public sealed class Playlist : AggregateRoot<PlaylistId, Guid>
         RaiseDomainEvent(new TrackAddedToPlaylistDomainEvent(Id));
     }
 
+    /// <summary>
+    /// Adds several tracks at the end, in order, leaving out the ones the playlist has already.
+    /// Returns how many it added.
+    /// </summary>
+    public int AddTracks(IEnumerable<TrackId> trackIds, UserId addedBy, bool isAdmin)
+    {
+        ArgumentNullException.ThrowIfNull(trackIds);
+
+        if (!isAdmin && addedBy != OwnerId && !_collaborators.Contains(addedBy))
+        {
+            throw new InvalidPlaylistCollaboratorDomainException(
+                "No such owner or collaborator exists in this playlist.");
+        }
+
+        List<TrackId> newTrackIds = [.. trackIds.Distinct().Except(_tracks.Select(t => t.Id))];
+        if (newTrackIds.Count == 0)
+        {
+            return 0;
+        }
+
+        int lastPosition = _tracks.Count != 0 ? _tracks.Max(t => t.Position) : 0;
+        foreach (TrackId trackId in newTrackIds)
+        {
+            lastPosition += PositionStep;
+            _tracks.Add(new PlaylistTrack(Id, trackId, addedBy, lastPosition));
+        }
+
+        RaiseDomainEvent(new TrackAddedToPlaylistDomainEvent(Id));
+
+        return newTrackIds.Count;
+    }
+
     public void RemoveTrack(TrackId trackId, UserId removedBy, bool isAdmin)
     {
         ArgumentNullException.ThrowIfNull(trackId);

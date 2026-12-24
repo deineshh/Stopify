@@ -24,6 +24,7 @@
 
 .yt-layout__main {
   height: 100%;
+  isolation: isolate; // the pages' sticky headers stay under the player page
   outline: none;
   overflow: auto;
 }

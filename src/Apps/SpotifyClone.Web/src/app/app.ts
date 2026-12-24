@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, afterNextRender, inject } from '@an
 import { RouterOutlet } from '@angular/router';
 import { AuthStore } from '@core/auth/auth.store';
 import { AppearanceStore } from '@core/appearance/appearance.store';
+import { LogoutEverywhere } from '@core/auth/logout-everywhere';
 import { InstallApp } from '@core/install/install-app';
 
 @Component({
@@ -18,9 +19,11 @@ export class App {
     // The session is browser-only (HttpOnly refresh cookie). Resolving it after the first
     // render keeps the server-rendered and hydrated markup identical.
     const auth = inject(AuthStore);
+    const logoutEverywhere = inject(LogoutEverywhere);
     const installApp = inject(InstallApp);
     afterNextRender(() => {
       auth.restoreSession().subscribe();
+      logoutEverywhere.watch();
       installApp.watch();
     });
   }

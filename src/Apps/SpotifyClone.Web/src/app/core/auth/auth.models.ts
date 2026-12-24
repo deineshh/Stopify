@@ -74,10 +74,9 @@ export interface PasswordResetConfirmRequest {
 }
 
 export interface ImageMetadata {
-  imageId?: string;
-  url?: string;
-  width?: number;
-  height?: number;
+  imageId: string;
+  width: number;
+  height: number;
 }
 
 /** `GET /users/me` (CurrentUserDetails). */

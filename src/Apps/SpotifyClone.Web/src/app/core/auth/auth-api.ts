@@ -45,6 +45,11 @@ export class AuthApi {
     return this.http.post<void>(this.url('/auth/logout'), null, this.options);
   }
 
+  /** Every device the user is logged in on, this one too. */
+  logoutEverywhere(): Observable<void> {
+    return this.http.post<void>(this.url('/auth/logout/everywhere'), null, this.options);
+  }
+
   requestOtp(body: OtpRequest): Observable<OtpSentResponse> {
     return this.http.post<OtpSentResponse>(this.url('/auth/login-otp/request'), body, this.options);
   }

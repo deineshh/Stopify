@@ -117,6 +117,36 @@ describe('AuthStore', () => {
     expect(store.user()).toBeNull();
   });
 
+  it('logs out everywhere, unless the server says no', async () => {
+    const restored = firstValueFrom(store.restoreSession());
+    answerSession();
+    await restored;
+
+    const failed = firstValueFrom(store.logoutEverywhere()).catch((error) => error);
+    http.expectOne('/api/v1/auth/logout/everywhere').flush(null, { status: 500, statusText: 'Server Error' });
+    expect(await failed).toBeInstanceOf(ApiError);
+    expect(store.isAuthenticated()).toBe(true);
+
+    const done = firstValueFrom(store.logoutEverywhere());
+    http.expectOne('/api/v1/auth/logout/everywhere').flush(null);
+    await done;
+    expect(store.status()).toBe('anonymous');
+  });
+
+  it("knows the user's photo and plan", async () => {
+    const restored = firstValueFrom(store.restoreSession());
+    const premium = `x.${btoa(JSON.stringify({ subscription_level: 'premium' }))}.x`;
+    http.expectOne('/api/v1/auth/refresh').flush({ accessToken: premium, expiresAt: inAnHour() });
+    http.expectOne('/api/v1/users/me').flush({ ...TEST_USER, avatar: { imageId: 'me', width: 300, height: 300 } });
+    await restored;
+    expect(store.avatar()).toBe('/images/me/image.webp');
+    expect(store.isPremium()).toBe(true);
+
+    store.clearSession();
+    expect(store.avatar()).toBeNull();
+    expect(store.isPremium()).toBe(false);
+  });
+
   it('refreshes ahead of expiry', async () => {
     vi.useFakeTimers();
     try {

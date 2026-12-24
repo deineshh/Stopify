@@ -85,7 +85,7 @@ export class PlaybackApi {
     return this.http.delete<void>(this.url(`/me/playback/queue/${encodeURIComponent(trackId)}`));
   }
 
-  /** The albums and playlists the user played from, each once, the last played first. */
+  /** The albums, playlists and artists the user played from, each once, the last played first. */
   recentlyPlayed(page: PageRequest = {}): Observable<Page<RecentlyPlayedDto>> {
     return this.http
       .get<RecentlyPlayedDto[]>(this.url('/me/playback/history'), { params: pageParams(page), observe: 'response' })

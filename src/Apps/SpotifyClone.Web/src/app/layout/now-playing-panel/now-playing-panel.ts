@@ -51,7 +51,7 @@ export class NowPlayingPanel {
     navigator.clipboard.writeText(url).then(() => this.toast.show('Link copied to clipboard'), failed);
   }
 
-  /** Queue rows play the same album/playlist from that song. */
+  /** Queue rows play the same album, playlist, artist or search from that song. */
   protected rowTarget(track: Track): PlaybackTarget | null {
     const context = this.player.context();
     return context ? { ...context, trackId: track.id } : null;

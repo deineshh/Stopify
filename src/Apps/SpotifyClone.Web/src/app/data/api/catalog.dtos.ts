@@ -107,6 +107,7 @@ export interface PlaylistSummaryDto {
   ownerId: string;
   customCover: ImageMetadataDto | null;
   generatedCoverImageIds: string[];
+  createdAtUtc: string;
 }
 
 export interface CollaboratorDto {

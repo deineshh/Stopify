@@ -20,7 +20,7 @@ describe('ArtistPage', () => {
     fixture.componentRef.setInput('id', 'desh');
     fixture.detectChanges();
     http.expectOne('/api/v1/artists/desh').flush({ ...artistDto('desh', 'DESH'), bio: null, banner: null, gallery: [] });
-    http.expectOne((req) => req.url === '/api/v1/tracks').flush([]);
+    http.expectOne((req) => req.url === '/api/v1/artists/desh/top-tracks').flush([]);
     http.expectOne((req) => req.url === '/api/v1/albums').flush([]);
     http.match('/api/v1/me/playback').forEach((req) => req.flush(null));
     flushLibraryEntries(http, followed);

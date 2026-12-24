@@ -46,11 +46,11 @@
         <section class="search-results__songs-group" aria-labelledby="songs-title">
           <a id="songs-title" class="search-results__songs-title" (click)="activeFilter.set('songs')">Songs</a>
           <div class="search-results__songs-items" role="list">
-            @for (song of data.songs; track song.id) {
+            @for (song of songs(); track song.id) {
               @let artists = song.artists | artistNames;
               @let byline = song.title + ' by ' + artists;
-              @let target = songTarget(song);
-              @let current = target !== null && player.isCurrentTarget(target);
+              @let target = songTarget(song, data);
+              @let current = player.isCurrentTarget(target);
               @let playing = current && player.isPlaying();
               <div
                 class="search-results__songs-item"
@@ -70,8 +70,7 @@
                       type="button"
                       [attr.aria-label]="(playing ? 'Pause ' : 'Play ') + byline"
                       [attr.aria-pressed]="playing"
-                      [disabled]="!target"
-                      (click)="target && player.toggle(target)"
+                      (click)="player.toggle(target)"
                     >
                       <span class="search-results__songs-item--play-icon">
                         <fa-icon [icon]="['fas', playing ? 'pause' : 'play']" />
@@ -144,7 +143,7 @@
           <h2 class="search-results__title" [id]="'results-' + section.id">
             <a (click)="activeFilter.set(section.id)">{{ section.title }}</a>
           </h2>
-          <div class="track-items" role="list" appSingleRow>
+          <div class="track-items" role="list" appSingleRow [class.expanded]="activeFilter() === section.id">
             @for (item of section.items; track item.id) {
               <app-media-card [item]="item" />
             }
@@ -158,7 +157,7 @@
         <h2 id="results-genres" class="search-results__title">
           <a (click)="activeFilter.set('genres')">Genres &amp; Moods</a>
         </h2>
-        <div class="track-items" appSingleRow>
+        <div class="track-items" appSingleRow [class.expanded]="activeFilter() === 'genres'">
           @for (genre of data.genres; track genre.id) {
             <a class="search-results__genres-moods-item track-item" [routerLink]="['/search', genre.name]">
               <img class="search-results__genres-moods-item--cover track-item__cover rounded" [src]="genre.cover" alt="" />

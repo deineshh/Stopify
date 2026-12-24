@@ -51,6 +51,7 @@ describe('SavedAlbums', () => {
         kind: 'album',
         albumType: 'Single',
         cover: '/images/cover-a1/image.webp',
+        addedAt: Date.UTC(2026, 11, 24, 10),
         subtitle: 'DESH',
         link: ['/album', 'a1'],
       },

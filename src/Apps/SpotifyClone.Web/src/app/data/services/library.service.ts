@@ -7,6 +7,7 @@ import { CatalogApi } from '../api/catalog-api';
 import { PlaylistSummaryDto } from '../api/catalog.dtos';
 import { LIBRARY_SORTS, LIKED_SONGS_COVER, LibraryFilter, LibraryItem, LibrarySort } from '../models/library.models';
 import { FollowedArtists } from './followed-artists.service';
+import { LastPlayed } from './last-played.service';
 import { LikedSongs } from './liked-songs.service';
 import { SavedAlbums } from './saved-albums.service';
 import { SavedPlaylists } from './saved-playlists.service';
@@ -26,6 +27,7 @@ export class LibraryService {
   private readonly api = inject(CatalogApi);
   private readonly auth = inject(AuthStore);
   private readonly likedSongs = inject(LikedSongs);
+  private readonly lastPlayed = inject(LastPlayed);
   private readonly savedPlaylists = inject(SavedPlaylists);
   private readonly followedArtists = inject(FollowedArtists);
   private readonly savedAlbums = inject(SavedAlbums);
@@ -127,15 +129,16 @@ export class LibraryService {
 
   /** Liked Songs stays on top in every order. */
   private readonly sorted = computed(() => {
-    const sort = this.sort();
-    if (sort === 'recents') {
-      return this.items();
-    }
-    const byTitle = (a: LibraryItem, b: LibraryItem) => a.title.localeCompare(b.title);
-    const byCreator = (a: LibraryItem, b: LibraryItem) => creator(a).localeCompare(creator(b)) || byTitle(a, b);
+    const compare = this.comparers[this.sort()];
     const pinned = (item: LibraryItem) => (item.likedSongs ? 0 : 1);
-    return [...this.items()].sort((a, b) => pinned(a) - pinned(b) || (sort === 'creator' ? byCreator : byTitle)(a, b));
+    return [...this.items()].sort((a, b) => pinned(a) - pinned(b) || compare(a, b));
   });
+
+  private readonly comparers: Record<LibrarySort, (a: LibraryItem, b: LibraryItem) => number> = {
+    recents: (a, b) => this.lastUsed(b) - this.lastUsed(a),
+    alphabetical: byTitle,
+    creator: (a, b) => creator(a).localeCompare(creator(b)) || byTitle(a, b),
+  };
 
   constructor() {
     effect(() => storeSort(this.sort()));
@@ -154,12 +157,21 @@ export class LibraryService {
       }
     }
   }
+
+  /** The last time the user played it, or added it if that was later. */
+  private lastUsed({ id, addedAt }: LibraryItem): number {
+    return Math.max(this.lastPlayed.of(id), addedAt);
+  }
 }
 
 interface LoadedPlaylist {
   playlist: PlaylistSummaryDto;
   /** Someone else's playlist the user collaborates on. */
   collaborative: boolean;
+}
+
+function byTitle(a: LibraryItem, b: LibraryItem): number {
+  return a.title.localeCompare(b.title);
 }
 
 /** Who made it: an artist themselves, an album's artists or a playlist's owner. */
@@ -196,6 +208,7 @@ function toLibraryItem(playlist: PlaylistSummaryDto, ownerName: string | undefin
     title: playlist.name,
     kind: 'playlist',
     cover: imageUrl(playlist.customCover?.imageId ?? playlist.generatedCoverImageIds[0], '') || undefined,
+    addedAt: Date.parse(playlist.createdAtUtc),
     // The API doesn't return the owner's name, so other people's playlists say how they're yours.
     subtitle: ownerName ?? (collaborative ? 'Collaborative' : undefined),
     link: ['/playlist', playlist.id],

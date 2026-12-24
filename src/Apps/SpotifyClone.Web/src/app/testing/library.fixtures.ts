@@ -17,6 +17,9 @@ export const isSavedAlbumsRequest = (req: HttpRequest<unknown>) => req.method ==
 export const isSavedPlaylistsRequest = (req: HttpRequest<unknown>) =>
   req.method === 'GET' && req.url === '/api/v1/me/playlists/saved';
 
+/** What the user played last ("Recents"). */
+export const isHistoryRequest = (req: HttpRequest<unknown>) => req.url === '/api/v1/me/playback/history';
+
 /**
  * Answers one load of Your Library (and the Liked Songs lookup, with "none", if it's pending:
  * a test about Liked Songs answers it itself first). The artists, albums and saved playlists come
@@ -41,7 +44,10 @@ export function flushAnyLibrary(http: HttpTestingController): void {
   }
 }
 
-/** Answers the pending loads of the followed artists and the saved albums and playlists (their API DTOs). */
+/**
+ * Answers the pending loads of the followed artists and the saved albums and playlists (their API
+ * DTOs), and what sorts them: nothing was played yet.
+ */
 export function flushLibraryEntries(
   http: HttpTestingController,
   artists: object[] = [],
@@ -56,6 +62,9 @@ export function flushLibraryEntries(
   }
   for (const req of http.match(isSavedPlaylistsRequest)) {
     req.flush(playlists.map((playlist) => ({ playlist, savedAtUtc: '2026-12-24T10:00:00Z' })));
+  }
+  for (const req of [...http.match(isHistoryRequest), ...http.match('/api/v1/me/playback')]) {
+    req.flush(null);
   }
 }
 

@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { LayoutStore } from '@core/layout/layout.store';
 import { NowPlayingService } from './now-playing.service';
 import { playbackTestBed } from '../../testing/playback.harness';
-import { albumDto, trackDto } from '../../testing/catalog.fixtures';
+import { albumDto, artistDto, trackDto } from '../../testing/catalog.fixtures';
 
 describe('NowPlayingService', () => {
   function setup() {
@@ -64,6 +64,24 @@ describe('NowPlayingService', () => {
       ['t3', 'Aziverzum'],
     ]);
     expect(service.next()?.id).toBe('t2');
+  });
+
+  it('links to the artist or the search it plays from', async () => {
+    const { service, http, player, settle } = setup();
+    player.context.set({ kind: 'artist', id: 'desh' });
+    TestBed.tick();
+    http.expectOne('/api/v1/artists/desh').flush({ ...artistDto('desh', 'DESH'), bio: null, banner: null, gallery: [] });
+    await settle();
+    expect(service.context()).toEqual({ name: 'DESH', link: ['/artist', 'desh'] });
+
+    player.context.set({ kind: 'search', query: 'pan', trackIds: ['t1'] });
+    await settle();
+    expect(service.context()).toEqual({ name: '“pan” in Search', link: ['/search', 'pan'] });
+
+    // A search from before the page was loaded.
+    player.context.set({ kind: 'search', trackIds: ['t1'] });
+    await settle();
+    expect(service.context()).toEqual({ name: 'Search', link: null });
   });
 
   it('skips the queue while both panels are closed', async () => {

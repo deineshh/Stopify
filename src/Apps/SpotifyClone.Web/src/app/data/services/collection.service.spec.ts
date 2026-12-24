@@ -95,7 +95,7 @@ describe('CollectionService', () => {
   it('loads an artist with popular tracks (album artwork attached) and discography', async () => {
     const result = firstValueFrom(service.getArtist('desh'));
     http.expectOne('/api/v1/artists/desh').flush({ ...artist, bio: 'Bio', banner: null, gallery: [] });
-    http.expectOne((req) => req.url === '/api/v1/tracks').flush([track('t1', 'a1')]);
+    http.expectOne((req) => req.url === '/api/v1/artists/desh/top-tracks').flush([track('t1', 'a1')]);
     http.expectOne((req) => req.url === '/api/v1/albums').flush([album('a1'), album('a2', { type: 'single' })]);
 
     const view = await result;
@@ -109,7 +109,7 @@ describe('CollectionService', () => {
   it("doesn't offer filters for a discography of one kind", async () => {
     const result = firstValueFrom(service.getArtist('desh'));
     http.expectOne('/api/v1/artists/desh').flush({ ...artist, bio: null, banner: null, gallery: [] });
-    http.expectOne((req) => req.url === '/api/v1/tracks').flush([]);
+    http.expectOne((req) => req.url === '/api/v1/artists/desh/top-tracks').flush([]);
     http.expectOne((req) => req.url === '/api/v1/albums').flush([album('a1'), album('a2')]);
     expect((await result).discography?.filters).toBeUndefined();
   });
@@ -117,7 +117,7 @@ describe('CollectionService', () => {
   it('still renders an artist when the track or album lists fail', async () => {
     const result = firstValueFrom(service.getArtist('desh'));
     http.expectOne('/api/v1/artists/desh').flush({ ...artist, bio: null, banner: null, gallery: [] });
-    http.expectOne((req) => req.url === '/api/v1/tracks').flush(null, { status: 500, statusText: 'Error' });
+    http.expectOne((req) => req.url === '/api/v1/artists/desh/top-tracks').flush(null, { status: 500, statusText: 'Error' });
     http.expectOne((req) => req.url === '/api/v1/albums').flush(null, { status: 500, statusText: 'Error' });
     const view = await result;
     expect(view.popularTracks).toEqual([]);

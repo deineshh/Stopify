@@ -26,7 +26,7 @@ export class QueuePanel {
 
   protected readonly title = computed(() => this.appearance.skin().queueTitle ?? 'Queue');
 
-  /** A queued song plays the same album/playlist from that song. */
+  /** A queued song plays the same album, playlist, artist or search from that song. */
   protected rowTarget(track: Track): PlaybackTarget | null {
     const context = this.player.context();
     return context ? { ...context, trackId: track.id } : null;

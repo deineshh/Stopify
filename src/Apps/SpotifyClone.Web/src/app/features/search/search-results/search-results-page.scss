@@ -259,6 +259,11 @@
   overflow: hidden;
 }
 
+// A filter shows all of its results, not just one row.
+.track-items.expanded {
+  height: auto !important; // overrides the single-row clamp
+}
+
 .track-item {
   flex: 1 1 clamp(159px, 13vw, 170px);
   align-items: flex-start;
@@ -335,6 +340,18 @@
   app-media-card,
   .track-item {
     flex: 0 0 148px;
+  }
+
+  // Two in a row, going down.
+  .track-items.expanded {
+    flex-wrap: wrap;
+    gap: 12px;
+
+    app-media-card,
+    .track-item {
+      flex-basis: calc(50% - 6px);
+      min-width: 0; // long names don't make a card wider
+    }
   }
 }
 

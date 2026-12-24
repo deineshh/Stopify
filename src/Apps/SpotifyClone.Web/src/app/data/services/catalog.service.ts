@@ -3,6 +3,7 @@ import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 import { Page } from '@core/api/pagination';
 import { CatalogApi } from '../api/catalog-api';
 import { PlaybackApi } from '../api/playback-api';
+import { ArtistSummaryDto } from '../api/catalog.dtos';
 import { albumToCard, artistToCard, genreToTile, playlistToCard, searchToViewModels } from '../api/catalog.mappers';
 import { Genre, MediaCard, MediaShelf, ShortcutItem, Track } from '../models/catalog.models';
 import { PlaybackTarget } from '../models/player.models';
@@ -17,7 +18,7 @@ export interface HomeShelf extends MediaShelf {
 export interface HomePicks {
   /** The top grid. */
   shortcuts: readonly ShortcutItem[];
-  /** The albums and playlists the user played from, the last played first (none for guests). */
+  /** The albums, playlists and artists the user played from, the last played first (none for guests). */
   recentlyPlayed: readonly MediaCard[];
 }
 
@@ -28,7 +29,7 @@ export interface TopResult {
   cover: string;
   shape: 'rounded' | 'circle';
   link: readonly string[];
-  /** What its play button starts; a song plays from its album. */
+  /** What its play button starts. */
   target: PlaybackTarget | null;
 }
 
@@ -45,7 +46,6 @@ export interface SearchResults {
 
 const SHELF_SIZE = 12;
 const SHORTCUT_COUNT = 8;
-const SONGS_IN_SEARCH = 4;
 
 /**
  * Home, browse and search. The API has no recommendations endpoint yet, so the home feed is
@@ -59,13 +59,14 @@ export class CatalogService {
   getHomeShelves(): Observable<readonly HomeShelf[]> {
     return forkJoin({
       albums: this.api.albums({}, { pageSize: SHELF_SIZE }).pipe(orEmptyPage()),
+      popularArtists: this.api.popularArtists(SHELF_SIZE).pipe(catchError(() => of<ArtistSummaryDto[]>([]))),
       artists: this.api.artists({}, { pageSize: SHELF_SIZE }).pipe(orEmptyPage()),
       playlists: this.api.playlists({ isPublic: true }, { pageSize: SHELF_SIZE }).pipe(orEmptyPage()),
     }).pipe(
-      map(({ albums, artists, playlists }) =>
+      map(({ albums, popularArtists, artists, playlists }) =>
         [
           shelf('new-releases', 'New releases', albums.items.map(albumToCard), 'music', 'Fresh music on Stopify'),
-          shelf('artists', 'Popular artists', artists.items.map(artistToCard), 'music'),
+          shelf('artists', 'Popular artists', topUp(popularArtists, artists.items).map(artistToCard), 'music'),
           shelf('playlists', 'Playlists for you', playlists.items.map(playlistToCard), 'music'),
         ].filter((item) => item.items.length > 0),
       ),
@@ -88,11 +89,14 @@ export class CatalogService {
       playlists: this.api.myPlaylists({ pageSize: SHORTCUT_COUNT }).pipe(orEmptyPage()),
     }).pipe(
       map(({ history, playlists }) => {
-        const recentlyPlayed = history.items.flatMap(({ album, playlist }) => {
+        const recentlyPlayed = history.items.flatMap(({ album, playlist, artist }) => {
           if (album) {
             return [albumToCard(album)];
           }
-          return playlist ? [playlistToCard(playlist)] : [];
+          if (playlist) {
+            return [playlistToCard(playlist)];
+          }
+          return artist ? [artistToCard(artist)] : [];
         });
         const played = new Set(recentlyPlayed.map((card) => card.id));
         const others = playlists.items.filter((playlist) => !played.has(playlist.id)).map(playlistToCard);
@@ -115,8 +119,8 @@ export class CatalogService {
         const view = searchToViewModels(dto);
         return {
           query,
-          topResult: pickTopResult(view),
-          songs: view.tracks.slice(0, SONGS_IN_SEARCH),
+          topResult: pickTopResult(query, view),
+          songs: view.tracks,
           artists: view.artists,
           albums: view.albums,
           playlists: view.playlists,
@@ -132,13 +136,19 @@ function shelf(id: string, title: string, items: MediaCard[], category: ShelfCat
   return { id, title, eyebrow, items, category };
 }
 
+/** The most popular artists, then others that nobody has played yet if there are too few. */
+function topUp(popular: readonly ArtistSummaryDto[], others: readonly ArtistSummaryDto[]): ArtistSummaryDto[] {
+  const ids = new Set(popular.map((artist) => artist.id));
+  return [...popular, ...others.filter((artist) => !ids.has(artist.id))].slice(0, SHELF_SIZE);
+}
+
 function toShortcut(card: MediaCard): ShortcutItem {
-  const kind = card.kind === 'playlist' ? 'playlist' : 'album';
+  const kind = card.kind === 'playlist' || card.kind === 'artist' ? card.kind : 'album';
   return { id: card.id, title: card.title ?? '', cover: card.cover, link: [`/${kind}`, card.id], target: { kind, id: card.id } };
 }
 
 /** Artists beat albums beat songs, like the search page of the mockup. */
-function pickTopResult(view: ReturnType<typeof searchToViewModels>): TopResult | null {
+function pickTopResult(query: string, view: ReturnType<typeof searchToViewModels>): TopResult | null {
   const [artist] = view.artists;
   if (artist) {
     return { id: artist.id, name: artist.title ?? '', type: 'Artist', cover: artist.cover, shape: 'circle', link: ['/artist', artist.id], target: { kind: 'artist', id: artist.id } };
@@ -156,7 +166,7 @@ function pickTopResult(view: ReturnType<typeof searchToViewModels>): TopResult |
       cover: track.cover,
       shape: 'rounded',
       link: track.album.id ? ['/album', track.album.id] : [],
-      target: track.album.id ? { kind: 'album', id: track.album.id, trackId: track.id } : null,
+      target: { kind: 'search', query, trackIds: view.tracks.map((song) => song.id), trackId: track.id },
     };
   }
   return null;

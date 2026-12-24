@@ -2,8 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { imageUrl } from '@core/api/media';
 import { fetchAllPages } from '@core/api/pagination';
-import { ArtistSummaryDto } from '../api/catalog.dtos';
 import { LibraryApi } from '../api/library-api';
+import { FollowedArtistDto } from '../api/library.dtos';
 import { LibraryItem } from '../models/library.models';
 import { LibraryEntries } from './library-entries';
 
@@ -14,7 +14,7 @@ export class FollowedArtists extends LibraryEntries {
 
   protected override load(): Observable<LibraryItem[]> {
     return fetchAllPages((page) => this.api.followedArtists(page)).pipe(
-      map((followed) => followed.map(({ artist }) => toLibraryItem(artist))),
+      map((followed) => followed.map(toLibraryItem)),
     );
   }
 
@@ -27,12 +27,13 @@ export class FollowedArtists extends LibraryEntries {
   }
 }
 
-function toLibraryItem(artist: ArtistSummaryDto): LibraryItem {
+function toLibraryItem({ artist, followedAtUtc }: FollowedArtistDto): LibraryItem {
   return {
     id: artist.id,
     title: artist.name,
     kind: 'artist',
     cover: imageUrl(artist.avatar?.imageId, '') || undefined,
+    addedAt: Date.parse(followedAtUtc),
     link: ['/artist', artist.id],
   };
 }

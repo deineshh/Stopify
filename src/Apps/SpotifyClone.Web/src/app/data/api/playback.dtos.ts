@@ -1,13 +1,17 @@
-import { AlbumSummaryDto, PlaylistSummaryDto, TrackSummaryDto } from './catalog.dtos';
+import { AlbumSummaryDto, ArtistSummaryDto, PlaylistSummaryDto, TrackSummaryDto } from './catalog.dtos';
 
-/** Contexts the API can build a queue from. ("search" exists too but can't be started yet.) */
-export type PlaybackContextType = 'album' | 'playlist';
+/** Contexts the API can build a queue from. */
+export type PlaybackContextType = 'album' | 'playlist' | 'artist' | 'search';
 
 export interface StartPlaybackRequestDto {
   deviceId: string;
   contextType: PlaybackContextType;
-  contextExternalId: string;
+  /** Null for a search. */
+  contextExternalId: string | null;
+  /** A search needs one. */
   startTrackId: string | null;
+  /** Only for a search: what it found, in order. */
+  trackIds?: readonly string[];
 }
 
 /** Returned by play, next and previous. `trackId` is null when there is nothing (more) to play. */
@@ -39,10 +43,11 @@ export interface PlaybackQueueDto {
   tracksInQueue: TrackSummaryDto[];
 }
 
-/** An album or a playlist the user played from, as `contextType` says; the other one is null. */
+/** An album, a playlist or an artist the user played from, as `contextType` says; the other ones are null. */
 export interface RecentlyPlayedDto {
-  contextType: PlaybackContextType;
+  contextType: Exclude<PlaybackContextType, 'search'>;
   playedAtUtc: string;
   album: AlbumSummaryDto | null;
   playlist: PlaylistSummaryDto | null;
+  artist: ArtistSummaryDto | null;
 }

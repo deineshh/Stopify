@@ -22,8 +22,12 @@ const playlistDto = (id: string) => ({
   ownerId: 'u1',
   customCover: null,
   generatedCoverImageIds: [],
+  createdAtUtc: '2026-12-01T00:00:00Z',
 });
 const emptySearch = { users: [], genres: [], moods: [], artists: [], albums: [], tracks: [], playlists: [] };
+
+const isHistoryRequest = (req: { url: string }) => req.url === '/api/v1/me/playback/history';
+const isPopularArtistsRequest = (req: { url: string }) => req.url === '/api/v1/artists/popular';
 
 describe('CatalogService', () => {
   let service: CatalogService;
@@ -40,6 +44,7 @@ describe('CatalogService', () => {
   it('composes the home shelves and drops the ones that are empty or failed', async () => {
     const result = firstValueFrom(service.getHomeShelves());
     http.expectOne((req) => req.url === '/api/v1/albums').flush([albumDto('x')]);
+    http.expectOne(isPopularArtistsRequest).flush(null, { status: 500, statusText: 'Server Error' });
     http.expectOne((req) => req.url === '/api/v1/artists').flush(null, { status: 500, statusText: 'Server Error' });
     const playlists = http.expectOne((req) => req.url === '/api/v1/playlists');
     expect(playlists.request.params.get('isPublic')).toBe('true');
@@ -51,7 +56,17 @@ describe('CatalogService', () => {
     expect(shelves[0].category).toBe('music');
   });
 
-  const isHistoryRequest = (req: { url: string }) => req.url === '/api/v1/me/playback/history';
+  it('puts the artists people listen to first, and fills the shelf up with others', async () => {
+    const result = firstValueFrom(service.getHomeShelves());
+    http.expectOne((req) => req.url === '/api/v1/albums').flush([]);
+    http.expectOne((req) => req.url === '/api/v1/playlists').flush([]);
+    http.expectOne(isPopularArtistsRequest).flush([artistDto('c'), artistDto('a')]);
+    http.expectOne((req) => req.url === '/api/v1/artists').flush([artistDto('a'), artistDto('b'), artistDto('c')]);
+
+    const [artists] = await result;
+    expect(artists.title).toBe('Popular artists');
+    expect(artists.items.map((card) => card.id)).toEqual(['c', 'a', 'b']);
+  });
 
   it('uses the newest albums as shortcuts for guests', async () => {
     const guest = firstValueFrom(service.getHomePicks(false));
@@ -66,21 +81,31 @@ describe('CatalogService', () => {
     const history = http.expectOne(isHistoryRequest);
     expect(history.request.params.get('pageSize')).toBe('12');
     history.flush([
-      { contextType: 'playlist', playedAtUtc: '2026-12-24T10:00:00Z', album: null, playlist: playlistDto('p1') },
-      { contextType: 'album', playedAtUtc: '2026-12-23T10:00:00Z', album: { ...albumDto('x'), type: 'single' }, playlist: null },
+      { contextType: 'playlist', playedAtUtc: '2026-12-24T10:00:00Z', album: null, playlist: playlistDto('p1'), artist: null },
+      { contextType: 'artist', playedAtUtc: '2026-12-23T11:00:00Z', album: null, playlist: null, artist: artistDto('desh') },
+      {
+        contextType: 'album',
+        playedAtUtc: '2026-12-23T10:00:00Z',
+        album: { ...albumDto('x'), type: 'single' },
+        playlist: null,
+        artist: null,
+      },
     ]);
     http.expectOne((req) => req.url === '/api/v1/me/playlists').flush([playlistDto('p1'), playlistDto('p2')]);
 
     const { shortcuts, recentlyPlayed } = await member;
     expect(recentlyPlayed.map((card) => [card.id, card.kind])).toEqual([
       ['p1', 'playlist'],
+      ['desh', 'artist'],
       ['x', 'single'],
     ]);
     expect(shortcuts.map((shortcut) => shortcut.link)).toEqual([
       ['/playlist', 'p1'],
+      ['/artist', 'desh'],
       ['/album', 'x'],
       ['/playlist', 'p2'],
     ]);
+    expect(shortcuts[1].target).toEqual({ kind: 'artist', id: 'desh' });
   });
 
   it('fills the grid with at most eight shortcuts', async () => {
@@ -88,7 +113,9 @@ describe('CatalogService', () => {
     const played = Array.from({ length: 12 }, (_, index) => albumDto(`a${index}`));
     http
       .expectOne(isHistoryRequest)
-      .flush(played.map((album) => ({ contextType: 'album', playedAtUtc: '2026-12-24T10:00:00Z', album, playlist: null })));
+      .flush(
+        played.map((album) => ({ contextType: 'album', playedAtUtc: '2026-12-24T10:00:00Z', album, playlist: null, artist: null })),
+      );
     http.expectOne((req) => req.url === '/api/v1/me/playlists').flush([playlistDto('p')]);
     const { shortcuts, recentlyPlayed } = await member;
     expect(recentlyPlayed.length).toBe(12);
@@ -130,7 +157,7 @@ describe('CatalogService', () => {
     expect(results.albums.length).toBe(1);
   });
 
-  it('falls back to a song as the top result and keeps only four songs', async () => {
+  it('falls back to a song as the top result, which plays the songs that were found', async () => {
     const result = firstValueFrom(service.search('pan'));
     const track = (id: string) => ({
       id,
@@ -143,11 +170,16 @@ describe('CatalogService', () => {
       genres: [],
       moods: [],
     });
-    http.expectOne((r) => r.url === '/api/v1/search').flush({ ...emptySearch, tracks: ['1', '2', '3', '4', '5'].map(track) });
+    http.expectOne((r) => r.url === '/api/v1/search').flush({ ...emptySearch, tracks: ['1', '2', '3'].map(track) });
 
     const results = await result;
-    expect(results.topResult).toMatchObject({ type: 'Song', shape: 'rounded', link: ['/album', 'al'] });
-    expect(results.songs.length).toBe(4);
+    expect(results.topResult).toMatchObject({
+      type: 'Song',
+      shape: 'rounded',
+      link: ['/album', 'al'],
+      target: { kind: 'search', query: 'pan', trackIds: ['1', '2', '3'], trackId: '1' },
+    });
+    expect(results.songs.length).toBe(3);
   });
 
   it('has no top result when nothing matched', async () => {

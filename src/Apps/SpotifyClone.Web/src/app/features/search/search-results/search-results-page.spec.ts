@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
+import { PlayerService } from '@data/services/player.service';
 import { SearchResultsPage } from './search-results-page';
 import { provideTestDefaults } from '../../../testing/test-providers';
 
@@ -68,6 +69,41 @@ describe('SearchResultsPage', () => {
     const headings = [...el.querySelectorAll('h2')].map((h) => h.textContent?.trim());
     expect(headings).toContain('Artists');
     expect(headings).not.toContain('Albums');
+  });
+
+  it('shows four songs, or all of them with the Songs filter, and plays them as a search', async () => {
+    const { fixture, http, el, render } = setup('pan');
+    const player = TestBed.inject(PlayerService);
+    const toggle = vi.spyOn(player, 'toggle').mockImplementation(() => undefined);
+    await render();
+    const ids = ['t1', 't2', 't3', 't4', 't5'];
+    http.expectOne((r) => r.url === '/api/v1/search').flush({
+      ...emptySearch,
+      tracks: ids.map((id) => ({
+        id,
+        title: `Song ${id}`,
+        isExplicit: false,
+        releaseYear: 2024,
+        coverImageId: null,
+        album: null,
+        artists: [],
+        genres: [],
+        moods: [],
+      })),
+    });
+    await render();
+    const songs = () => el.querySelectorAll('.search-results__songs-item');
+    expect(songs().length).toBe(4);
+
+    const filter = [...el.querySelectorAll<HTMLButtonElement>('.search-results__header-nav button')].find(
+      (button) => button.textContent?.trim() === 'Songs',
+    )!;
+    filter.click();
+    fixture.detectChanges();
+    expect(songs().length).toBe(5);
+
+    songs()[4].querySelector<HTMLButtonElement>('.search-results__songs-item--play-btn')!.click();
+    expect(toggle).toHaveBeenCalledWith({ kind: 'search', query: 'pan', trackIds: ids, trackId: 't5' });
   });
 
   it('says so when nothing matched', async () => {

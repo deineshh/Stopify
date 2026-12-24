@@ -142,6 +142,15 @@ export class PlayerService {
     }
   }
 
+  /** A tap on a song: plays it, or goes on with it if it's paused. It never pauses. */
+  playOrResume(target: PlaybackTarget): void {
+    if (this.isCurrentTarget(target)) {
+      this.resume();
+    } else {
+      this.play(target);
+    }
+  }
+
   play(target: PlaybackTarget): void {
     if (!this.auth.isAuthenticated()) {
       void this.router.navigate(['/login'], { queryParams: { redirect: this.router.url } });

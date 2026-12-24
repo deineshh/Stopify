@@ -152,6 +152,18 @@ describe('PlayerService', () => {
     http.expectNone('/api/v1/me/playback/pause');
   });
 
+  it('never pauses from a tap on the song that is playing', async () => {
+    const { player, http, engine } = signedIn();
+    const target = { kind: 'album', id: 'a1', trackId: 't1' } as const;
+    player.playOrResume(target);
+    expectPost(http, 'play').flush(stream('t1'));
+    flushTrack(http, 't1');
+    await settle();
+    player.playOrResume(target);
+    expect(engine.pause).not.toHaveBeenCalled();
+    http.expectNone((r) => r.url.endsWith('/play'));
+  });
+
   it('plays the song again when it ends with repeat one, instead of asking for the next', async () => {
     const { player, http, engine } = signedIn();
     player.play({ kind: 'album', id: 'a1' });

@@ -62,6 +62,7 @@
         (cdkContextMenuOpened)="menuTrackId.set(track.id)"
         (cdkContextMenuClosed)="menuClosed(track.id)"
         (dblclick)="rowTarget && player.play(rowTarget)"
+        (appRowTap)="rowTarget && player.playOrResume(rowTarget)"
       >
         <td class="track-table__track--index-column">
           <span class="track-table__track--index-text">{{ index + 1 }}</span>

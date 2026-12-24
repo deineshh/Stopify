@@ -301,6 +301,14 @@
   cursor: pointer;
 }
 
+// Touch screens have no hover to show it on.
+@media (hover: none) {
+  .search-results__songs-item--more-btn {
+    opacity: 1;
+    transform: scaleX(1.2) scaleY(1);
+  }
+}
+
 // ---------------------------------------------------------------- phones
 
 @include bp.mobile {

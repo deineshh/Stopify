@@ -6,6 +6,7 @@ using SpotifyClone.Catalog.Application.Features.Moods.Queries;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries;
 using SpotifyClone.Catalog.Application.Models;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums.ValueObjects;
+using SpotifyClone.Catalog.Domain.Aggregates.Artists.ValueObjects;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks.Enums;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks.ValueObjects;
@@ -419,6 +420,17 @@ internal sealed class TrackEfCoreReadService(
             t.Genres.Select(g => g.Value),
             t.Moods.Select(m => m.Value)));
     }
+
+    public async Task<IReadOnlyList<Guid>> GetPublishedIdsByArtistAsync(
+        ArtistId artistId,
+        CancellationToken cancellationToken = default)
+        => await _context.Tracks
+        .AsNoTracking()
+        .Where(t => t.Status == TrackStatus.Published && t.MainArtists.Any(a => a.Value == artistId.Value))
+        .OrderByDescending(t => t.ReleaseDate)
+        .ThenByDescending(t => t.CreatedAtUtc)
+        .Select(t => t.Id.Value)
+        .ToListAsync(cancellationToken);
 
     public async Task<IEnumerable<TrackSummary>> GetAllByIdsAsync(
         IEnumerable<TrackId> ids,

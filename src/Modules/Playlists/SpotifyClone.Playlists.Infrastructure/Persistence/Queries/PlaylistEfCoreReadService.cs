@@ -216,7 +216,8 @@ internal sealed class PlaylistEfCoreReadService(
                 p.Description,
                 p.IsPublic,
                 p.OwnerId,
-                p.Cover
+                p.Cover,
+                p.CreatedAtUtc
             });
 
         var pagedPlaylists = await playlistsProjection.ToPagedListAsync(pagination, cancellationToken);
@@ -260,7 +261,8 @@ internal sealed class PlaylistEfCoreReadService(
                 p.Cover.Metadata.Height,
                 p.Cover.Metadata.FileType.Value,
                 p.Cover.Metadata.SizeInBytes),
-            trackLookup.GetValueOrDefault(p.Id) ?? new List<Guid>()
+            trackLookup.GetValueOrDefault(p.Id) ?? new List<Guid>(),
+            p.CreatedAtUtc
         )).ToList();
 
         return new PagedList<PlaylistSummary>(
@@ -283,7 +285,8 @@ internal sealed class PlaylistEfCoreReadService(
                 p.Description,
                 p.IsPublic,
                 p.OwnerId,
-                p.Cover
+                p.Cover,
+                p.CreatedAtUtc
             })
             .ToListAsync(cancellationToken);
 
@@ -332,7 +335,8 @@ internal sealed class PlaylistEfCoreReadService(
                 p.Cover.Metadata.Height,
                 p.Cover.Metadata.FileType.Value,
                 p.Cover.Metadata.SizeInBytes),
-            trackLookup.GetValueOrDefault(p.Id) ?? new List<Guid>()
+            trackLookup.GetValueOrDefault(p.Id) ?? new List<Guid>(),
+            p.CreatedAtUtc
         )).ToList();
     }
 
@@ -356,7 +360,8 @@ internal sealed class PlaylistEfCoreReadService(
                 p.Description,
                 p.IsPublic,
                 p.OwnerId,
-                p.Cover
+                p.Cover,
+                p.CreatedAtUtc
             })
             .ToListAsync(cancellationToken);
 
@@ -405,7 +410,8 @@ internal sealed class PlaylistEfCoreReadService(
                 p.Cover.Metadata.Height,
                 p.Cover.Metadata.FileType.Value,
                 p.Cover.Metadata.SizeInBytes),
-            groupedCovers.GetValueOrDefault(p.Id) ?? new List<Guid>()
+            groupedCovers.GetValueOrDefault(p.Id) ?? new List<Guid>(),
+            p.CreatedAtUtc
         )).ToList();
     }
 }

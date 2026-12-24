@@ -1,4 +1,5 @@
 ﻿using SpotifyClone.Catalog.Application.Features.Tracks.Queries;
+using SpotifyClone.Catalog.Domain.Aggregates.Artists.ValueObjects;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.Kernel.IDs;
 
@@ -30,5 +31,10 @@ public interface ITrackReadService
 
     Task<IEnumerable<TrackSummary>> GetAllByIdsAsync(
         IEnumerable<TrackId> ids,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>The published tracks the artist is a main artist of, the last released first.</summary>
+    Task<IReadOnlyList<Guid>> GetPublishedIdsByArtistAsync(
+        ArtistId artistId,
         CancellationToken cancellationToken = default);
 }

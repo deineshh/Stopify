@@ -44,4 +44,23 @@ internal sealed class PlaybackHistoryEntryEfCoreReadService(
             g.Key.ExternalId!.Value,
             g.Max(e => e.PlayedAtUtc)))
         .ToPagedListAsync(pagination, cancellationToken);
+
+    public async Task<IReadOnlyList<TrackPlaysSummary>> ListMostPlayedTracksAsync(
+        IReadOnlyCollection<TrackId>? trackIds,
+        DateTimeOffset recentSinceUtc,
+        int limit,
+        CancellationToken cancellationToken = default)
+        => await _context.PlaybackHistoryEntries
+        .AsNoTracking()
+        .Where(e => trackIds == null || trackIds.Contains(e.TrackId))
+        .GroupBy(e => e.TrackId)
+        .OrderByDescending(g => g.Count(e => e.PlayedAtUtc >= recentSinceUtc))
+        .ThenByDescending(g => g.Count())
+        .ThenByDescending(g => g.Max(e => e.PlayedAtUtc))
+        .Take(limit)
+        .Select(g => new TrackPlaysSummary(
+            g.Key.Value,
+            g.Count(e => e.PlayedAtUtc >= recentSinceUtc),
+            g.Count()))
+        .ToListAsync(cancellationToken);
 }

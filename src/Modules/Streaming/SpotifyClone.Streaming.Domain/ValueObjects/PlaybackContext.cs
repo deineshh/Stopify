@@ -9,24 +9,29 @@ public sealed record PlaybackContext
 {
     public const string AlbumType = "album";
     public const string PlaylistType = "playlist";
+    public const string ArtistType = "artist";
     public const string SearchType = "search";
 
     public static readonly IEnumerable<string> Types =
-        [ AlbumType, PlaylistType, SearchType ];
+        [ AlbumType, PlaylistType, ArtistType, SearchType ];
+
+    /// <summary>The ones that play something with an ID of its own.</summary>
+    private static readonly IEnumerable<string> ExternalTypes =
+        [ AlbumType, PlaylistType, ArtistType ];
 
     public string Type { get; init; } = null!;
     public Guid? ExternalId { get; init; }
 
     public static PlaybackContext Album(Guid id) => new(AlbumType, id);
     public static PlaybackContext Playlist(Guid id) => new(PlaylistType, id);
+    public static PlaybackContext Artist(Guid id) => new(ArtistType, id);
     public static PlaybackContext Search() => new(SearchType, null);
 
     public static PlaybackContext From(string type, Guid? externalId)
     {
         string normalizedType = Regex.Replace(type.Trim().ToLowerInvariant(), @"[^0-9A-Za-z]", string.Empty);
 
-        if ((normalizedType == AlbumType || normalizedType == PlaylistType)
-            && externalId is null)
+        if (ExternalTypes.Contains(normalizedType) && externalId is null)
         {
             throw new InvalidPlaybackContextDomainException(
                 $"{type} context must have an external ID.");
@@ -36,6 +41,7 @@ public sealed record PlaybackContext
         {
             AlbumType => Album(externalId!.Value),
             PlaylistType => Playlist(externalId!.Value),
+            ArtistType => Artist(externalId!.Value),
             SearchType => Search(),
             _ => throw new InvalidPlaybackContextDomainException($"Invalid context type {type}.")
         };
@@ -45,7 +51,7 @@ public sealed record PlaybackContext
     {
         string normalizedType = Regex.Replace(type.Trim().ToLowerInvariant(), @"[^0-9A-Za-z]", string.Empty);
 
-        if ((normalizedType == AlbumType || normalizedType == PlaylistType) && externalId is null)
+        if (ExternalTypes.Contains(normalizedType) && externalId is null)
         {
             return false;
         }

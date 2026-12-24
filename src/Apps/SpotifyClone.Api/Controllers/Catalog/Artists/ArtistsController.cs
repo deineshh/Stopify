@@ -1,4 +1,5 @@
-﻿using System.Text.Json;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,6 +8,7 @@ using SpotifyClone.Api.Contracts.v1.Catalog.Artists.Create;
 using SpotifyClone.Api.Contracts.v1.Catalog.Artists.EditProfile;
 using SpotifyClone.Api.Contracts.v1.Catalog.Artists.LinkNewAvatar;
 using SpotifyClone.Api.Contracts.v1.Catalog.Artists.LinkNewBanner;
+using SpotifyClone.Api.Extensions;
 using SpotifyClone.Api.Mappers;
 using SpotifyClone.Catalog.Application.Features.Artists.Commands.AddGalleryImage;
 using SpotifyClone.Catalog.Application.Features.Artists.Commands.Create;
@@ -19,9 +21,15 @@ using SpotifyClone.Catalog.Application.Features.Artists.Commands.UnlinkBanner;
 using SpotifyClone.Catalog.Application.Features.Artists.Queries;
 using SpotifyClone.Catalog.Application.Features.Artists.Queries.GetDetails;
 using SpotifyClone.Catalog.Application.Features.Artists.Queries.List;
+using SpotifyClone.Catalog.Application.Features.Tracks.Queries;
+using SpotifyClone.Catalog.Application.Features.Tracks.Queries.ListByIds;
+using SpotifyClone.Catalog.Domain.Aggregates.Artists.Enums;
+using SpotifyClone.Catalog.Domain.Aggregates.Tracks.Enums;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
+using SpotifyClone.Streaming.Application.Features.Playback.Queries;
+using SpotifyClone.Streaming.Application.Features.Playback.Queries.ListMostPlayed;
 
 namespace SpotifyClone.Api.Controllers.Catalog.Artists;
 
@@ -30,6 +38,12 @@ namespace SpotifyClone.Api.Controllers.Catalog.Artists;
 public sealed class ArtistsController(IMediator mediator)
     : ApiController(mediator)
 {
+    /// <summary>What <c>limit</c> can ask for at most.</summary>
+    private const int MaxLimit = 100;
+
+    /// <summary>Artists are popular for their most played songs; the ones below this don't add up to much.</summary>
+    private const int TracksInPopularity = 500;
+
     [EndpointSummary("List Artists")]
     [EndpointDescription("Returns a list of Artists with pagination support.")]
     [ProducesResponseType(typeof(ArtistList), StatusCodes.Status200OK)]
@@ -92,6 +106,106 @@ public sealed class ArtistsController(IMediator mediator)
         }
 
         return Ok(result.Value);
+    }
+
+    [EndpointSummary("List popular Artists")]
+    [EndpointDescription("Returns the Artists whose Tracks are played the most, lately first and then of all time. " +
+        "Artists nobody has played are left out, so there can be fewer than the limit.")]
+    [ProducesResponseType(typeof(IEnumerable<ArtistSummary>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [AllowAnonymous]
+    [HttpGet("popular")]
+    public async Task<ActionResult<IEnumerable<ArtistSummary>>> ListPopular(
+        [FromQuery, Range(1, MaxLimit)] int limit = 10,
+        CancellationToken cancellationToken = default)
+    {
+        Result<TrackPlaysList> playsResult = await Mediator.Send(
+            new ListMostPlayedTracksQuery(TracksInPopularity),
+            cancellationToken);
+        if (playsResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                playsResult,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        if (playsResult.Value.Tracks.Count == 0)
+        {
+            return Ok(Array.Empty<ArtistSummary>());
+        }
+
+        Result<TrackList> tracksResult = await Mediator.Send(
+            new ListTracksByIdsQuery(playsResult.Value.Tracks.Select(t => t.TrackId)),
+            cancellationToken);
+        if (tracksResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                tracksResult,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        var plays = playsResult.Value.Tracks.ToDictionary(t => t.TrackId);
+
+        return Ok(tracksResult.Value.Tracks.Items
+            .Where(t => t.Status == TrackStatus.Published.Value)
+            .SelectMany(t => t.MainArtists, (track, artist) => (Artist: artist, Plays: plays[track.Id]))
+            .Where(x => x.Artist.Status != ArtistStatus.Banned.Value)
+            .GroupBy(x => x.Artist.Id)
+            .OrderByDescending(g => g.Sum(x => x.Plays.RecentPlays))
+            .ThenByDescending(g => g.Sum(x => x.Plays.TotalPlays))
+            .Take(limit)
+            .Select(g => g.First().Artist)
+            .ToList());
+    }
+
+    [EndpointSummary("List an Artist's top Tracks")]
+    [EndpointDescription("Returns the published Tracks of an Artist, the most played first: lately, then of all time. " +
+        "Ones nobody has played come last, the newest first.")]
+    [ProducesResponseType(typeof(IEnumerable<TrackSummary>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [AllowAnonymous]
+    [HttpGet("{id:guid}/top-tracks")]
+    public async Task<ActionResult<IEnumerable<TrackSummary>>> ListTopTracks(
+        [FromRoute] Guid id,
+        [FromQuery, Range(1, MaxLimit)] int limit = 10,
+        CancellationToken cancellationToken = default)
+    {
+        Result<IReadOnlyList<Guid>> trackIdsResult = await Mediator.GetArtistTopTrackIdsAsync(
+            id, limit, cancellationToken);
+        if (trackIdsResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                trackIdsResult,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        if (trackIdsResult.Value.Count == 0)
+        {
+            return Ok(Array.Empty<TrackSummary>());
+        }
+
+        Result<TrackList> tracksResult = await Mediator.Send(
+            new ListTracksByIdsQuery(trackIdsResult.Value),
+            cancellationToken);
+        if (tracksResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                tracksResult,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return Ok(tracksResult.Value.Tracks.Items);
     }
 
     [EndpointSummary("Create Artist")]

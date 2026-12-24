@@ -2,10 +2,10 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { imageUrl } from '@core/api/media';
 import { CatalogApi } from '../api/catalog-api';
-import { AlbumDetailsDto, TrackDetailsDto } from '../api/catalog.dtos';
 import { albumToCard, albumTracks, albumTypeLabel, trackToViewModel } from '../api/catalog.mappers';
 import { AlbumView, ArtistView, PlaylistView } from '../models/collection.models';
 import { Track } from '../models/catalog.models';
+import { TrackLookup } from './track-lookup.service';
 
 const MORE_BY_LIMIT = 10;
 const POPULAR_TRACKS_LIMIT = 10;
@@ -14,16 +14,14 @@ const POPULAR_TRACKS_LIMIT = 10;
 @Injectable({ providedIn: 'root' })
 export class CollectionService {
   private readonly api = inject(CatalogApi);
+  private readonly lookup = inject(TrackLookup);
 
-  /**
-   * Playlist details only list track ids, so each track is fetched, then each distinct album
-   * (for its title and cover). Tracks that fail to load (deleted, unpublished) are skipped.
-   */
+  /** Playlist details only list track ids, so the tracks and their albums are looked up. Deleted ones are skipped. */
   getPlaylist(id: string): Observable<PlaylistView> {
     return this.api.playlist(id).pipe(
       switchMap((playlist) => {
         const ordered = [...playlist.tracks].sort((a, b) => a.position - b.position);
-        return this.resolveTracks(ordered.map((track) => track.id)).pipe(
+        return this.lookup.tracksByIds(ordered.map((track) => track.id)).pipe(
           map((tracks): PlaylistView => ({
             id: playlist.id,
             title: playlist.name,
@@ -117,33 +115,6 @@ export class CollectionService {
           }),
         ),
       ),
-    );
-  }
-
-  private resolveTracks(ids: readonly string[]): Observable<Track[]> {
-    if (!ids.length) {
-      return of([]);
-    }
-    return forkJoin(ids.map((trackId) => this.api.track(trackId).pipe(catchError(() => of(null))))).pipe(
-      switchMap((details) => {
-        const tracks = details.filter((track): track is TrackDetailsDto => track !== null);
-        const albumIds = [...new Set(tracks.map((track) => track.albumId).filter((value): value is string => !!value))];
-        const albums$ = albumIds.length
-          ? forkJoin(albumIds.map((albumId) => this.api.album(albumId).pipe(catchError(() => of(null)))))
-          : of<(AlbumDetailsDto | null)[]>([]);
-        return albums$.pipe(
-          map((albums) => {
-            const byId = new Map(albums.filter((a): a is AlbumDetailsDto => a !== null).map((a) => [a.id, a]));
-            return tracks.map((track) => {
-              const album = track.albumId ? byId.get(track.albumId) : undefined;
-              return trackToViewModel(
-                track,
-                album ? { id: album.id, title: album.title, coverImageId: album.cover?.imageId } : undefined,
-              );
-            });
-          }),
-        );
-      }),
     );
   }
 }

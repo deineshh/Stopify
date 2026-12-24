@@ -1,4 +1,4 @@
-import { EMPTY, Observable, expand, reduce } from 'rxjs';
+import { EMPTY, Observable, expand, forkJoin, map, of, reduce } from 'rxjs';
 import { HttpHeaders } from '@angular/common/http';
 
 /** One page of a list endpoint. Items come in the body, paging info in the `X-Pagination` header. */
@@ -58,4 +58,13 @@ export function fetchAllPages<T>(fetch: (request: PageRequest) => Observable<Pag
     ),
     reduce<Page<T>, T[]>((items, page) => [...items, ...page.items], []),
   );
+}
+
+/** Looks up any number of ids with an endpoint that takes at most `size` at a time. */
+export function fetchByIds<T>(ids: readonly string[], size: number, fetch: (ids: string[]) => Observable<T[]>): Observable<T[]> {
+  if (!ids.length) {
+    return of([]);
+  }
+  const batches = Array.from({ length: Math.ceil(ids.length / size) }, (_, i) => ids.slice(i * size, (i + 1) * size));
+  return forkJoin(batches.map((batch) => fetch(batch))).pipe(map((results) => results.flat()));
 }

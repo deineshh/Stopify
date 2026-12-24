@@ -44,7 +44,7 @@ describe('CollectionService', () => {
 
   afterEach(() => http.verify());
 
-  it('resolves playlist tracks in order, fetches each album once and skips missing tracks', async () => {
+  it('looks up the tracks of a playlist in order, and their albums, in one request each', async () => {
     const result = firstValueFrom(service.getPlaylist('p1'));
     http.expectOne('/api/v1/playlists/p1').flush({
       id: 'p1',
@@ -61,14 +61,16 @@ describe('CollectionService', () => {
         { id: 'gone', position: 3 },
       ],
     });
-    http.expectOne('/api/v1/tracks/t1').flush(track('t1', 'a1', '00:03:00'));
-    http.expectOne('/api/v1/tracks/t2').flush(track('t2', 'a1'));
-    http.expectOne('/api/v1/tracks/gone').flush(null, { status: 404, statusText: 'Not Found' });
-    http.expectOne('/api/v1/albums/a1').flush(album('a1'));
+    const tracks = http.expectOne((req) => req.url === '/api/v1/tracks/batch');
+    expect(tracks.request.params.getAll('ids')).toEqual(['t1', 't2', 'gone']);
+    tracks.flush([track('t1', 'a1', '00:03:00'), track('t2', 'a2')]);
+    const albums = http.expectOne((req) => req.url === '/api/v1/albums');
+    expect(albums.request.params.getAll('ids')).toEqual(['a1', 'a2']);
+    albums.flush([album('a2'), album('a1')]);
 
     const playlist = await result;
     expect(playlist.tracks.map((t) => t.id)).toEqual(['t1', 't2']);
-    expect(playlist.tracks[0].album).toEqual({ id: 'a1', name: 'Album a1' });
+    expect(playlist.tracks.map((t) => t.album.name)).toEqual(['Album a1', 'Album a2']);
     expect(playlist.tracks[0].cover).toBe('/images/cover-a1/image.webp');
     expect(playlist.cover).toBe('/images/g1/image.webp');
     expect(playlist.totalDurationSeconds).toBe(300);

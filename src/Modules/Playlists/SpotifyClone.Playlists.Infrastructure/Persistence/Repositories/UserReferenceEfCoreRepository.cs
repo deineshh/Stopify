@@ -25,6 +25,26 @@ internal sealed class UserReferenceEfCoreRepository(
             new UserReference(userId, name, avatarImageId),
             cancellationToken);
 
+    public async Task RenameAsync(
+        Guid userId,
+        string name,
+        CancellationToken cancellationToken = default)
+        => await _users
+        .Where(u => u.Id == userId)
+        .ExecuteUpdateAsync(
+            x => x.SetProperty(u => u.Name, name),
+            cancellationToken);
+
+    public async Task ChangeAvatarAsync(
+        Guid userId,
+        Guid? avatarImageId,
+        CancellationToken cancellationToken = default)
+        => await _users
+        .Where(u => u.Id == userId)
+        .ExecuteUpdateAsync(
+            x => x.SetProperty(u => u.AvatarImageId, avatarImageId),
+            cancellationToken);
+
     public async Task DeleteAsync(
         Guid userId,
         CancellationToken cancellationToken = default)

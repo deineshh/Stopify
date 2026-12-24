@@ -4,10 +4,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.AddTrackToQueue;
+using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ControlPlayback;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.GetQueue;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ListRecentlyPlayed;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ManipulatePlayback;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.RemoveTrackFromQueue;
+using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ReportVolume;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.SkipToNext;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.SkipToTrack;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.StartPlayback;
@@ -32,13 +34,15 @@ using SpotifyClone.Playlists.Application.Features.Playlists.Queries.List;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
-
+using SpotifyClone.Streaming.Application.Abstractions.Services.Models;
 using SpotifyClone.Streaming.Application.Errors;
 using SpotifyClone.Streaming.Application.Features.Mixes.Queries;
 using SpotifyClone.Streaming.Application.Features.Mixes.Queries.GetDetails;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.AddTrackToQueue;
+using SpotifyClone.Streaming.Application.Features.Playback.Commands.Control;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.Pause;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.RemoveTrackFromQueue;
+using SpotifyClone.Streaming.Application.Features.Playback.Commands.ReportVolume;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.Resume;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.SeekPosition;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.SkipToNext;
@@ -439,6 +443,61 @@ public sealed class PlaybackController(IMediator mediator)
             result.Value.DashUrl,
             result.Value.StartPositionMs,
             result.Value.TrackId));
+    }
+
+    [EndpointSummary("Control Playback on another device")]
+    [EndpointDescription("Remote control: tells the current User's device that has the Playback Session what to do. It changes the session itself, and the other devices get to know through the streaming hub.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    [HttpPost("control")]
+    public async Task<ActionResult> Control(
+        [FromBody] ControlPlaybackRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Result<ControlPlaybackCommandResult> result = await Mediator.Send(
+            new ControlPlaybackCommand(
+                request.DeviceId,
+                new PlaybackControl(request.Action, request.Value, request.TrackId, request.Target)),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result, HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return NoContent();
+    }
+
+    [EndpointSummary("Report Volume")]
+    [EndpointDescription("A device of the current User says how loud it is, so the others can show and change it. Ignored when it isn't online.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    [HttpPut("volume")]
+    public async Task<ActionResult> ReportVolume(
+        [FromBody] ReportDeviceVolumeRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Result<ReportDeviceVolumeCommandResult> result = await Mediator.Send(
+            new ReportDeviceVolumeCommand(request.DeviceId, request.Volume),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result, HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return NoContent();
     }
 
     [EndpointSummary("Resume Playback")]

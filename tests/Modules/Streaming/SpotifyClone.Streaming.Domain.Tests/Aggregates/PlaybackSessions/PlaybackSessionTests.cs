@@ -27,7 +27,7 @@ public sealed class PlaybackSessionTests
         session.TrackId.Should().Be(_first);
         session.IsPlaying.Should().BeTrue();
         session.Queue.UpcomingTracks.Should().Equal(_second, _third);
-        session.DomainEvents.Should().BeEmpty();
+        GetPlays(session).Should().BeEmpty();
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public sealed class PlaybackSessionTests
 
         // Assert
         session.ListenedMs.Should().Be(74_000);
-        session.DomainEvents.Should().BeEmpty();
+        GetPlays(session).Should().BeEmpty();
     }
 
     [Fact]
@@ -56,8 +56,7 @@ public sealed class PlaybackSessionTests
         session.SyncPosition(31_000, _deviceId);
 
         // Assert
-        TrackPlayedDomainEvent played = session.DomainEvents.Should().ContainSingle()
-            .Which.Should().BeOfType<TrackPlayedDomainEvent>().Subject;
+        TrackPlayedDomainEvent played = GetPlays(session).Should().ContainSingle().Subject;
         played.TrackId.Should().Be(_first);
         played.Context.Should().Be(_context);
     }
@@ -73,7 +72,7 @@ public sealed class PlaybackSessionTests
         session.SkipToNext(_deviceId);
 
         // Assert
-        session.DomainEvents.Should().BeEmpty();
+        GetPlays(session).Should().BeEmpty();
         session.TrackId.Should().Be(_second);
         session.ListenedMs.Should().Be(0);
     }
@@ -91,7 +90,7 @@ public sealed class PlaybackSessionTests
         session.SyncPosition(30_000, _deviceId);
 
         // Assert
-        session.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<TrackPlayedDomainEvent>();
+        GetPlays(session).Should().ContainSingle();
     }
 
     [Fact]
@@ -106,7 +105,7 @@ public sealed class PlaybackSessionTests
         session.SyncPosition(200_000, _deviceId);
 
         // Assert
-        session.DomainEvents.Should().BeEmpty();
+        GetPlays(session).Should().BeEmpty();
     }
 
     [Fact]
@@ -366,6 +365,71 @@ public sealed class PlaybackSessionTests
         // Assert
         restored.ToSnapshot().Should().BeEquivalentTo(session.ToSnapshot());
     }
+
+    public static TheoryData<string, Action<PlaybackSession, DeviceId>> Changes => new()
+    {
+        { "resume", (session, deviceId) => session.Resume(deviceId) },
+        { "play", (session, deviceId) => session.StartNewPlayback(
+            null, deviceId, PlaybackContext.Search(), DateTimeOffset.UtcNow, null, [TrackId.New()]) },
+        { "seek", (session, deviceId) => session.SeekTo(5000, deviceId) },
+        { "next", (session, deviceId) => session.SkipToNext(deviceId) },
+        { "previous", (session, deviceId) => session.SkipToPrevious(deviceId) },
+        { "shuffle", (session, deviceId) => session.ToggleShuffle(deviceId) },
+        { "repeat", (session, deviceId) => session.ToggleRepeatMode(deviceId) },
+        { "transfer", (session, deviceId) => session.TransferTo(deviceId, DateTimeOffset.UtcNow) },
+    };
+
+    [Theory]
+    [MemberData(nameof(Changes))]
+    public void Session_Should_RaisePlaybackChangedOnce(string name, Action<PlaybackSession, DeviceId> change)
+    {
+        // Arrange
+        PlaybackSession session = CreateSession();
+        session.Pause(_deviceId);
+        session.ClearDomainEvents();
+
+        // Act
+        change(session, _deviceId);
+
+        // Assert
+        session.DomainEvents.Should().ContainSingle(name)
+            .Which.Should().BeOfType<PlaybackChangedDomainEvent>()
+            .Which.DeviceId.Should().Be(_deviceId);
+    }
+
+    [Fact]
+    public void SyncPosition_Should_NotRaisePlaybackChanged()
+    {
+        // Arrange
+        PlaybackSession session = CreateSession();
+        session.ClearDomainEvents();
+
+        // Act
+        session.SyncPosition(5000, _deviceId);
+
+        // Assert
+        session.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Queue_Should_RaiseEvent_When_TrackIsAddedOrRemoved()
+    {
+        // Arrange
+        PlaybackSession session = CreateSession();
+        session.ClearDomainEvents();
+        var trackId = TrackId.New();
+
+        // Act
+        session.AddTrackToQueue(trackId);
+        session.RemoveTrackFromQueue(trackId);
+        session.RemoveTrackFromQueue(trackId);
+
+        // Assert
+        session.DomainEvents.Should().HaveCount(2).And.AllBeOfType<PlaybackQueueChangedDomainEvent>();
+    }
+
+    private static IEnumerable<TrackPlayedDomainEvent> GetPlays(PlaybackSession session)
+        => session.DomainEvents.OfType<TrackPlayedDomainEvent>();
 
     /// <summary>The session (a new one by default) as if its last update was that long ago.</summary>
     private PlaybackSession PlayingSince(TimeSpan time, PlaybackSession? session = null)

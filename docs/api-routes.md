@@ -170,7 +170,11 @@ Base URL: `/api/v1`
 | `POST`  | `/me/playback/play`            | Play an `album`, `playlist`, `artist`, `genre`, `mood`, `radio` (songs similar to a track), `mix` (made for the user) or `search` | `StartPlaybackRequest` | `StartPlaybackResponse` |
 | `GET`   | `/me/playback/devices`         | List the user's devices that are online | - | `DeviceSummary[]` |
 | `PUT`   | `/me/playback/device`          | Go on playing on another device (or this one) | `TransferPlaybackRequest` | `TransferPlaybackResponse` |
+| `POST`  | `/me/playback/control`         | Remote control: tell the device that's playing what to do | `ControlPlaybackRequest` | - |
+| `PUT`   | `/me/playback/volume`          | Say how loud this device is, for the others to show | `ReportDeviceVolumeRequest` | - |
 | `POST`  | `/me/playback/next`            | Play the next track, or jump ahead to one in the queue | `SkipToNextTrackRequest` | `SkipToTrackResponse` |
+
+A device listens to the SignalR hub `/hubs/streaming`: `ReceiveStartPlayback`, `ReceiveStopPlayback` and `ReceivePlaybackControl` tell it what to do; `ReceivePlaybackChanged` and `ReceiveDevicesChanged` say that there's something new to show.
 
 ### History & Likes
 

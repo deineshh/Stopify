@@ -32,6 +32,6 @@ internal sealed class ListDevicesQueryHandler(
 
         return new DeviceList([.. _connectedDevices
             .GetAllByUserId(userId)
-            .Select(d => new DeviceSummary(d.Id, d.Name, d.Type, IsActive: d.Id == session?.DeviceId))]);
+            .Select(d => new DeviceSummary(d.Id, d.Name, d.Type, IsActive: d.Id == session?.DeviceId, d.Volume))]);
     }
 }

@@ -10,6 +10,7 @@ public sealed class PlaybackContextTests
     [InlineData("album", PlaybackContext.AlbumType)]
     [InlineData("Playlist", PlaybackContext.PlaylistType)]
     [InlineData(" ARTIST ", PlaybackContext.ArtistType)]
+    [InlineData("radio", PlaybackContext.RadioType)]
     public void From_Should_CreateContext_When_ExternalIdIsGiven(string type, string expectedType)
     {
         // Arrange
@@ -29,6 +30,7 @@ public sealed class PlaybackContextTests
     [InlineData("playlist")]
     [InlineData("artist")]
     [InlineData("radio")]
+    [InlineData("podcast")]
     public void From_Should_ThrowException_When_ContextIsInvalid(string type)
     {
         // Act

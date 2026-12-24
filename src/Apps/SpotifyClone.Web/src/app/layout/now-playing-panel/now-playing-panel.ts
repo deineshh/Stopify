@@ -4,7 +4,6 @@ import { CdkMenuTrigger } from '@angular/cdk/menu';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { LayoutStore } from '@core/layout/layout.store';
 import { ToastService } from '@core/notifications/toast.service';
-import { PlaybackTarget } from '@data/models/player.models';
 import { Track } from '@data/models/catalog.models';
 import { FollowedArtists } from '@data/services/followed-artists.service';
 import { LikedSongs } from '@data/services/liked-songs.service';
@@ -49,11 +48,5 @@ export class NowPlayingPanel {
       return;
     }
     navigator.clipboard.writeText(url).then(() => this.toast.show('Link copied to clipboard'), failed);
-  }
-
-  /** Queue rows play the same album, playlist, artist or search from that song. */
-  protected rowTarget(track: Track): PlaybackTarget | null {
-    const context = this.player.context();
-    return context ? { ...context, trackId: track.id } : null;
   }
 }

@@ -22,6 +22,7 @@ import { PlayerService } from '@data/services/player.service';
 import { CdkContextMenuTrigger, CdkMenuTrigger } from '@angular/cdk/menu';
 import { LikedSongs } from '@data/services/liked-songs.service';
 import { TrackMenu, TrackMenuMove, TrackMenuPlaylist } from '../menus/track-menu';
+import { RowTapDirective } from '../../directives/row-tap.directive';
 import { DurationPipe } from '../../pipes/duration.pipe';
 import { ArtistNamesPipe } from '../../pipes/artist-names.pipe';
 
@@ -53,6 +54,7 @@ export interface TrackReorder {
     CdkDropList,
     CdkDrag,
     CdkDragPreview,
+    RowTapDirective,
     TrackMenu,
   ],
   templateUrl: './track-table.html',

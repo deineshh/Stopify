@@ -174,6 +174,33 @@ public sealed class PlaybackSession
     }
 
     /// <summary>
+    /// Jumps ahead to a track in the queue, skipping what's before it. Returns false when the
+    /// queue doesn't have it.
+    /// </summary>
+    public bool SkipAheadTo(TrackId trackId, DeviceId deviceId)
+    {
+        ArgumentNullException.ThrowIfNull(trackId);
+
+        if (DeviceId != deviceId)
+        {
+            throw new InvalidDeviceDomainException("You can't skip to another track on this device now.");
+        }
+
+        if (!Queue.PopUntil(trackId))
+        {
+            return false;
+        }
+
+        if (TrackId is not null)
+        {
+            Queue.PushToPrevious(TrackId);
+        }
+
+        SkipTo(trackId);
+        return true;
+    }
+
+    /// <summary>
     /// Moves to the previous track and returns true. With no history it restarts the current
     /// track instead and returns false.
     /// </summary>

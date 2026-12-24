@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using Hangfire;
 using MediatR;
 using Microsoft.AspNetCore.Builder;
@@ -9,6 +9,7 @@ using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Mappers;
 using SpotifyClone.Streaming.Application;
 using SpotifyClone.Streaming.Application.Abstractions;
+using SpotifyClone.Streaming.Application.Abstractions.Clients;
 using SpotifyClone.Streaming.Application.Abstractions.Data;
 using SpotifyClone.Streaming.Application.Abstractions.Repositories;
 using SpotifyClone.Streaming.Application.Abstractions.Services;
@@ -19,6 +20,7 @@ using SpotifyClone.Streaming.Domain.Aggregates.AudioAssets;
 using SpotifyClone.Streaming.Domain.Aggregates.ImageAssets;
 using SpotifyClone.Streaming.Domain.Aggregates.PlaybackHistoryEntries;
 using SpotifyClone.Streaming.Domain.Aggregates.PlaybackSessions;
+using SpotifyClone.Streaming.Infrastructure.Clients;
 using SpotifyClone.Streaming.Infrastructure.Media;
 using SpotifyClone.Streaming.Infrastructure.Notifications;
 using SpotifyClone.Streaming.Infrastructure.Persistence;
@@ -66,6 +68,8 @@ public static class StreamingModule
         services.AddScoped<IPlaybackSessionReadService, PlaybackSessionRedisReadService>();
         services.AddScoped<IPlaybackHistoryEntryReadService, PlaybackHistoryEntryEfCoreReadService>();
         services.AddScoped<IDomainExceptionMapper, StreamingDomainExceptionMapper>();
+
+        services.AddScoped<ICatalogModuleStreamingClient, CatalogModuleStreamingClient>();
 
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(StreamingTransactionalPipelineBehavior<,>));
         services.AddTransient<AudioConversionJob>();

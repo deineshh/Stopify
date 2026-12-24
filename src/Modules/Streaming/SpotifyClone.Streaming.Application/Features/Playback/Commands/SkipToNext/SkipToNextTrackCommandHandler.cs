@@ -44,7 +44,14 @@ internal sealed class SkipToNextTrackCommandHandler(
             return Result.Failure<SkipToNextTrackCommandResult>(PlaybackErrors.SessionNotFound);
         }
 
-        bool moved = session.SkipToNext(DeviceId.From(request.DeviceId));
+        var deviceId = DeviceId.From(request.DeviceId);
+        if (request.TrackId is not null &&
+            !session.SkipAheadTo(TrackId.From(request.TrackId.Value), deviceId))
+        {
+            return Result.Failure<SkipToNextTrackCommandResult>(PlaybackErrors.TrackNotInQueue);
+        }
+
+        bool moved = request.TrackId is not null || session.SkipToNext(deviceId);
         if (!moved || session.TrackId is null)
         {
             // End of the queue: the session is now paused on the last song, so save that.

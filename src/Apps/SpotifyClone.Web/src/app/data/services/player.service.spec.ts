@@ -79,6 +79,7 @@ describe('PlayerService', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    localStorage.clear();
     TestBed.inject(HttpTestingController).verify();
   });
 
@@ -144,12 +145,108 @@ describe('PlayerService', () => {
 
     // The song ending asks the server for the next one; nothing left → stop at its start.
     // (The server marks the session paused itself.)
+    player.toggleAutoplay();
     engine.ended.next();
     expectPost(http, 'next').flush(stream(null));
     expect(engine.pause).toHaveBeenCalled();
     expect(engine.seek).toHaveBeenLastCalledWith(0);
     expect(player.track()?.id).toBe('t2');
     http.expectNone('/api/v1/me/playback/pause');
+  });
+
+  it('goes on with similar songs when the queue ends', async () => {
+    const { player, http, engine } = signedIn();
+    player.play({ kind: 'album', id: 'a1' });
+    expectPost(http, 'play').flush(stream('t1'));
+    flushTrack(http, 't1');
+    await settle();
+
+    engine.ended.next();
+    expectPost(http, 'next').flush(stream(null));
+    const radio = expectPost(http, 'play');
+    expect(radio.request.body).toEqual({ deviceId: DEVICE, contextType: 'radio', contextExternalId: 't1', startTrackId: null });
+    radio.flush(stream('t8'));
+    flushTrack(http, 't8');
+    await settle();
+    expect(engine.load).toHaveBeenLastCalledWith('/audio/t8/media_0.m3u8', 0, true);
+    expect(player.context()).toEqual({ kind: 'radio', id: 't1' });
+    expect(engine.pause).not.toHaveBeenCalled();
+  });
+
+  it('stops quietly when there is nothing similar to go on with', async () => {
+    const { player, http, engine } = signedIn();
+    player.play({ kind: 'album', id: 'a1' });
+    expectPost(http, 'play').flush(stream('t1'));
+    flushTrack(http, 't1');
+    await settle();
+
+    player.next();
+    expectPost(http, 'next').flush(stream(null));
+    expectPost(http, 'play').flush({ title: 'Validation.TrackIds' }, { status: 400, statusText: 'Bad Request' });
+    expect(engine.pause).toHaveBeenCalled();
+    expect(engine.seek).toHaveBeenLastCalledWith(0);
+    expect(player.context()).toEqual({ kind: 'album', id: 'a1' });
+    expect(TestBed.inject(ToastService).current()).toBeFalsy();
+  });
+
+  it("starts the radio of the song that's playing without interrupting it", async () => {
+    const { player, http, engine } = signedIn();
+    player.play({ kind: 'album', id: 'a1' });
+    expectPost(http, 'play').flush(stream('t1'));
+    flushTrack(http, 't1');
+    await settle();
+    engine.load.mockClear();
+    engine.currentTime.set(61);
+    const revision = player.queueRevision();
+
+    player.startRadio(player.track()!);
+    const radio = expectPost(http, 'play');
+    expect(radio.request.body).toMatchObject({ contextType: 'radio', contextExternalId: 't1', startTrackId: 't1' });
+    radio.flush(stream('t1'));
+    const seek = http.expectOne('/api/v1/me/playback/seek');
+    expect(seek.request.body.positionMs).toBe(61_000);
+    seek.flush(null);
+    expect(engine.load).not.toHaveBeenCalled();
+    expect(player.context()).toEqual({ kind: 'radio', id: 't1' });
+    expect(player.queueRevision()).toBe(revision + 1);
+  });
+
+  it('jumps ahead in the queue, and says when the song is gone from it', async () => {
+    const { player, http } = signedIn();
+    player.play({ kind: 'album', id: 'a1' });
+    expectPost(http, 'play').flush(stream('t1'));
+    flushTrack(http, 't1');
+    await settle();
+    const queued = { ...player.track()!, id: 't5' };
+
+    player.skipTo(queued);
+    const next = expectPost(http, 'next');
+    expect(next.request.body.trackId).toBe('t5');
+    next.flush({ title: 'Playback.TrackNotInQueue' }, { status: 400, statusText: 'Bad Request' });
+    expect(TestBed.inject(ToastService).current()?.text).toBe("This song isn't in the queue any more.");
+    expect(player.queueRevision()).toBe(1);
+
+    player.removeFromQueue(queued);
+    http.expectOne((r) => r.method === 'DELETE' && r.url === '/api/v1/me/playback/queue/t5').flush(null);
+    expect(player.queueRevision()).toBe(2);
+
+    player.removeFromQueue(queued);
+    http
+      .expectOne((r) => r.method === 'DELETE' && r.url === '/api/v1/me/playback/queue/t5')
+      .flush({ title: 'Playback.NotAllowed' }, { status: 400, statusText: 'Bad Request' });
+    expect(TestBed.inject(ToastService).current()?.text).toBe('Removing songs from the queue is a Premium feature.');
+  });
+
+  it('never pauses from a tap on the song that is playing', async () => {
+    const { player, http, engine } = signedIn();
+    const target = { kind: 'album', id: 'a1', trackId: 't1' } as const;
+    player.playOrResume(target);
+    expectPost(http, 'play').flush(stream('t1'));
+    flushTrack(http, 't1');
+    await settle();
+    player.playOrResume(target);
+    expect(engine.pause).not.toHaveBeenCalled();
+    http.expectNone((r) => r.url.endsWith('/play'));
   });
 
   it('plays the song again when it ends with repeat one, instead of asking for the next', async () => {

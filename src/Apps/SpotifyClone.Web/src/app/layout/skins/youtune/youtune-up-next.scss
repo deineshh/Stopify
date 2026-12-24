@@ -30,6 +30,11 @@
   overflow-y: auto;
 }
 
+.yt-up-next__autoplay {
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  flex-shrink: 0;
+}
+
 .yt-up-next__empty {
   color: var(--color-text-muted);
   font-size: 0.875rem;

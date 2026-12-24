@@ -52,8 +52,9 @@ export class PlaybackApi {
     return this.http.patch<void>(this.url('/me/playback/seek'), { deviceId, positionMs: Math.round(positionMs) });
   }
 
-  next(deviceId: string): Observable<PlaybackStreamDto> {
-    return this.http.post<PlaybackStreamDto>(this.url('/me/playback/next'), { deviceId });
+  /** The next song, or `trackId` further down the queue. */
+  next(deviceId: string, trackId?: string): Observable<PlaybackStreamDto> {
+    return this.http.post<PlaybackStreamDto>(this.url('/me/playback/next'), { deviceId, trackId });
   }
 
   previous(deviceId: string): Observable<PlaybackStreamDto> {

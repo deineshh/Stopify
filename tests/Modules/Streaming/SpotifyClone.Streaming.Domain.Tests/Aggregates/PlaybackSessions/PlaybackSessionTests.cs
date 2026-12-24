@@ -122,6 +122,58 @@ public sealed class PlaybackSessionTests
     }
 
     [Fact]
+    public void SkipAheadTo_Should_DropSkippedTracks_And_KeepWhatUserQueued()
+    {
+        // Arrange
+        PlaybackSession session = CreateSession();
+        var queued = TrackId.New();
+        session.AddTrackToQueue(queued);
+
+        // Act
+        bool moved = session.SkipAheadTo(_third, _deviceId);
+
+        // Assert
+        moved.Should().BeTrue();
+        session.TrackId.Should().Be(_third);
+        session.Queue.UpcomingTracks.Should().Equal(queued);
+        session.Queue.PreviousTracks.Should().Equal(_first);
+        session.DomainEvents.OfType<NewPlaybackStartedDomainEvent>().Last().TrackId.Should().Be(_third);
+    }
+
+    [Fact]
+    public void SkipAheadTo_Should_PlayQueuedTrack_And_KeepContext()
+    {
+        // Arrange
+        PlaybackSession session = CreateSession();
+        var skipped = TrackId.New();
+        var queued = TrackId.New();
+        session.AddTrackToQueue(skipped);
+        session.AddTrackToQueue(queued);
+
+        // Act
+        session.SkipAheadTo(queued, _deviceId);
+
+        // Assert
+        session.TrackId.Should().Be(queued);
+        session.Queue.UpcomingTracks.Should().Equal(_second, _third);
+    }
+
+    [Fact]
+    public void SkipAheadTo_Should_ChangeNothing_When_TrackIsNotInQueue()
+    {
+        // Arrange
+        PlaybackSession session = CreateSession();
+
+        // Act
+        bool moved = session.SkipAheadTo(TrackId.New(), _deviceId);
+
+        // Assert
+        moved.Should().BeFalse();
+        session.TrackId.Should().Be(_first);
+        session.Queue.UpcomingTracks.Should().Equal(_second, _third);
+    }
+
+    [Fact]
     public void SkipToPrevious_Should_GoBack_And_KeepCurrentTrackNext()
     {
         // Arrange

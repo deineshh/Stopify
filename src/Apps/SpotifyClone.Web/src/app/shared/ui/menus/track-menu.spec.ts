@@ -103,7 +103,14 @@ describe('TrackMenu (through TrackTable)', () => {
     await rightClick(row);
     expect(menus().length).toBe(1);
     expect(menus()[0].getAttribute('role')).toBe('menu');
-    expect(labels(menus()[0])).toEqual(['Add to playlist', 'Save to your Liked Songs', 'Add to queue', 'Go to artist', 'Go to album']);
+    expect(labels(menus()[0])).toEqual([
+      'Add to playlist',
+      'Save to your Liked Songs',
+      'Add to queue',
+      'Go to song radio',
+      'Go to artist',
+      'Go to album',
+    ]);
   });
 
   it("edits the lyrics of the user's own songs", async () => {
@@ -203,7 +210,15 @@ describe('TrackMenu (through TrackTable)', () => {
     host.reorderable.set(true);
     fixture.detectChanges();
     await rightClick(el.querySelectorAll<HTMLElement>('.track-table__track')[0]);
-    expect(labels(menus()[0])).toEqual(['Add to playlist', 'Save to your Liked Songs', 'Move down', 'Add to queue', 'Go to artist', 'Go to album']);
+    expect(labels(menus()[0])).toEqual([
+      'Add to playlist',
+      'Save to your Liked Songs',
+      'Move down',
+      'Add to queue',
+      'Go to song radio',
+      'Go to artist',
+      'Go to album',
+    ]);
     item(menus()[0], 'Move down').click();
     expect(host.moves).toEqual([{ trackId: 't1', from: 0, to: 1 }]);
 

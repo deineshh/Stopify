@@ -37,4 +37,13 @@ public interface ITrackReadService
     Task<IReadOnlyList<Guid>> GetPublishedIdsByArtistAsync(
         ArtistId artistId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Published tracks (none of a banned artist) by how much they have in common with this one:
+    /// artists count the most, then genres, then moods. The newest first among equals.
+    /// </summary>
+    Task<IReadOnlyList<SimilarTrack>> ListSimilarAsync(
+        TrackId id,
+        int limit,
+        CancellationToken cancellationToken = default);
 }

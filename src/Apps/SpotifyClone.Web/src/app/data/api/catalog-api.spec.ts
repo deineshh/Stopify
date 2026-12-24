@@ -65,6 +65,14 @@ describe('CatalogApi', () => {
     expect((await top).map((track) => track.id)).toEqual(['t1']);
   });
 
+  it('asks for songs like another one', async () => {
+    const related = firstValueFrom(api.relatedTracks('t1', 20));
+    const request = http.expectOne((req) => req.url === '/api/v1/tracks/t1/related');
+    expect(request.request.params.get('limit')).toBe('20');
+    request.flush([{ id: 't2' }]);
+    expect((await related).map((track) => track.id)).toEqual(['t2']);
+  });
+
   it('hits the detail, me and search endpoints', () => {
     api.playlist('p1').subscribe();
     api.myPlaylists().subscribe();

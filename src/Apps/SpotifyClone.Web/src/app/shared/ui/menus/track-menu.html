@@ -48,7 +48,17 @@
       <fa-icon class="menu__icon" [icon]="['fas', 'list-ul']" />
       <span class="menu__label">Add to queue</span>
     </button>
+    @if (inQueue()) {
+      <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="removeFromQueue(track)">
+        <fa-icon class="menu__icon" [icon]="['fas', 'trash-can']" />
+        <span class="menu__label">Remove from queue</span>
+      </button>
+    }
     <hr class="menu__divider" />
+    <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="startRadio(track)">
+      <fa-icon class="menu__icon" [icon]="['fas', 'tower-broadcast']" />
+      <span class="menu__label">{{ radioLabel() }}</span>
+    </button>
     @if (track.artists.length > 1) {
       <button
         class="menu__item"

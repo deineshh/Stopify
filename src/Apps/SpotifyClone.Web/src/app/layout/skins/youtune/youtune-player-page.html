@@ -30,12 +30,30 @@
     >
       Lyrics
     </button>
+    <button
+      class="yt-page__tab"
+      role="tab"
+      type="button"
+      id="yt-page-related-tab"
+      aria-controls="yt-page-panel"
+      [attr.aria-selected]="tab() === 'related'"
+      [disabled]="!track"
+      (click)="tab.set('related')"
+    >
+      Related
+    </button>
   </div>
   <div class="yt-page__panel" role="tabpanel" id="yt-page-panel" [attr.aria-labelledby]="'yt-page-' + tab() + '-tab'">
-    @if (tab() === 'lyrics') {
-      <app-lyrics-view class="yt-page__lyrics" />
-    } @else {
-      <app-youtune-up-next class="yt-page__up-next" />
+    @switch (tab()) {
+      @case ('up-next') {
+        <app-youtune-up-next class="yt-page__up-next" />
+      }
+      @case ('lyrics') {
+        <app-lyrics-view class="yt-page__lyrics" />
+      }
+      @case ('related') {
+        <app-youtune-related class="yt-page__up-next" />
+      }
     }
   </div>
 </div>

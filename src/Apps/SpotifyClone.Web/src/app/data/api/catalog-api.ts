@@ -114,6 +114,13 @@ export class CatalogApi {
     );
   }
 
+  /** Songs with the same artists, genres or moods, the most similar first (at most 100). */
+  relatedTracks(id: string, limit: number): Observable<TrackSummaryDto[]> {
+    return this.http.get<TrackSummaryDto[]>(this.url(`/tracks/${encodeURIComponent(id)}/related`), {
+      params: toParams({ limit }),
+    });
+  }
+
   genres(page: PageRequest = {}): Observable<Page<GenreSummaryDto>> {
     return this.list<GenreSummaryDto>('/genres', {}, page);
   }

@@ -15,6 +15,7 @@ import { PageState } from '@shared/ui/page-state/page-state';
 import { CdkContextMenuTrigger, CdkMenuTrigger } from '@angular/cdk/menu';
 import { TrackMenu } from '@shared/ui/menus/track-menu';
 import { PlayButton } from '@shared/ui/play-button/play-button';
+import { RowTapDirective } from '@shared/directives/row-tap.directive';
 import { SingleRowDirective } from '@shared/directives/single-row.directive';
 import { DurationPipe } from '@shared/pipes/duration.pipe';
 import { ArtistNamesPipe } from '@shared/pipes/artist-names.pipe';
@@ -43,6 +44,7 @@ interface CardSection {
     TrackMenu,
     MediaCard,
     PlayButton,
+    RowTapDirective,
     SingleRowDirective,
     DurationPipe,
     ArtistNamesPipe,

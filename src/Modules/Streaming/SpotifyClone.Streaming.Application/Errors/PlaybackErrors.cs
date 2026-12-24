@@ -12,6 +12,10 @@ public static class PlaybackErrors
         "Playback.EmptyQueue",
         "Playback Queue must have at least one track.");
 
+    public static readonly Error TrackNotInQueue = new(
+        "Playback.TrackNotInQueue",
+        "The track isn't in the queue any more.");
+
     public static readonly Error InvalidDevice = new(
         "Playback.InvalidDevice",
         "The provided device is invalid.");

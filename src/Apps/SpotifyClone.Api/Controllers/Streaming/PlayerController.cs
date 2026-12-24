@@ -8,6 +8,7 @@ using SpotifyClone.Api.Contracts.v1.Streaming.Playback.GetQueue;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ListRecentlyPlayed;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ManipulatePlayback;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.RemoveTrackFromQueue;
+using SpotifyClone.Api.Contracts.v1.Streaming.Playback.SkipToNext;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.SkipToTrack;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.StartPlayback;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ToggleRepeatMode;
@@ -47,6 +48,8 @@ using SpotifyClone.Streaming.Application.Features.Playback.Queries;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries.GetDetails;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries.GetQueue;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries.ListRecentlyPlayed;
+using SpotifyClone.Streaming.Application.Features.Radio.Queries;
+using SpotifyClone.Streaming.Application.Features.Radio.Queries.GetTrackRadio;
 using SpotifyClone.Streaming.Domain.Aggregates.PlaybackSessions.Enums;
 using SpotifyClone.Streaming.Domain.ValueObjects;
 
@@ -60,7 +63,7 @@ public sealed class PlaybackController(IMediator mediator)
     private const int MaxArtistTracks = 100;
 
     [EndpointSummary("Start Playback")]
-    [EndpointDescription("With the current User, modifies an existing Playback session or create a new one. An Artist plays their most played Tracks.")]
+    [EndpointDescription("With the current User, modifies an existing Playback session or create a new one. An Artist plays their most played Tracks, a Radio plays Tracks similar to one.")]
     [ProducesResponseType(typeof(StartPlaybackResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -491,7 +494,7 @@ public sealed class PlaybackController(IMediator mediator)
     }
 
     [EndpointSummary("Skip to next Track")]
-    [EndpointDescription("Skips the Playback to the next Track in the Queue.")]
+    [EndpointDescription("Skips the Playback to the next Track in the Queue, or jumps ahead to the given one.")]
     [ProducesResponseType(typeof(SkipToTrackResponse), StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -500,7 +503,7 @@ public sealed class PlaybackController(IMediator mediator)
     [Authorize(Roles = UserRoles.Listener)]
     [HttpPost("next")]
     public async Task<ActionResult> SkipToNext(
-        [FromBody] ManipulatePlaybackRequest request,
+        [FromBody] SkipToNextTrackRequest request,
         CancellationToken cancellationToken = default)
     {
         Result<SkipToNextTrackCommandResult> skipToNextResult;
@@ -508,8 +511,9 @@ public sealed class PlaybackController(IMediator mediator)
 
         while (true)
         {
+            // Only the first skip jumps ahead. If that song can't be played, the one after it is.
             skipToNextResult = await Mediator.Send(
-                new SkipToNextTrackCommand(request.DeviceId),
+                new SkipToNextTrackCommand(request.DeviceId, triedTrackIds.Count == 0 ? request.TrackId : null),
                 cancellationToken);
             if (skipToNextResult.IsFailure)
             {
@@ -765,6 +769,8 @@ public sealed class PlaybackController(IMediator mediator)
                 context.ExternalId!.Value, cancellationToken),
             PlaybackContext.ArtistType => await GetTracksByArtistContextTypeAsync(
                 context.ExternalId!.Value, cancellationToken),
+            PlaybackContext.RadioType => await GetTracksByRadioContextTypeAsync(
+                context.ExternalId!.Value, startTrackId, cancellationToken),
             PlaybackContext.SearchType => await GetTracksBySearchContextTypeAsync(
                 startTrackId!.Value, searchTrackIds, cancellationToken),
             _ => Result.Failure<IEnumerable<Guid>>(PlaybackErrors.InvalidContext),
@@ -814,6 +820,25 @@ public sealed class PlaybackController(IMediator mediator)
         }
 
         return tracksResult.Value.ToList();
+    }
+
+    /// <summary>A radio plays the start track first (if there is one), then similar songs.</summary>
+    private async Task<Result<IEnumerable<Guid>>> GetTracksByRadioContextTypeAsync(
+        Guid contextExternalId,
+        Guid? startTrackId,
+        CancellationToken cancellationToken = default)
+    {
+        Result<RadioTrackIdList> radioResult = await Mediator.Send(
+            new GetTrackRadioQuery(contextExternalId),
+            cancellationToken);
+        if (radioResult.IsFailure)
+        {
+            return Result.Failure<IEnumerable<Guid>>(radioResult.Errors);
+        }
+
+        return startTrackId is null
+            ? radioResult.Value.TrackIds.ToList()
+            : radioResult.Value.TrackIds.Prepend(startTrackId.Value).Distinct().ToList();
     }
 
     /// <summary>

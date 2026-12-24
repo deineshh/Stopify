@@ -6,6 +6,7 @@ using SpotifyClone.Catalog.Application.Features.Moods.Queries;
 using SpotifyClone.Catalog.Application.Features.Tracks.Queries;
 using SpotifyClone.Catalog.Application.Models;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums.ValueObjects;
+using SpotifyClone.Catalog.Domain.Aggregates.Artists.Enums;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists.ValueObjects;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks.Enums;
@@ -431,6 +432,58 @@ internal sealed class TrackEfCoreReadService(
         .ThenByDescending(t => t.CreatedAtUtc)
         .Select(t => t.Id.Value)
         .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<SimilarTrack>> ListSimilarAsync(
+        TrackId id,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        var track = await _context.Tracks
+            .AsNoTracking()
+            .Where(t => t.Id == id)
+            .Select(t => new
+            {
+                MainArtistIds = t.MainArtists.ToList(),
+                FeaturedArtistIds = t.FeaturedArtists.ToList(),
+                GenreIds = t.Genres.ToList(),
+                MoodIds = t.Moods.ToList(),
+            })
+            .SingleAsync(cancellationToken);
+
+        List<Guid> artistIds = [.. track.MainArtistIds.Concat(track.FeaturedArtistIds).Select(a => a.Value)];
+        List<Guid> genreIds = [.. track.GenreIds.Select(g => g.Value)];
+        List<Guid> moodIds = [.. track.MoodIds.Select(m => m.Value)];
+
+        List<Guid> bannedArtistIds = await _context.Artists
+            .AsNoTracking()
+            .Where(a => a.Status == ArtistStatus.Banned)
+            .Select(a => a.Id.Value)
+            .ToListAsync(cancellationToken);
+
+        var similar = await _context.Tracks
+            .AsNoTracking()
+            .Where(t => t.Id != id && t.Status == TrackStatus.Published)
+            .Where(t => !t.MainArtists.Any(a => bannedArtistIds.Contains(a.Value)))
+            .Select(t => new
+            {
+                t.Id,
+                t.CreatedAtUtc,
+                MainArtistIds = t.MainArtists.ToList(),
+                Score =
+                    3 * (t.MainArtists.Count(a => artistIds.Contains(a.Value)) + t.FeaturedArtists.Count(a => artistIds.Contains(a.Value)))
+                    + 2 * t.Genres.Count(g => genreIds.Contains(g.Value))
+                    + t.Moods.Count(m => moodIds.Contains(m.Value)),
+            })
+            .OrderByDescending(t => t.Score)
+            .ThenByDescending(t => t.CreatedAtUtc)
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+
+        return [.. similar.Select(t => new SimilarTrack(
+            t.Id.Value,
+            [.. t.MainArtistIds.Select(a => a.Value)],
+            t.Score))];
+    }
 
     public async Task<IEnumerable<TrackSummary>> GetAllByIdsAsync(
         IEnumerable<TrackId> ids,

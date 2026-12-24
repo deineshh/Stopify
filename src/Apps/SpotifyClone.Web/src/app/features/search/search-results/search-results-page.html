@@ -61,6 +61,7 @@
                 [cdkContextMenuTriggerData]="{ $implicit: song }"
                 (cdkContextMenuOpened)="menuSongId.set(song.id)"
                 (cdkContextMenuClosed)="menuClosed(song.id)"
+                (appRowTap)="player.playOrResume(target)"
               >
                 <div class="search-results__songs-item--left-group">
                   <div class="search-results__songs-item--cover-group" [title]="'Play ' + byline">

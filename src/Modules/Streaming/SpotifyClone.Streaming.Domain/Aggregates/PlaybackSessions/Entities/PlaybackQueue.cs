@@ -139,6 +139,23 @@ public sealed class PlaybackQueue : Entity<PlaybackQueueId, Guid>
         return nextTrack;
     }
 
+    /// <summary>
+    /// Takes a track that plays later out of the queue and drops what would play before it, or
+    /// returns false when it isn't there. Songs the user queued stay when the track is from the context.
+    /// </summary>
+    internal bool PopUntil(TrackId trackId)
+    {
+        List<TrackId> tracks = _queuedTracks.Contains(trackId) ? _queuedTracks : _currentTracks;
+        int index = tracks.IndexOf(trackId);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        tracks.RemoveRange(0, index + 1);
+        return true;
+    }
+
     internal void PushToPrevious(TrackId finishedTrackId)
     {
         _previousTracks.Remove(finishedTrackId);

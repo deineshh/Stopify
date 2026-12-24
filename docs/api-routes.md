@@ -55,6 +55,7 @@ Base URL: `/api/v1`
 | `POST`   | `/tracks`                               | Create a new track           | `CreateTrackRequest`                | `CreateTrackResponse`                |
 | `GET`    | `/tracks/{id}`                          | Get track details            | -                                   | `TrackDetails`                       |
 | `GET`    | `/tracks/batch?ids={id}&ids={id}`       | Get up to 100 tracks, in order | -                                 | `TrackSummary[]`                     |
+| `GET`    | `/tracks/{id}/related?limit={n}`        | List similar tracks          | -                                   | `TrackSummary[]`                     |
 | `DELETE` | `/tracks/{id}`                          | Delete a track               | -                                   | -                                    |
 | `POST`   | `/tracks/unlink-audio-file`             | Unlink track from audio file | -                                   | -                                    |
 | `PATCH`  | `/tracks/{id}/correct-title`            | Correct track title          | `CorrectTrackTitleRequest`          | -                                    |
@@ -164,6 +165,8 @@ Base URL: `/api/v1`
 | `POST`  | `/streaming/playback/end`      | End playback session     | `EndPlaybackRequest`            | `EndPlaybackResponse`            |
 | `PATCH` | `/streaming/playback/position` | Update playback progress | `UpdatePlaybackPositionRequest` | `UpdatePlaybackPositionResponse` |
 | `GET`   | `/streaming/playback/session`  | Get current session info | -                               | `GetPlaybackSessionResponse`     |
+| `POST`  | `/me/playback/play`            | Play an `album`, `playlist`, `artist`, `radio` (songs similar to a track) or `search` | `StartPlaybackRequest` | `StartPlaybackResponse` |
+| `POST`  | `/me/playback/next`            | Play the next track, or jump ahead to one in the queue | `SkipToNextTrackRequest` | `SkipToTrackResponse` |
 
 ### History & Likes
 

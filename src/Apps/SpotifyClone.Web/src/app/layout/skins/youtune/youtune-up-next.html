@@ -8,10 +8,10 @@
 
 <div class="yt-up-next__queue" role="list">
   @if (track) {
-    <app-sidebar-track-row role="listitem" [track]="track" [current]="true" />
+    <app-sidebar-track-row role="listitem" [track]="track" [current]="true" [menu]="currentMenu" />
   }
   @for (queued of nowPlaying.queue(); track $index) {
-    <app-sidebar-track-row role="listitem" [track]="queued" [target]="rowTarget(queued)" />
+    <app-sidebar-track-row role="listitem" queued [track]="queued" [menu]="queueMenu" />
   }
 </div>
 @if (!track) {
@@ -19,3 +19,9 @@
 } @else if (!nowPlaying.queue().length && !nowPlaying.queueLoading()) {
   <p class="yt-up-next__empty">Nothing else in the queue.</p>
 }
+@if (track) {
+  <app-autoplay-toggle class="yt-up-next__autoplay" />
+}
+
+<app-track-menu #currentMenu />
+<app-track-menu #queueMenu inQueue />

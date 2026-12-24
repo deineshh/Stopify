@@ -22,6 +22,8 @@ const RESTART_THRESHOLD_SECONDS = 3;
 /** As many as the API queues when an artist is played. */
 const MAX_ARTIST_TRACKS = 100;
 const VOLUME_KEY = 'stopify.volume';
+const AUTOPLAY_KEY = 'stopify.autoplay';
+const NO_STREAM: PlaybackStreamDto = { hlsUrl: null, dashUrl: null, startPositionMs: null, trackId: null };
 
 /**
  * The player. The playback session (current track, queue, shuffle, repeat, active device) lives
@@ -50,6 +52,8 @@ export class PlayerService {
   /** The session's shuffle on the server; null while there's no session (a new one starts unshuffled). */
   private serverShuffle: boolean | null = null;
   readonly repeat = signal<RepeatMode>('off');
+  /** Go on with similar songs when the queue ends. Remembered on this device. */
+  readonly autoplay = signal(readStoredAutoplay());
   /** Bumped when a song is queued from here, so the queue panel reloads. */
   readonly queueRevision = signal(0);
 
@@ -83,8 +87,9 @@ export class PlayerService {
   constructor() {
     effect(() => {
       this.engine.setVolume(this.effectiveVolume() / 100);
-      storeVolume(this.volume());
+      store(VOLUME_KEY, String(this.volume()));
     });
+    effect(() => store(AUTOPLAY_KEY, String(this.autoplay())));
 
     // Restore the session when someone signs in; forget it on sign-out.
     effect(() => {
@@ -142,6 +147,15 @@ export class PlayerService {
     }
   }
 
+  /** A tap on a song: plays it, or goes on with it if it's paused. It never pauses. */
+  playOrResume(target: PlaybackTarget): void {
+    if (this.isCurrentTarget(target)) {
+      this.resume();
+    } else {
+      this.play(target);
+    }
+  }
+
   play(target: PlaybackTarget): void {
     if (!this.auth.isAuthenticated()) {
       void this.router.navigate(['/login'], { queryParams: { redirect: this.router.url } });
@@ -179,10 +193,38 @@ export class PlayerService {
     }
   }
 
+  /** Plays songs similar to `track` after it. If it's playing already, it just goes on. */
+  startRadio(track: Track): void {
+    const radio = { kind: 'radio', id: track.id, trackId: track.id } as const;
+    if (this.track()?.id !== track.id || !this.engine.hasSource()) {
+      this.play(radio);
+      return;
+    }
+    this.loading?.unsubscribe();
+    this.loading = this.start(radio)
+      .pipe(switchMap(() => this.api.seek(this.deviceId, this.engine.currentTime() * 1000)))
+      .subscribe({
+        next: () => {
+          this.context.set(toContext(radio));
+          this.queueRevision.update((revision) => revision + 1);
+          if (!this.isPlaying()) {
+            void this.engine.play();
+          }
+          this.toast.show('Similar songs play next.');
+        },
+        error: (error: unknown) => this.toast.show(playbackErrorMessage(error)),
+      });
+  }
+
   next(): void {
     if (this.track()) {
-      this.run(this.onThisDevice(() => this.api.next(this.deviceId)));
+      this.run(this.onThisDevice(() => this.api.next(this.deviceId)), { whenEmpty: () => this.playSimilar() });
     }
+  }
+
+  /** Jumps ahead to a song in the queue; the ones before it are skipped. */
+  skipTo(track: Track): void {
+    this.run(this.onThisDevice(() => this.api.next(this.deviceId, track.id)));
   }
 
   previous(): void {
@@ -193,7 +235,7 @@ export class PlayerService {
       this.seekTo(0);
       return;
     }
-    this.run(this.onThisDevice(() => this.api.previous(this.deviceId)), { restartWhenEmpty: true });
+    this.run(this.onThisDevice(() => this.api.previous(this.deviceId)), { whenEmpty: () => this.seekTo(0) });
   }
 
   /** While dragging the progress slider (0–100): moves the thumb and the time, not the audio. */
@@ -234,6 +276,10 @@ export class PlayerService {
     }
   }
 
+  toggleAutoplay(): void {
+    this.autoplay.update((on) => !on);
+  }
+
   /** Plays `track` after the current song. The queue belongs to a session, so something must be playing. */
   addToQueue(track: Track): void {
     if (!this.auth.isAuthenticated()) {
@@ -255,6 +301,21 @@ export class PlayerService {
           apiError.isNetworkError ? "Couldn't reach Stopify. Check your connection." : "Couldn't add this song to the queue.",
         );
       },
+    });
+  }
+
+  removeFromQueue(track: Track): void {
+    this.api.removeFromQueue(track.id).subscribe({
+      next: () => {
+        this.queueRevision.update((revision) => revision + 1);
+        this.toast.show('Removed from queue.');
+      },
+      error: (error: unknown) =>
+        this.toast.show(
+          toApiError(error).has('Playback.NotAllowed')
+            ? 'Removing songs from the queue is a Premium feature.'
+            : "Couldn't remove this song from the queue.",
+        ),
     });
   }
 
@@ -313,22 +374,46 @@ export class PlayerService {
   }
 
   /** Plays the stream a play/next/previous call returns; the latest call wins. */
-  private run(request: Observable<PlaybackStreamDto>, options: { restartWhenEmpty?: boolean } = {}): void {
+  private run(request: Observable<PlaybackStreamDto>, options: { whenEmpty?: () => void } = {}): void {
     this.loading?.unsubscribe();
     this.loading = request.subscribe({
       next: (stream) => {
         if (stream.trackId && stream.hlsUrl) {
           this.startStream(stream.trackId, stream.hlsUrl, (stream.startPositionMs ?? 0) / 1000);
-        } else if (options.restartWhenEmpty) {
-          this.seekTo(0);
         } else {
-          // End of the queue: stop at the start of the last song (the API marks the session paused).
-          this.engine.pause();
-          this.engine.seek(0);
+          (options.whenEmpty ?? (() => this.stopAtStart()))();
         }
       },
-      error: (error: unknown) => this.toast.show(playbackErrorMessage(error)),
+      error: (error: unknown) => {
+        this.toast.show(playbackErrorMessage(error));
+        if (toApiError(error).has('Playback.TrackNotInQueue')) {
+          this.queueRevision.update((revision) => revision + 1);
+        }
+      },
     });
+  }
+
+  /** The queue ended: with autoplay on, songs similar to the last one go on. */
+  private playSimilar(): void {
+    const track = this.track();
+    if (!track || !this.autoplay()) {
+      this.stopAtStart();
+      return;
+    }
+    const radio = { kind: 'radio', id: track.id } as const;
+    this.run(
+      this.start(radio).pipe(
+        tap(() => this.context.set(radio)),
+        // Nothing else to play.
+        catchError(() => of(NO_STREAM)),
+      ),
+    );
+  }
+
+  /** The end of the queue: back at the start of the last song (the API marks the session paused). */
+  private stopAtStart(): void {
+    this.engine.pause();
+    this.engine.seek(0);
   }
 
   /**
@@ -429,6 +514,8 @@ export class PlayerService {
         return this.catalog.playlist(id).pipe(map((playlist) => playlist.tracks.map((track) => track.id)));
       case 'artist':
         return this.catalog.artistTopTracks(id, MAX_ARTIST_TRACKS).pipe(map((tracks) => tracks.map((track) => track.id)));
+      case 'radio':
+        return of([]); // Its order is random already.
     }
   }
 
@@ -470,7 +557,7 @@ export class PlayerService {
 
   private restoreContext({ contextType, contextExternalId }: PlaybackSessionDto, trackId: string): void {
     const kind = contextType.toLowerCase();
-    if (kind === 'album' || kind === 'playlist' || kind === 'artist') {
+    if (kind === 'album' || kind === 'playlist' || kind === 'artist' || kind === 'radio') {
       this.context.set(contextExternalId ? { kind, id: contextExternalId } : null);
       return;
     }
@@ -539,6 +626,9 @@ function playbackErrorMessage(error: unknown): string {
   if (apiError.status === 404) {
     return "This song isn't available right now.";
   }
+  if (apiError.has('Playback.TrackNotInQueue')) {
+    return "This song isn't in the queue any more.";
+  }
   if (apiError.has('Playback.EmptyQueue') || apiError.has('Validation.TrackIds')) {
     return 'There is nothing to play here yet.';
   }
@@ -554,10 +644,19 @@ function readStoredVolume(): number {
   }
 }
 
-function storeVolume(volume: number): void {
+/** On, unless it was turned off here. */
+function readStoredAutoplay(): boolean {
   try {
-    globalThis.localStorage?.setItem(VOLUME_KEY, String(volume));
+    return globalThis.localStorage?.getItem(AUTOPLAY_KEY) !== 'false';
   } catch {
-    // Storage full or blocked: the volume just isn't remembered.
+    return true;
+  }
+}
+
+function store(key: string, value: string): void {
+  try {
+    globalThis.localStorage?.setItem(key, value);
+  } catch {
+    // Storage full or blocked: it just isn't remembered.
   }
 }

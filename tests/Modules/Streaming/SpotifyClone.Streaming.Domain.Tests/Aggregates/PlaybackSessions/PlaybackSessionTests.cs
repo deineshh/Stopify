@@ -236,6 +236,45 @@ public sealed class PlaybackSessionTests
     }
 
     [Fact]
+    public void TransferTo_Should_GoOnFromWhereTheSongIsNow()
+    {
+        // Arrange
+        PlaybackSession session = CreateSession();
+        var otherDeviceId = DeviceId.New();
+        session.SyncPosition(60_000, _deviceId);
+
+        // Act
+        session.TransferTo(otherDeviceId, session.UpdatedAtUtc.AddSeconds(4));
+
+        // Assert
+        session.DeviceId.Should().Be(otherDeviceId);
+        session.IsPlaying.Should().BeTrue();
+        session.CurrentPositionMs.Should().Be(64_000);
+        session.Queue.UpcomingTracks.Should().Equal(_second, _third);
+    }
+
+    [Theory]
+    [InlineData(false, 4)]
+    [InlineData(true, 3600)]
+    public void TransferTo_Should_KeepPosition_When_NothingHasBeenPlaying(bool isPlaying, int secondsLater)
+    {
+        // Arrange
+        PlaybackSession session = CreateSession();
+        session.SyncPosition(60_000, _deviceId);
+        if (!isPlaying)
+        {
+            session.Pause(_deviceId);
+        }
+
+        // Act
+        session.TransferTo(DeviceId.New(), session.UpdatedAtUtc.AddSeconds(secondsLater));
+
+        // Assert
+        session.CurrentPositionMs.Should().Be(60_000);
+        session.IsPlaying.Should().BeTrue();
+    }
+
+    [Fact]
     public void FromSnapshot_Should_RestoreSession()
     {
         // Arrange

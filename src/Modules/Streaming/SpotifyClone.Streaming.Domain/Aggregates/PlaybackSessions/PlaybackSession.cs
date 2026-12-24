@@ -13,6 +13,9 @@ namespace SpotifyClone.Streaming.Domain.Aggregates.PlaybackSessions;
 public sealed class PlaybackSession
     : AggregateRoot<PlaybackSessionId, Guid>
 {
+    /// <summary>Players report their position every 10 seconds; one quiet for longer has stopped.</summary>
+    private static readonly TimeSpan _maxSilence = TimeSpan.FromSeconds(15);
+
     public UserId UserId { get; private set; } = null!;
     public TrackId? TrackId { get; private set; }
     public DeviceId DeviceId { get; private set; } = null!;
@@ -125,6 +128,25 @@ public sealed class PlaybackSession
         UpdatedAtUtc = DateTimeOffset.UtcNow.ToUniversalTime();
     }
 
+    /// <summary>
+    /// Goes on playing on a device from where the song is now: the last known position plus the
+    /// time it has been playing since.
+    /// </summary>
+    public void TransferTo(DeviceId deviceId, DateTimeOffset nowUtc)
+    {
+        ArgumentNullException.ThrowIfNull(deviceId);
+
+        TimeSpan sinceUpdate = nowUtc - UpdatedAtUtc;
+        if (IsPlaying && sinceUpdate > TimeSpan.Zero && sinceUpdate <= _maxSilence)
+        {
+            CurrentPositionMs += (int)sinceUpdate.TotalMilliseconds;
+        }
+
+        DeviceId = deviceId;
+        IsPlaying = true;
+        UpdatedAtUtc = nowUtc.ToUniversalTime();
+    }
+
     public void SyncPosition(int positionMs, DeviceId deviceId)
     {
         if (DeviceId != deviceId)
@@ -133,6 +155,7 @@ public sealed class PlaybackSession
         }
 
         CurrentPositionMs = positionMs;
+        UpdatedAtUtc = DateTimeOffset.UtcNow;
     }
 
     public void SeekTo(int positionMs, DeviceId deviceId)
@@ -143,6 +166,7 @@ public sealed class PlaybackSession
         }
 
         CurrentPositionMs = positionMs;
+        UpdatedAtUtc = DateTimeOffset.UtcNow;
     }
 
     /// <summary>

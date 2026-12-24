@@ -13,6 +13,7 @@ using SpotifyClone.Api.Contracts.v1.Streaming.Playback.SkipToTrack;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.StartPlayback;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ToggleRepeatMode;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ToggleShuffle;
+using SpotifyClone.Api.Contracts.v1.Streaming.Playback.TransferPlayback;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.UpdatePosition;
 using SpotifyClone.Api.Extensions;
 using SpotifyClone.Api.Mappers;
@@ -44,9 +45,11 @@ using SpotifyClone.Streaming.Application.Features.Playback.Commands.Start;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.SyncPosition;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.ToggleRepeatMode;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.ToggleShuffle;
+using SpotifyClone.Streaming.Application.Features.Playback.Commands.Transfer;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries.GetDetails;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries.GetQueue;
+using SpotifyClone.Streaming.Application.Features.Playback.Queries.ListDevices;
 using SpotifyClone.Streaming.Application.Features.Playback.Queries.ListRecentlyPlayed;
 using SpotifyClone.Streaming.Application.Features.Radio.Queries;
 using SpotifyClone.Streaming.Application.Features.Radio.Queries.GetTrackRadio;
@@ -379,6 +382,61 @@ public sealed class PlaybackController(IMediator mediator)
         }
 
         return NoContent();
+    }
+
+    [EndpointSummary("List Devices")]
+    [EndpointDescription("Returns the current User's devices that are online (connected to the streaming hub), so the playback can be moved to them.")]
+    [ProducesResponseType(typeof(IEnumerable<DeviceSummary>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    [HttpGet("devices")]
+    public async Task<ActionResult<IEnumerable<DeviceSummary>>> ListDevices(
+        CancellationToken cancellationToken = default)
+    {
+        Result<DeviceList> result = await Mediator.Send(
+            new ListDevicesQuery(),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result, HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return Ok(result.Value.Devices);
+    }
+
+    [EndpointSummary("Transfer Playback")]
+    [EndpointDescription("Goes on playing on another device of the current User (or on the one asking), from the same position and with the same queue. The other device is told to start, the one that was playing to stop.")]
+    [ProducesResponseType(typeof(TransferPlaybackResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    [HttpPut("device")]
+    public async Task<ActionResult<TransferPlaybackResponse>> Transfer(
+        [FromBody] TransferPlaybackRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Result<TransferPlaybackCommandResult> result = await Mediator.Send(
+            new TransferPlaybackCommand(request.DeviceId, request.TargetDeviceId),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result, HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return Ok(new TransferPlaybackResponse(
+            result.Value.HlsUrl,
+            result.Value.DashUrl,
+            result.Value.StartPositionMs,
+            result.Value.TrackId));
     }
 
     [EndpointSummary("Resume Playback")]

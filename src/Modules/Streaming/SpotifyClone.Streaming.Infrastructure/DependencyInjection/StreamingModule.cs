@@ -54,6 +54,8 @@ public static class StreamingModule
 
         services.AddSingleton<IMediaService, FfmpegMediaService>();
         services.AddSingleton<IFileStorage, MinioFileStorage>();
+        services.AddSingleton<ConnectedDeviceRegistry>();
+        services.AddSingleton<IConnectedDeviceRegistry>(sp => sp.GetRequiredService<ConnectedDeviceRegistry>());
         services.AddSingleton<IStreamingNotificationClient, SignalRStreamingNotificationClient>();
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<IStreamingUnitOfWork>());

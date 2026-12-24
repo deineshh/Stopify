@@ -168,6 +168,8 @@ Base URL: `/api/v1`
 | `PATCH` | `/streaming/playback/position` | Update playback progress | `UpdatePlaybackPositionRequest` | `UpdatePlaybackPositionResponse` |
 | `GET`   | `/streaming/playback/session`  | Get current session info | -                               | `GetPlaybackSessionResponse`     |
 | `POST`  | `/me/playback/play`            | Play an `album`, `playlist`, `artist`, `genre`, `mood`, `radio` (songs similar to a track) or `search` | `StartPlaybackRequest` | `StartPlaybackResponse` |
+| `GET`   | `/me/playback/devices`         | List the user's devices that are online | - | `DeviceSummary[]` |
+| `PUT`   | `/me/playback/device`          | Go on playing on another device (or this one) | `TransferPlaybackRequest` | `TransferPlaybackResponse` |
 | `POST`  | `/me/playback/next`            | Play the next track, or jump ahead to one in the queue | `SkipToNextTrackRequest` | `SkipToTrackResponse` |
 
 ### History & Likes

@@ -1,17 +1,16 @@
 ﻿using Moq;
 using SpotifyClone.Accounts.Application.Abstractions;
 using SpotifyClone.Accounts.Application.Abstractions.Repositories;
+using SpotifyClone.Accounts.Application.Abstractions.Services;
 using SpotifyClone.Accounts.Application.Features.Auth.Commands.Logout;
-using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
-using SpotifyClone.Shared.Kernel.IDs;
 
 namespace SpotifyClone.Accounts.Application.Tests.Features.Auth.Commands.Logout;
 
 public sealed class LogoutCommandHandlerTests
 {
     private readonly Mock<IAccountsUnitOfWork> _unitOfWorkMock;
-    private readonly Mock<ICurrentUser> _currentUserMock;
+    private readonly Mock<ITokenHasher> _tokenHasherMock;
     private readonly Mock<IRefreshTokenRepository> _refreshTokenRepoMock;
 
     private readonly LogoutCommandHandler _handler;
@@ -19,7 +18,7 @@ public sealed class LogoutCommandHandlerTests
     public LogoutCommandHandlerTests()
     {
         _unitOfWorkMock = new Mock<IAccountsUnitOfWork>();
-        _currentUserMock = new Mock<ICurrentUser>();
+        _tokenHasherMock = new Mock<ITokenHasher>();
         _refreshTokenRepoMock = new Mock<IRefreshTokenRepository>();
 
         _unitOfWorkMock
@@ -28,39 +27,47 @@ public sealed class LogoutCommandHandlerTests
 
         _handler = new LogoutCommandHandler(
             _unitOfWorkMock.Object,
-            _currentUserMock.Object);
+            _tokenHasherMock.Object);
     }
 
     [Fact]
-    public async Task Handle_Should_RevokeAllRefreshTokens_And_ReturnSuccess()
+    public async Task Handle_Should_RevokeOnlyThisDevicesRefreshToken()
     {
         // Arrange
-        var userId = Guid.NewGuid();
-
-        _currentUserMock
-            .Setup(c => c.Id)
-            .Returns(userId);
+        _tokenHasherMock
+            .Setup(h => h.Hash("rawRefreshToken"))
+            .Returns("hashedRefreshToken");
 
         _refreshTokenRepoMock
-            .Setup(r => r.RevokeAllAsync(
-                UserId.From(userId),
+            .Setup(r => r.RevokeAsync(
+                "hashedRefreshToken",
                 null,
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(Result.Success());
 
-        var command = new LogoutCommand();
-
         // Act
-        Result result = await _handler.Handle(command, CancellationToken.None);
+        Result result = await _handler.Handle(new LogoutCommand("rawRefreshToken"), CancellationToken.None);
 
         // Assert
         Assert.True(result.IsSuccess);
 
         _refreshTokenRepoMock.Verify(
-            r => r.RevokeAllAsync(
-                UserId.From(userId),
+            r => r.RevokeAsync(
+                "hashedRefreshToken",
                 null,
                 It.IsAny<CancellationToken>()),
             Times.Once);
+        _refreshTokenRepoMock.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Handle_Should_ReturnSuccess_When_DeviceHasNoRefreshToken()
+    {
+        // Act
+        Result result = await _handler.Handle(new LogoutCommand(null), CancellationToken.None);
+
+        // Assert
+        Assert.True(result.IsSuccess);
+        _refreshTokenRepoMock.VerifyNoOtherCalls();
     }
 }

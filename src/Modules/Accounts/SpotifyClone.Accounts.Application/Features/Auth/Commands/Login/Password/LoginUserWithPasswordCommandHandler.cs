@@ -52,12 +52,6 @@ internal sealed class LoginUserWithPasswordCommandHandler(
         RefreshTokenEnvelope refreshToken = _tokenService.GenerateRefreshToken(userId);
         string refreshTokenHash = _tokenHasher.Hash(refreshToken.RawToken);
 
-        Result revokeResult = await _unit.RefreshTokens.RevokeAllAsync(userId, refreshTokenHash, cancellationToken);
-        if (revokeResult.IsFailure)
-        {
-            return Result.Failure<LoginUserCommandResult>(revokeResult.Errors);
-        }
-
         Result storeResult = await _unit.RefreshTokens.StoreAsync(
             userId, refreshTokenHash, refreshToken.ExpiresAt, cancellationToken);
         if (storeResult.IsFailure)

@@ -88,13 +88,6 @@ internal sealed class LoginUserWithGoogleCommandHandler(
         RefreshTokenEnvelope refreshToken = _tokenService.GenerateRefreshToken(userInfo.Id);
         string refreshTokenHash = _tokenHasher.Hash(refreshToken.RawToken);
 
-        Result revokeResult = await _unit.RefreshTokens.RevokeAllAsync(
-            userInfo.Id, refreshTokenHash, cancellationToken);
-        if (revokeResult.IsFailure)
-        {
-            return Result.Failure<LoginUserCommandResult>(revokeResult.Errors);
-        }
-
         Result storeResult = await _unit.RefreshTokens.StoreAsync(
             userInfo.Id, refreshTokenHash, refreshToken.ExpiresAt, cancellationToken);
         if (storeResult.IsFailure)

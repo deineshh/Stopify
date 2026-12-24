@@ -1,4 +1,4 @@
-﻿using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Commands;
+﻿using SpotifyClone.Accounts.Application.Abstractions;
 
 namespace SpotifyClone.Accounts.Application.Features.Auth.Commands.ResetPassword.Confirm;
 
@@ -6,4 +6,4 @@ public sealed record ConfirmUserPasswordResetCommand(
     string Email,
     string Code,
     string NewPassword)
-    : ICommand<ConfirmUserPasswordResetCommandResult>;
+    : IAccountsPersistentCommand<ConfirmUserPasswordResetCommandResult>;

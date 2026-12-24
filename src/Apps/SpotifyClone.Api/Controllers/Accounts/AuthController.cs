@@ -194,7 +194,7 @@ public sealed class AuthController(IMediator mediator, IHostEnvironment hostEnvi
 
     [HttpPost("logout")]
     [EndpointSummary("Logout User")]
-    [EndpointDescription("Logouts the current user.")]
+    [EndpointDescription("Logouts the current user on this device; the other ones stay logged in.")]
     [ProducesResponseType(typeof(LoginUserResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -204,7 +204,9 @@ public sealed class AuthController(IMediator mediator, IHostEnvironment hostEnvi
     public async Task<IActionResult> Logout(
         CancellationToken cancellationToken = default)
     {
-        Result result = await Mediator.Send(new LogoutCommand(), cancellationToken);
+        Result result = await Mediator.Send(
+            new LogoutCommand(Request.Cookies["refreshToken"]),
+            cancellationToken);
         if (result.IsFailure)
         {
             ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(

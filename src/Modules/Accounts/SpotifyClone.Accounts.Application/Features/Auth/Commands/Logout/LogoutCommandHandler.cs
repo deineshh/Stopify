@@ -1,33 +1,30 @@
 ﻿using SpotifyClone.Accounts.Application.Abstractions;
+using SpotifyClone.Accounts.Application.Abstractions.Services;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Commands;
-using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
-using SpotifyClone.Shared.Kernel.IDs;
 
 namespace SpotifyClone.Accounts.Application.Features.Auth.Commands.Logout;
 
 internal sealed class LogoutCommandHandler(
     IAccountsUnitOfWork unitOfWork,
-    ICurrentUser currentUser)
+    ITokenHasher tokenHasher)
     : ICommandHandler<LogoutCommand>
 {
     private readonly IAccountsUnitOfWork _unit = unitOfWork;
-    private readonly ICurrentUser _currentUser = currentUser;
+    private readonly ITokenHasher _tokenHasher = tokenHasher;
 
     public async Task<Result> Handle(
         LogoutCommand request,
         CancellationToken cancellationToken)
     {
-        Result revokeResult = await _unit.RefreshTokens.RevokeAllAsync(
-            UserId.From(_currentUser.Id),
-            replacedByTokenHash: null,
-            cancellationToken);
-
-        if (revokeResult.IsFailure)
+        if (string.IsNullOrEmpty(request.RawRefreshToken))
         {
-            return revokeResult;
+            return Result.Success();
         }
 
-        return Result.Success();
+        return await _unit.RefreshTokens.RevokeAsync(
+            _tokenHasher.Hash(request.RawRefreshToken),
+            replacedByTokenHash: null,
+            cancellationToken);
     }
 }

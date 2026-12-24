@@ -3,6 +3,7 @@ using SpotifyClone.Accounts.Application.Abstractions;
 using SpotifyClone.Accounts.Domain.Aggregates.Users.Events;
 using SpotifyClone.Shared.BuildingBlocks.Application.Outbox;
 using SpotifyClone.Shared.IntegrationEvents.Accounts.Users;
+using SpotifyClone.Shared.IntegrationEvents.Catalog.Albums;
 
 namespace SpotifyClone.Accounts.Application.EventHandlers.Users;
 
@@ -16,13 +17,16 @@ internal sealed class UserProfileUnlinkedFromAvatarImageDomainEventHandler(
         UserProfileUnlinkedFromAvatarImageDomainEvent notification,
         CancellationToken cancellationToken)
     {
-        var integrationEvent = new UserAvatarChangedIntegrationEvent(
-                notification.Id.Value,
+        var integrationEvent1 = new UserAvatarChangedIntegrationEvent(
+                notification.Id.Value, null);
+        var message1 = OutboxMessage.FromIntegrationEvent(integrationEvent1);
+        await _unit.OutboxMessages.AddAsync(message1, cancellationToken);
+
+        var integrationEvent2 = new ImageLinkRemovedIntegrationEvent(
                 notification.AvatarImageId.Value);
+        var message2 = OutboxMessage.FromIntegrationEvent(integrationEvent2);
+        await _unit.OutboxMessages.AddAsync(message2, cancellationToken);
 
-        var message = OutboxMessage.FromIntegrationEvent(integrationEvent);
-
-        await _unit.OutboxMessages.AddAsync(message, cancellationToken);
         await _unit.CommitAsync(cancellationToken);
     }
 }

@@ -17,12 +17,14 @@ import {
 } from 'rxjs';
 import { toApiError } from '@core/api/api-error';
 import { AuthStore } from '@core/auth/auth.store';
+import { waitForConnection } from '@core/connection/api-resource';
+import { Connection } from '@core/connection/connection';
 import { ToastService } from '@core/notifications/toast.service';
 import { AudioEngine } from '@core/playback/audio-engine';
 import { DEVICE_ID } from '@core/playback/device-id';
 import { PlaybackControl, PlaybackControlTarget, PlaybackSignals } from '@core/playback/playback-signals';
 import { PlaybackApi } from '../api/playback-api';
-import { DeviceDto, PlaybackSessionDto, PlaybackStreamDto, StartPlaybackRequestDto } from '../api/playback.dtos';
+import { DeviceDto, NO_STREAM, PlaybackSessionDto, PlaybackStreamDto } from '../api/playback.dtos';
 import { Track } from '../models/catalog.models';
 import {
   COLLECTION_KINDS,
@@ -33,6 +35,8 @@ import {
 } from '../models/player.models';
 import { CollectionTracks } from './collection-tracks.service';
 import { DownloadStore } from './downloads/download-store';
+import { PlaybackRequest } from './playback/local-playback';
+import { PlaybackSession } from './playback/playback-session';
 import { RemotePlayback } from './remote-playback.service';
 import { TrackLookup } from './track-lookup.service';
 
@@ -44,12 +48,12 @@ const RESTART_THRESHOLD_SECONDS = 3;
 const VOLUME_REPORT_DELAY_MS = 300;
 const VOLUME_KEY = 'stopify.volume';
 const AUTOPLAY_KEY = 'stopify.autoplay';
-const NO_STREAM: PlaybackStreamDto = { hlsUrl: null, dashUrl: null, startPositionMs: null, trackId: null };
 
 /**
  * The player. The playback session (current track, queue, shuffle, repeat, active device) lives
- * on the server; this service sends every control there and plays the HLS stream it hands back
- * through `AudioEngine`. Guests are sent to log in when they press play.
+ * on the server, or here without a connection (`PlaybackSession`); this service sends every
+ * control there and plays the HLS stream it hands back through `AudioEngine`. Guests are sent to
+ * log in when they press play.
  *
  * While another of the user's devices plays, it shows what's playing there and the controls work
  * on that device (`RemotePlayback`).
@@ -57,10 +61,12 @@ const NO_STREAM: PlaybackStreamDto = { hlsUrl: null, dashUrl: null, startPositio
 @Injectable({ providedIn: 'root' })
 export class PlayerService {
   private readonly api = inject(PlaybackApi);
+  private readonly session = inject(PlaybackSession);
   private readonly collections = inject(CollectionTracks);
   private readonly lookup = inject(TrackLookup);
   private readonly engine = inject(AudioEngine);
   private readonly auth = inject(AuthStore);
+  private readonly connection = inject(Connection);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly deviceId = inject(DEVICE_ID);
@@ -130,6 +136,7 @@ export class PlayerService {
   });
 
   private loading?: Subscription;
+  private restoring?: Subscription;
 
   constructor() {
     effect(() => {
@@ -159,7 +166,11 @@ export class PlayerService {
     const destroyRef = inject(DestroyRef);
     const subscriptions = [
       this.engine.ended.subscribe(() => this.onEnded()),
-      this.engine.failed.subscribe(() => this.toast.show("Couldn't play this song.")),
+      this.engine.failed.subscribe(() =>
+        this.toast.show(
+          this.connection.online() ? "Couldn't play this song." : "You're offline, and this song isn't downloaded.",
+        ),
+      ),
       this.engine.blocked.subscribe(() => {
         this.reportStopped(this.engine.currentTime());
         this.toast.show('Press play to listen here.');
@@ -185,7 +196,7 @@ export class PlayerService {
     const browser = isPlatformBrowser(inject(PLATFORM_ID));
     const sync = (browser ? interval(SYNC_INTERVAL_MS) : EMPTY).subscribe(() => {
       if (this.engine.playing()) {
-        this.api.sync(this.deviceId, this.engine.currentTime() * 1000).subscribe({ error: () => undefined });
+        this.session.sync(this.engine.currentTime() * 1000).subscribe({ error: () => undefined });
       }
     });
     destroyRef.onDestroy(() => [...subscriptions, sync].forEach((subscription) => subscription.unsubscribe()));
@@ -256,15 +267,14 @@ export class PlayerService {
     } else if (this.isPlaying()) {
       this.engine.pause();
       // Pause doesn't carry a position, so record it first.
-      this.api
-        .sync(this.deviceId, this.engine.currentTime() * 1000)
-        .pipe(switchMap(() => this.api.pause(this.deviceId)))
+      this.session.sync(this.engine.currentTime() * 1000)
+        .pipe(switchMap(() => this.session.pause()))
         .subscribe({ error: () => undefined });
     } else if (this.movedAway) {
       this.playHere();
     } else if (this.engine.hasSource()) {
       void this.engine.play();
-      this.api.resume(this.deviceId).subscribe({ error: () => undefined });
+      this.session.resume().subscribe({ error: () => undefined });
     } else {
       this.resumeRestored(track);
     }
@@ -277,9 +287,9 @@ export class PlayerService {
       return;
     }
     const position = this.engine.playing()
-      ? this.api.sync(this.deviceId, this.engine.currentTime() * 1000).pipe(catchError(() => of(null)))
+      ? this.session.sync(this.engine.currentTime() * 1000).pipe(catchError(() => of(null)))
       : of(null);
-    position.pipe(switchMap(() => this.api.transfer(this.deviceId, device.id))).subscribe({
+    position.pipe(switchMap(() => this.session.transfer(device.id))).subscribe({
       next: () => {
         this.movedAway = true;
         this.engine.pause();
@@ -297,7 +307,7 @@ export class PlayerService {
     }
     this.loading?.unsubscribe();
     this.loading = this.start(radio)
-      .pipe(switchMap(() => this.api.seek(this.deviceId, this.engine.currentTime() * 1000)))
+      .pipe(switchMap(() => this.session.seek(this.engine.currentTime() * 1000)))
       .subscribe({
         next: () => {
           this.context.set(toContext(radio));
@@ -323,7 +333,7 @@ export class PlayerService {
     if (this.remoteDevice()) {
       this.remote.send({ action: 'next' });
     } else if (this.track()) {
-      this.run(this.onThisDevice(() => this.api.next(this.deviceId)), { whenEmpty: () => this.playSimilar() });
+      this.run(this.onThisDevice(() => this.session.next()), { whenEmpty: () => this.playSimilar() });
     }
   }
 
@@ -333,7 +343,7 @@ export class PlayerService {
       this.remote.send({ action: 'next', trackId: id });
       return;
     }
-    this.run(this.onThisDevice(() => this.api.next(this.deviceId, id)));
+    this.run(this.onThisDevice(() => this.session.next(id)));
   }
 
   previous(): void {
@@ -348,7 +358,7 @@ export class PlayerService {
       this.seekTo(0);
       return;
     }
-    this.run(this.onThisDevice(() => this.api.previous(this.deviceId)), { whenEmpty: () => this.seekTo(0) });
+    this.run(this.onThisDevice(() => this.session.previous()), { whenEmpty: () => this.seekTo(0) });
   }
 
   /** While dragging the progress slider (0–100): moves the thumb and the time, not the audio. */
@@ -375,7 +385,7 @@ export class PlayerService {
       this.remote.send({ action: 'shuffle' });
       return;
     }
-    this.onThisDevice(() => this.api.toggleShuffle(this.deviceId)).subscribe({
+    this.onThisDevice(() => this.session.toggleShuffle()).subscribe({
       next: (on) => {
         this.serverShuffle = on;
         this.shuffle.set(on);
@@ -388,7 +398,7 @@ export class PlayerService {
     if (this.remoteDevice()) {
       this.remote.send({ action: 'repeat' });
     } else if (this.track()) {
-      this.onThisDevice(() => this.api.toggleRepeat(this.deviceId)).subscribe({
+      this.onThisDevice(() => this.session.toggleRepeat()).subscribe({
         next: (mode) => this.repeat.set(toRepeatMode(mode)),
         error: () => this.toast.show("Couldn't change repeat."),
       });
@@ -401,13 +411,13 @@ export class PlayerService {
 
   /** Plays `track` after the current song. */
   addToQueue(track: Track): void {
-    this.queue(this.api.addToQueue(track.id), "Couldn't add this song to the queue.");
+    this.queue(this.session.addToQueue([track.id]), "Couldn't add this song to the queue.");
   }
 
   /** Plays all the songs of an album, a playlist or a mix after the current one. */
   addAllToQueue(collection: { kind: CollectionKind; id: string }): void {
     this.queue(
-      this.collections.ids(collection).pipe(switchMap((ids) => (ids.length ? this.api.addManyToQueue(ids) : of(undefined)))),
+      this.collections.ids(collection).pipe(switchMap((ids) => (ids.length ? this.session.addToQueue(ids) : of(undefined)))),
       "Couldn't add these songs to the queue.",
     );
   }
@@ -433,7 +443,7 @@ export class PlayerService {
   }
 
   removeFromQueue(track: Track): void {
-    this.api.removeFromQueue(track.id).subscribe({
+    this.session.removeFromQueue(track.id).subscribe({
       next: () => {
         this.queueRevision.update((revision) => revision + 1);
         this.toast.show('Removed from queue.');
@@ -579,7 +589,7 @@ export class PlayerService {
       return;
     }
     this.engine.seek(seconds);
-    this.onThisDevice(() => this.api.seek(this.deviceId, seconds * 1000)).subscribe({ error: () => undefined });
+    this.onThisDevice(() => this.session.seek(seconds * 1000)).subscribe({ error: () => undefined });
   }
 
   /** Plays the stream a play/next/previous call returns; the latest call wins. */
@@ -594,7 +604,11 @@ export class PlayerService {
         }
       },
       error: (error: unknown) => {
-        this.toast.show(playbackErrorMessage(error));
+        this.toast.show(
+          toApiError(error).isNetworkError && this.downloads.songCount()
+            ? "You're offline. Only your downloads play now."
+            : playbackErrorMessage(error),
+        );
         if (toApiError(error).has('Playback.TrackNotInQueue')) {
           this.queueRevision.update((revision) => revision + 1);
         }
@@ -636,7 +650,7 @@ export class PlayerService {
     }
     this.engine.seek(0);
     void this.engine.play();
-    this.onThisDevice(() => this.api.seek(this.deviceId, 0)).subscribe({ error: () => undefined });
+    this.onThisDevice(() => this.session.seek(0)).subscribe({ error: () => undefined });
   }
 
   /**
@@ -666,9 +680,9 @@ export class PlayerService {
    */
   private playHere({ position, orElse }: { position?: number; orElse?: () => Observable<PlaybackStreamDto> } = {}): void {
     this.run(
-      this.api.transfer(this.deviceId, this.deviceId).pipe(
+      this.session.transfer(this.deviceId).pipe(
         switchMap((stream) =>
-          this.api.session().pipe(
+          this.session.get().pipe(
             catchError(() => of(null)),
             map((session) => {
               if (session?.trackId) {
@@ -697,9 +711,18 @@ export class PlayerService {
   }
 
   private showTrack(trackId: string): void {
-    if (this.track()?.id !== trackId) {
-      this.lookup.track(trackId).subscribe((track) => this.track.set(track));
+    if (this.track()?.id === trackId) {
+      return;
     }
+    const downloaded = this.downloads.track(trackId);
+    if (downloaded && !this.connection.online()) {
+      this.track.set(downloaded);
+      return;
+    }
+    this.lookup
+      .track(trackId)
+      .pipe(catchError((error: unknown) => (downloaded ? of(downloaded) : throwError(() => error))))
+      .subscribe((track) => this.track.set(track));
   }
 
   /**
@@ -724,7 +747,7 @@ export class PlayerService {
   /** The stream from a position in seconds, which the server gets to know too. */
   private startingAt(position: number, stream: PlaybackStreamDto): Observable<PlaybackStreamDto> {
     const startPositionMs = position * 1000;
-    return this.api.seek(this.deviceId, startPositionMs).pipe(map(() => ({ ...stream, startPositionMs })));
+    return this.session.seek(startPositionMs).pipe(map(() => ({ ...stream, startPositionMs })));
   }
 
   /**
@@ -736,14 +759,14 @@ export class PlayerService {
       catchError((error: unknown) => {
         const apiError = toApiError(error);
         return apiError.has('Playback.InvalidDevice')
-          ? this.api.resume(this.deviceId).pipe(switchMap(() => call()))
+          ? this.session.resume().pipe(switchMap(() => call()))
           : throwError(() => apiError);
       }),
     );
   }
 
   private start(target: PlaybackTarget): Observable<PlaybackStreamDto> {
-    return this.api.play({ deviceId: this.deviceId, ...toRequest(target) });
+    return this.session.play(toRequest(target));
   }
 
   /**
@@ -766,7 +789,7 @@ export class PlayerService {
     if (this.shuffle() === this.serverShuffle) {
       return;
     }
-    this.api.toggleShuffle(this.deviceId).subscribe({
+    this.session.toggleShuffle().subscribe({
       next: (on) => {
         this.serverShuffle = on;
         this.shuffle.set(on);
@@ -776,10 +799,14 @@ export class PlayerService {
   }
 
   private restore(): void {
-    this.api.session().subscribe({
-      next: (session) => (session?.trackId ? this.applySession(session, session.trackId) : undefined),
-      error: () => undefined,
-    });
+    this.restoring = this.session
+      .get()
+      .pipe(waitForConnection(this.connection))
+      .subscribe({
+        // Without a connection the user may have played a download in the meantime.
+        next: (session) => (session?.trackId && !this.track() ? this.applySession(session, session.trackId) : undefined),
+        error: () => undefined,
+      });
   }
 
   private applySession(session: PlaybackSessionDto, trackId: string): void {
@@ -822,9 +849,9 @@ export class PlayerService {
     this.context.set(null);
     if (kind === 'search') {
       // The session doesn't say what the search found, but what's left of it is in the queue.
-      this.api.queue().subscribe({
-        next: ({ tracksInQueue }) =>
-          this.context.set({ kind: 'search', trackIds: [trackId, ...tracksInQueue.map((track) => track.id)] }),
+      this.session.upNext().subscribe({
+        next: (tracks) =>
+          this.context.set({ kind: 'search', trackIds: [trackId, ...tracks.map((track) => track.id)] }),
         error: () => undefined,
       });
     }
@@ -832,14 +859,14 @@ export class PlayerService {
 
   /** Records where playback stopped on this device and marks the session paused. */
   private reportStopped(positionSeconds: number): void {
-    this.api
-      .sync(this.deviceId, positionSeconds * 1000)
-      .pipe(switchMap(() => this.api.pause(this.deviceId)))
+    this.session.sync(positionSeconds * 1000)
+      .pipe(switchMap(() => this.session.pause()))
       .subscribe({ error: () => undefined });
   }
 
   private reset(): void {
     this.loading?.unsubscribe();
+    this.restoring?.unsubscribe();
     this.engine.stop();
     this.track.set(null);
     this.context.set(null);
@@ -853,7 +880,7 @@ export class PlayerService {
 }
 
 /** What to send to play it; `toTarget` is the way back. */
-function toRequest(target: PlaybackTarget): Omit<StartPlaybackRequestDto, 'deviceId'> {
+function toRequest(target: PlaybackTarget): PlaybackRequest {
   return {
     contextType: target.kind,
     startTrackId: target.trackId ?? null,

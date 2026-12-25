@@ -1,4 +1,5 @@
 import { AudioCache } from '@core/playback/audio-cache';
+import { OfflinePlayDto } from '@data/api/playback.dtos';
 import { DownloadedCollection, DownloadedTrack } from '@data/models/download.models';
 import { DownloadOwner, DownloadStorage } from '@data/services/downloads/download-storage';
 
@@ -8,6 +9,7 @@ export class FakeDownloadStorage {
   owner: DownloadOwner | null = null;
   readonly collections = new Map<string, DownloadedCollection>();
   readonly tracks = new Map<string, DownloadedTrack>();
+  readonly plays = new Map<string, OfflinePlayDto>();
   readonly persist = vi.fn(async () => undefined);
 
   async load() {
@@ -34,10 +36,23 @@ export class FakeDownloadStorage {
     [...ids].forEach((id) => this.tracks.delete(id));
   }
 
+  async savePlay(play: OfflinePlayDto) {
+    this.plays.set(play.id, play);
+  }
+
+  async loadPlays() {
+    return [...this.plays.values()];
+  }
+
+  async deletePlays(ids: Iterable<string>) {
+    [...ids].forEach((id) => this.plays.delete(id));
+  }
+
   async clear() {
     this.owner = null;
     this.collections.clear();
     this.tracks.clear();
+    this.plays.clear();
   }
 }
 

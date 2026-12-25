@@ -8,10 +8,12 @@ import { PlaybackControl } from '@core/playback/playback-signals';
 import { ArtistSummaryDto, TrackSummaryDto } from './catalog.dtos';
 import {
   DeviceDto,
+  OfflinePlayDto,
   PlaybackQueueDto,
   PlaybackSessionDto,
   PlaybackStreamDto,
   RecentlyPlayedDto,
+  RepeatModeDto,
   StartPlaybackRequestDto,
 } from './playback.dtos';
 
@@ -94,9 +96,9 @@ export class PlaybackApi {
   }
 
   /** Cycles Off → All → Track and returns the new mode. */
-  toggleRepeat(deviceId: string): Observable<string> {
+  toggleRepeat(deviceId: string): Observable<RepeatModeDto> {
     return this.http
-      .patch<{ repeatMode: string }>(this.url('/me/playback/repeat'), { deviceId })
+      .patch<{ repeatMode: RepeatModeDto }>(this.url('/me/playback/repeat'), { deviceId })
       .pipe(map((response) => response.repeatMode));
   }
 
@@ -125,6 +127,11 @@ export class PlaybackApi {
   /** Who the user has listened to the most in the last four weeks. */
   topArtists(limit: number): Observable<ArtistSummaryDto[]> {
     return this.http.get<ArtistSummaryDto[]>(this.url('/me/top/artists'), { params: { limit } });
+  }
+
+  /** Adds what was played without a connection to the history. */
+  recordPlays(plays: readonly OfflinePlayDto[]): Observable<void> {
+    return this.http.post<void>(this.url('/me/playback/history'), { plays });
   }
 
   /** The albums, playlists and artists the user played from, each once, the last played first. */

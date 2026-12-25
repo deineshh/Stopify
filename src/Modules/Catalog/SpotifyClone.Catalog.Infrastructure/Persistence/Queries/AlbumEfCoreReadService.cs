@@ -7,6 +7,7 @@ using SpotifyClone.Catalog.Application.Models;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums.Enums;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums.ValueObjects;
+using SpotifyClone.Catalog.Domain.Aggregates.Artists.ValueObjects;
 using SpotifyClone.Catalog.Infrastructure.Persistence.Database;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.BuildingBlocks.Infrastructure.Persistence.Extensions;
@@ -23,194 +24,16 @@ internal sealed class AlbumEfCoreReadService(
     public async Task<AlbumDetails?> GetDetailsAsync(
         AlbumId id,
         CancellationToken cancellationToken = default)
-    {
-        // Крок 1. Дістаємо "корінь" (Альбом) та його внутрішні колекції ID-шників.
-        var albumBase = await _context.Albums
-            .AsNoTracking()
-            .Where(a => a.Id == id)
-            .Include(a => a.Tracks)
-            .Select(a => new
-            {
-                a.Id,
-                a.Title,
-                a.ReleaseDate,
-                a.Status,
-                a.Type,
-                a.Cover,
-                ArtistIds = a.MainArtists,
-                AlbumTracks = a.Tracks
-            })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (albumBase == null)
-        {
-            return null;
-        }
-
-        // Крок 2. Дістаємо Артистів окремим запитом.
-        var artistIds = albumBase.ArtistIds.ToList();
-
-        List<ArtistSummary> artists = await _context.Artists
-            .Where(artist => artistIds.Contains(artist.Id))
-            .Select(artist => new ArtistSummary(
-                artist.Id.Value,
-                artist.Name,
-                artist.Status.Value,
-                artist.OwnerId == null ? null : artist.OwnerId.Value,
-                artist.Avatar == null ? null : new ImageMetadataDetails(
-                    artist.Avatar.ImageId.Value,
-                    artist.Avatar.Metadata.Width,
-                    artist.Avatar.Metadata.Height,
-                    artist.Avatar.Metadata.FileType.Value,
-                    artist.Avatar.Metadata.SizeInBytes)
-            ))
-            .ToListAsync(cancellationToken);
-
-        // Крок 3. Дістаємо Треки окремим запитом.
-        var trackIds = albumBase.AlbumTracks.Select(at => at.Id).ToList();
-
-        var tracksDb = await _context.Tracks
-            .Where(t => trackIds.Contains(t.Id))
-            .Select(t => new
-            {
-                t.Id,
-                t.Title,
-                t.ContainsExplicitContent,
-                t.Status,
-                t.Duration
-            })
-            .ToListAsync(cancellationToken);
-
-        // Крок 4. Мапимо позиції з AlbumTracks на отримані дані Треків (In-Memory Join)
-        var trackSummaries = tracksDb.Select(t =>
-        {
-            // Знаходимо позицію для цього конкретного треку з даних першого запиту
-            int position = albumBase.AlbumTracks.First(at => at.Id == t.Id).Position;
-
-            return new AlbumTrackSummary(
-                t.Id.Value,
-                t.Title,
-                t.ContainsExplicitContent,
-                t.Status.Value,
-                t.Duration,
-                position
-            );
-        })
-        .OrderBy(t => t.Position) // Сортуємо вже в пам'яті сервера
-        .ToList();
-
-        // Крок 5. Збираємо фінальний DTO
-        return new AlbumDetails(
-            albumBase.Id.Value,
-            albumBase.Title,
-            albumBase.ReleaseDate,
-            albumBase.Status.Value,
-            albumBase.Type.Value,
-            albumBase.Cover == null ? null : new ImageMetadataDetails(
-                albumBase.Cover.ImageId.Value,
-                albumBase.Cover.Metadata.Width,
-                albumBase.Cover.Metadata.Height,
-                albumBase.Cover.Metadata.FileType.Value,
-                albumBase.Cover.Metadata.SizeInBytes),
-            artists,
-            trackSummaries
-        );
-    }
+        => await GetDetailsAsync(
+            _context.Albums.Where(a => a.Id == id),
+            cancellationToken);
 
     public async Task<AlbumDetails?> GetDetailsByTrackIdAsync(
         TrackId trackId,
         CancellationToken cancellationToken = default)
-    {
-        // Крок 1. Дістаємо "корінь" (Альбом) та його внутрішні колекції ID-шників.
-        var albumBase = await _context.Albums
-            .AsNoTracking()
-            .Where(a => a.Tracks.Any(t => t.Id.Value == trackId.Value))
-            .Include(a => a.Tracks)
-            .Select(a => new
-            {
-                a.Id,
-                a.Title,
-                a.ReleaseDate,
-                a.Status,
-                a.Type,
-                a.Cover,
-                ArtistIds = a.MainArtists,
-                AlbumTracks = a.Tracks
-            })
-            .SingleOrDefaultAsync(cancellationToken);
-        if (albumBase == null)
-        {
-            return null;
-        }
-
-        // Крок 2. Дістаємо Артистів окремим запитом.
-        var artistIds = albumBase.ArtistIds.ToList();
-
-        List<ArtistSummary> artists = await _context.Artists
-            .Where(artist => artistIds.Contains(artist.Id))
-            .Select(artist => new ArtistSummary(
-                artist.Id.Value,
-                artist.Name,
-                artist.Status.Value,
-                artist.OwnerId == null ? null : artist.OwnerId.Value,
-                artist.Avatar == null ? null : new ImageMetadataDetails(
-                    artist.Avatar.ImageId.Value,
-                    artist.Avatar.Metadata.Width,
-                    artist.Avatar.Metadata.Height,
-                    artist.Avatar.Metadata.FileType.Value,
-                    artist.Avatar.Metadata.SizeInBytes)
-            ))
-            .ToListAsync(cancellationToken);
-
-        // Крок 3. Дістаємо Треки окремим запитом.
-        var trackIds = albumBase.AlbumTracks.Select(at => at.Id).ToList();
-
-        var tracksDb = await _context.Tracks
-            .Where(t => trackIds.Contains(t.Id))
-            .Select(t => new
-            {
-                t.Id,
-                t.Title,
-                t.ContainsExplicitContent,
-                t.Status,
-                t.Duration
-            })
-            .ToListAsync(cancellationToken);
-
-        // Крок 4. Мапимо позиції з AlbumTracks на отримані дані Треків (In-Memory Join)
-        var trackSummaries = tracksDb.Select(t =>
-        {
-            // Знаходимо позицію для цього конкретного треку з даних першого запиту
-            int position = albumBase.AlbumTracks.First(at => at.Id == t.Id).Position;
-
-            return new AlbumTrackSummary(
-                t.Id.Value,
-                t.Title,
-                t.ContainsExplicitContent,
-                t.Status.Value,
-                t.Duration,
-                position
-            );
-        })
-        .OrderBy(t => t.Position) // Сортуємо вже в пам'яті сервера
-        .ToList();
-
-        // Крок 5. Збираємо фінальний DTO
-        return new AlbumDetails(
-            albumBase.Id.Value,
-            albumBase.Title,
-            albumBase.ReleaseDate,
-            albumBase.Status.Value,
-            albumBase.Type.Value,
-            albumBase.Cover == null ? null : new ImageMetadataDetails(
-                albumBase.Cover.ImageId.Value,
-                albumBase.Cover.Metadata.Width,
-                albumBase.Cover.Metadata.Height,
-                albumBase.Cover.Metadata.FileType.Value,
-                albumBase.Cover.Metadata.SizeInBytes),
-            artists,
-            trackSummaries
-        );
-    }
+        => await GetDetailsAsync(
+            _context.Albums.Where(a => a.Tracks.Any(t => t.Id.Value == trackId.Value)),
+            cancellationToken);
 
     public async Task<AlbumSummary?> GetSummary(
         AlbumId id,
@@ -569,5 +392,112 @@ internal sealed class AlbumEfCoreReadService(
                 .Select(ma => artistSummaries[ma.Value])
                 .ToList()
         )).ToList();
+    }
+
+    private async Task<AlbumDetails?> GetDetailsAsync(
+        IQueryable<Album> albums,
+        CancellationToken cancellationToken)
+    {
+        // Крок 1. Дістаємо "корінь" (Альбом) та його внутрішні колекції ID-шників.
+        var albumBase = await albums
+            .AsNoTracking()
+            .Include(a => a.Tracks)
+            .Select(a => new
+            {
+                a.Id,
+                a.Title,
+                a.ReleaseDate,
+                a.Status,
+                a.Type,
+                a.Cover,
+                ArtistIds = a.MainArtists,
+                AlbumTracks = a.Tracks
+            })
+            .SingleOrDefaultAsync(cancellationToken);
+        if (albumBase == null)
+        {
+            return null;
+        }
+
+        // Крок 2. Дістаємо Треки окремим запитом, разом з ID-шниками їхніх артистів.
+        var trackIds = albumBase.AlbumTracks.Select(at => at.Id).ToList();
+
+        var tracksDb = await _context.Tracks
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Where(t => trackIds.Contains(t.Id))
+            .Select(t => new
+            {
+                t.Id,
+                t.Title,
+                t.ContainsExplicitContent,
+                t.Status,
+                t.Duration,
+                MainArtistIds = t.MainArtists.ToList(),
+                FeaturedArtistIds = t.FeaturedArtists.ToList()
+            })
+            .ToListAsync(cancellationToken);
+
+        // Крок 3. Дістаємо Артистів альбому та його треків одним запитом.
+        var artistIds = albumBase.ArtistIds
+            .Concat(tracksDb.SelectMany(t => t.MainArtistIds.Concat(t.FeaturedArtistIds)))
+            .Distinct()
+            .ToList();
+
+        Dictionary<Guid, ArtistSummary> artists = await _context.Artists
+            .Where(artist => artistIds.Contains(artist.Id))
+            .Select(artist => new ArtistSummary(
+                artist.Id.Value,
+                artist.Name,
+                artist.Status.Value,
+                artist.OwnerId == null ? null : artist.OwnerId.Value,
+                artist.Avatar == null ? null : new ImageMetadataDetails(
+                    artist.Avatar.ImageId.Value,
+                    artist.Avatar.Metadata.Width,
+                    artist.Avatar.Metadata.Height,
+                    artist.Avatar.Metadata.FileType.Value,
+                    artist.Avatar.Metadata.SizeInBytes)
+            ))
+            .ToDictionaryAsync(artist => artist.Id, cancellationToken);
+
+        List<ArtistSummary> FindArtists(IEnumerable<ArtistId> ids)
+            => [.. ids.Where(id => artists.ContainsKey(id.Value)).Select(id => artists[id.Value])];
+
+        // Крок 4. Мапимо позиції з AlbumTracks на отримані дані Треків (In-Memory Join)
+        var trackSummaries = tracksDb.Select(t =>
+        {
+            // Знаходимо позицію для цього конкретного треку з даних першого запиту
+            int position = albumBase.AlbumTracks.First(at => at.Id == t.Id).Position;
+
+            return new AlbumTrackSummary(
+                t.Id.Value,
+                t.Title,
+                t.ContainsExplicitContent,
+                t.Status.Value,
+                t.Duration,
+                position,
+                FindArtists(t.MainArtistIds),
+                FindArtists(t.FeaturedArtistIds)
+            );
+        })
+        .OrderBy(t => t.Position) // Сортуємо вже в пам'яті сервера
+        .ToList();
+
+        // Крок 5. Збираємо фінальний DTO
+        return new AlbumDetails(
+            albumBase.Id.Value,
+            albumBase.Title,
+            albumBase.ReleaseDate,
+            albumBase.Status.Value,
+            albumBase.Type.Value,
+            albumBase.Cover == null ? null : new ImageMetadataDetails(
+                albumBase.Cover.ImageId.Value,
+                albumBase.Cover.Metadata.Width,
+                albumBase.Cover.Metadata.Height,
+                albumBase.Cover.Metadata.FileType.Value,
+                albumBase.Cover.Metadata.SizeInBytes),
+            FindArtists(albumBase.ArtistIds),
+            trackSummaries
+        );
     }
 }

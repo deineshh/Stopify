@@ -9,7 +9,7 @@ import { DownloadStore } from './download-store';
 import { Downloads } from './downloads.service';
 import { SongUnavailableError, TrackDownloader } from './track-downloader';
 import { mockAuthStore } from '../../../testing/auth-store.mock';
-import { albumDto, artistDto, trackDto } from '../../../testing/catalog.fixtures';
+import { albumDto, trackDto } from '../../../testing/catalog.fixtures';
 import { fakeConnection } from '../../../testing/connection.fake';
 import { fakeDownloads } from '../../../testing/downloads.fakes';
 import { flushAnyLibrary } from '../../../testing/library.fixtures';
@@ -62,13 +62,8 @@ describe('Downloads', () => {
             type: 'album',
             releaseDate: null,
             mainArtists: [],
-            tracks: album$.songs.map((id) => ({ ...trackDto(id), mainArtists: [artistDto('desh')], featuredArtists: [] })),
+            tracks: album$.songs.map((id) => trackDto(id)),
           });
-        }
-        for (const req of http.match((r) => r.url === '/api/v1/tracks/batch')) {
-          quiet = 0;
-          const ids = req.request.params.getAll('ids') ?? [];
-          req.flush(ids.map((id) => trackDto(id, 'a1', { albumId: null, mainArtists: [artistDto('azahriah')] })));
         }
         for (const req of http.match((r) => r.url === '/api/v1/tracks/batch/lyrics')) {
           const ids = req.request.params.getAll('ids') ?? [];

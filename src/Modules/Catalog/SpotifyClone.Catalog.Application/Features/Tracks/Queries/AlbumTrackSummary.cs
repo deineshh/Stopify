@@ -1,4 +1,6 @@
-﻿namespace SpotifyClone.Catalog.Application.Features.Tracks.Queries;
+﻿using SpotifyClone.Catalog.Application.Features.Artists.Queries;
+
+namespace SpotifyClone.Catalog.Application.Features.Tracks.Queries;
 
 public sealed record AlbumTrackSummary(
     Guid Id,
@@ -6,4 +8,6 @@ public sealed record AlbumTrackSummary(
     bool ContainsExplicitContent,
     string Status,
     TimeSpan? Duration,
-    int Position);
+    int Position,
+    IEnumerable<ArtistSummary> MainArtists,
+    IEnumerable<ArtistSummary> FeaturedArtists);

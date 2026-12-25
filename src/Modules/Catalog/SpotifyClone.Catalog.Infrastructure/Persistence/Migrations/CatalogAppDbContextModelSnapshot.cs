@@ -143,6 +143,29 @@ partial class CatalogAppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("genres", "catalog");
             });
 
+        modelBuilder.Entity("SpotifyClone.Catalog.Domain.Aggregates.Lyrics.LyricsSearch", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("track_id");
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("attempts");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<DateTimeOffset?>("NextAttemptAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("next_attempt_at_utc");
+
+                b.HasKey("Id");
+
+                b.ToTable("lyrics_searches", "catalog");
+            });
+
         modelBuilder.Entity("SpotifyClone.Catalog.Domain.Aggregates.Lyrics.TrackLyrics", b =>
             {
                 b.Property<Guid>("Id")
@@ -157,6 +180,11 @@ partial class CatalogAppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("jsonb")
                     .HasColumnName("lines");
+
+                b.Property<string>("Provider")
+                    .HasMaxLength(50)
+                    .HasColumnType("character varying(50)")
+                    .HasColumnName("provider");
 
                 b.HasKey("Id");
 
@@ -589,6 +617,15 @@ partial class CatalogAppDbContextModelSnapshot : ModelSnapshot
                     });
 
                 b.Navigation("Cover");
+            });
+
+        modelBuilder.Entity("SpotifyClone.Catalog.Domain.Aggregates.Lyrics.LyricsSearch", b =>
+            {
+                b.HasOne("SpotifyClone.Catalog.Domain.Aggregates.Tracks.Track", null)
+                    .WithOne()
+                    .HasForeignKey("SpotifyClone.Catalog.Domain.Aggregates.Lyrics.LyricsSearch", "Id")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("SpotifyClone.Catalog.Domain.Aggregates.Lyrics.TrackLyrics", b =>

@@ -16,6 +16,7 @@ internal sealed class CatalogEfCoreUnitOfWork(
     CatalogAppDbContext context,
     ITrackRepository tracks,
     ITrackLyricsRepository lyrics,
+    ILyricsSearchRepository lyricsSearches,
     IAlbumRepository albums,
     IArtistRepository artists,
     IGenreRepository genres,
@@ -27,6 +28,7 @@ internal sealed class CatalogEfCoreUnitOfWork(
 {
     public ITrackRepository Tracks => tracks;
     public ITrackLyricsRepository Lyrics => lyrics;
+    public ILyricsSearchRepository LyricsSearches => lyricsSearches;
     public IAlbumRepository Albums => albums;
     public IArtistRepository Artists => artists;
     public IGenreRepository Genres => genres;

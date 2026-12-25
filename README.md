@@ -56,7 +56,7 @@ The domain model is organized by bounded context. Aggregate roots own invariants
 - **Related auth model:** ASP.NET Identity user + refresh token persistence (in infrastructure)
 
 ### Catalog Bounded Context
-- **Aggregate Roots:** `Track`, `TrackLyrics`, `Album`, `Artist`, `Genre`, `Mood`
+- **Aggregate Roots:** `Track`, `TrackLyrics`, `LyricsSearch`, `Album`, `Artist`, `Genre`, `Mood`
 - **Purpose:** authoritative music metadata and publishing lifecycle
 - **Key concepts:**
   - Track ownership of main artists, featured artists, genres, moods
@@ -146,7 +146,7 @@ Implemented core features:
 - OTP login request/verify flows.
 - User profile retrieval/update and avatar management.
 - Catalog management for tracks, albums, artists, genres, and moods.
-- Plain and time-synced lyrics.
+- Plain and time-synced lyrics, found by themselves in [LRCLIB](https://lrclib.net) or written by the track's owner.
 - Artist moderation/admin actions (ban/unban/verify/unverify).
 - Playlist CRUD, cover updates, collaborators, and track reorder/add/remove.
 - Current user playlists and current user tracks endpoints.
@@ -176,7 +176,7 @@ The data model is split by module while sharing a single PostgreSQL runtime conn
 
 Main entities/aggregates:
 - Accounts: `user_profiles` (+ identity tables and refresh tokens in Accounts infrastructure).
-- Catalog: `tracks`, `track_lyrics`, `albums`, `artists`, `genres`, `moods`, and ownership link tables.
+- Catalog: `tracks`, `track_lyrics`, `lyrics_searches`, `albums`, `artists`, `genres`, `moods`, and ownership link tables.
 - Playlists: `playlists`, `playlist_tracks`, `playlist_collaborators`, reference tables.
 - Streaming: `audio_assets`, `image_assets`, `playback_history_entries`, playback entities.
 - Billing: `subscriptions`.
@@ -215,6 +215,8 @@ Notable relationships and constraints visible in EF mappings:
 - `MeiliSearch__Endpoint`, `MeiliSearch__MasterKey`
 
 You can supply values via `appsettings.Development.json`, user secrets, or environment variables.
+
+Optional: `Lyrics__AutomaticSearch=false` stops the search for missing lyrics. It sends the title, artist, album and length of released songs to [LRCLIB](https://lrclib.net), a public database. The lyrics belong to their authors: a public service needs a licence for them.
 
 ### Option A: Run with Docker Compose (recommended)
 

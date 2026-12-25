@@ -14,6 +14,7 @@ public sealed class CatalogAppDbContext(DbContextOptions<CatalogAppDbContext> op
 {
     public DbSet<Track> Tracks => Set<Track>();
     public DbSet<TrackLyrics> Lyrics => Set<TrackLyrics>();
+    public DbSet<LyricsSearch> LyricsSearches => Set<LyricsSearch>();
     public DbSet<Album> Albums => Set<Album>();
     public DbSet<Artist> Artists => Set<Artist>();
     public DbSet<Genre> Genres => Set<Genre>();

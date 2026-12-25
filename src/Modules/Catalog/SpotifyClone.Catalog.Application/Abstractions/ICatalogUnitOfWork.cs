@@ -13,6 +13,7 @@ public interface ICatalogUnitOfWork : IUnitOfWork
 {
     ITrackRepository Tracks { get; }
     ITrackLyricsRepository Lyrics { get; }
+    ILyricsSearchRepository LyricsSearches { get; }
     IAlbumRepository Albums { get; }
     IArtistRepository Artists { get; }
     IGenreRepository Genres { get; }

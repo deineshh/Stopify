@@ -14,6 +14,7 @@ using SpotifyClone.Catalog.Application.Abstractions.Repositories;
 using SpotifyClone.Catalog.Application.Behaviors;
 using SpotifyClone.Catalog.Application.Errors;
 using SpotifyClone.Catalog.Application.Jobs;
+using SpotifyClone.Catalog.Application.Services;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists;
 using SpotifyClone.Catalog.Domain.Aggregates.Genres;
@@ -35,6 +36,8 @@ namespace SpotifyClone.Catalog.Infrastructure.DependencyInjection;
 
 public static class CatalogModule
 {
+    private const string LyricsSearchJobId = "catalog-lyrics-search";
+
     public static IServiceCollection AddCatalogModule(
         this IServiceCollection services,
         IConfiguration configuration)
@@ -55,6 +58,7 @@ public static class CatalogModule
 
         services.AddScoped<ITrackRepository, TrackEfCoreRepository>();
         services.AddScoped<ITrackLyricsRepository, TrackLyricsEfCoreRepository>();
+        services.AddScoped<ILyricsSearchRepository, LyricsSearchEfCoreRepository>();
         services.AddScoped<IAlbumRepository, AlbumEfCoreRepository>();
         services.AddScoped<IArtistRepository, ArtistEfCoreRepository>();
         services.AddScoped<IGenreRepository, GenreEfCoreRepository>();
@@ -69,6 +73,7 @@ public static class CatalogModule
         services.AddScoped<IGenreReadService, GenreEfCoreReadService>();
         services.AddScoped<IMoodReadService, MoodEfCoreReadService>();
 
+        services.AddScoped<TrackLyricsFinder>();
         services.AddHttpClient<ILyricsProvider, LrcLibLyricsProvider>((sp, client) =>
         {
             LyricsOptions options = sp.GetRequiredService<IOptions<LyricsOptions>>().Value;
@@ -83,6 +88,7 @@ public static class CatalogModule
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(CatalogTransactionalPipelineBehavior<,>));
         services.AddTransient<LinkTrackToAudioFileJob>();
         services.AddTransient<MarkTrackAsReadyToPublishJob>();
+        services.AddTransient<FindMissingLyricsJob>();
         services.AddTransient<ProcessOutboxMessagesJob>();
 
         return services;
@@ -115,5 +121,18 @@ public static class CatalogModule
             job => job.ProcessAsync(),
             "*/5 * * * * *" // Every 5 seconds (Cron expression)
         );
+
+        LyricsOptions lyrics = scope.ServiceProvider.GetRequiredService<IOptions<LyricsOptions>>().Value;
+        if (lyrics.AutomaticSearch)
+        {
+            recurringJobManager.AddOrUpdate<FindMissingLyricsJob>(
+                LyricsSearchJobId,
+                job => job.ProcessAsync(CancellationToken.None),
+                Cron.Minutely());
+        }
+        else
+        {
+            recurringJobManager.RemoveIfExists(LyricsSearchJobId);
+        }
     }
 }

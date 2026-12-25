@@ -8,6 +8,7 @@ using SpotifyClone.Library.Application.Abstractions;
 using SpotifyClone.Library.Application.Abstractions.Data;
 using SpotifyClone.Library.Application.Behaviors;
 using SpotifyClone.Library.Domain.Aggregates.FollowedArtists;
+using SpotifyClone.Library.Domain.Aggregates.FollowedUsers;
 using SpotifyClone.Library.Domain.Aggregates.SavedAlbums;
 using SpotifyClone.Library.Domain.Aggregates.SavedPlaylists;
 using SpotifyClone.Library.Infrastructure.Persistence;
@@ -37,10 +38,12 @@ public static class LibraryModule
         services.AddScoped<ISavedAlbumRepository, SavedAlbumEfCoreRepository>();
         services.AddScoped<ISavedPlaylistRepository, SavedPlaylistEfCoreRepository>();
         services.AddScoped<IFollowedArtistRepository, FollowedArtistEfCoreRepository>();
+        services.AddScoped<IFollowedUserRepository, FollowedUserEfCoreRepository>();
 
         services.AddScoped<ISavedAlbumReadService, SavedAlbumEfCoreReadService>();
         services.AddScoped<ISavedPlaylistReadService, SavedPlaylistEfCoreReadService>();
         services.AddScoped<IFollowedArtistReadService, FollowedArtistEfCoreReadService>();
+        services.AddScoped<IFollowedUserReadService, FollowedUserEfCoreReadService>();
 
         services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LibraryTransactionalPipelineBehavior<,>));
 

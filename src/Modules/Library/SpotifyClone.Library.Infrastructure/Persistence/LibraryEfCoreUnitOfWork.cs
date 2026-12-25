@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using SpotifyClone.Library.Application.Abstractions;
 using SpotifyClone.Library.Domain.Aggregates.FollowedArtists;
+using SpotifyClone.Library.Domain.Aggregates.FollowedUsers;
 using SpotifyClone.Library.Domain.Aggregates.SavedAlbums;
 using SpotifyClone.Library.Domain.Aggregates.SavedPlaylists;
 using SpotifyClone.Library.Infrastructure.Persistence.Database;
@@ -15,6 +16,7 @@ internal sealed class LibraryEfCoreUnitOfWork(
     ISavedAlbumRepository savedAlbums,
     ISavedPlaylistRepository savedPlaylists,
     IFollowedArtistRepository followedArtists,
+    IFollowedUserRepository followedUsers,
     IPublisher publisher)
     : EfCoreUnitOfWorkBase<LibraryAppDbContext>(context, publisher),
     ILibraryUnitOfWork
@@ -22,6 +24,7 @@ internal sealed class LibraryEfCoreUnitOfWork(
     public ISavedAlbumRepository SavedAlbums => savedAlbums;
     public ISavedPlaylistRepository SavedPlaylists => savedPlaylists;
     public IFollowedArtistRepository FollowedArtists => followedArtists;
+    public IFollowedUserRepository FollowedUsers => followedUsers;
 
     /// <summary>
     /// Two identical requests at the same moment both save the same thing, and the second one

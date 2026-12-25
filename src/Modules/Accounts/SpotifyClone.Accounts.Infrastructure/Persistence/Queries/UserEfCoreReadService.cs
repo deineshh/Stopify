@@ -142,6 +142,13 @@ internal sealed class UserEfCoreReadService(
     {
         IQueryable<UserProfile> query = _accountsContext.UserProfiles.AsNoTracking();
 
+        if (filters.Ids?.Any() ?? false)
+        {
+            var requestedIds = filters.Ids
+                .Select(id => UserId.From(id))
+                .ToList();
+            query = query.Where(u => requestedIds.Contains(u.Id));
+        }
         if (filters.DisplayName is not null)
         {
             query = query.Where(u => EF.Functions.ILike(u.DisplayName, filters.DisplayName));

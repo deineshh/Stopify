@@ -3,6 +3,8 @@ using SpotifyClone.Library.Application.Abstractions;
 using SpotifyClone.Library.Application.EventHandlers.Users;
 using SpotifyClone.Library.Domain.Aggregates.FollowedArtists;
 using SpotifyClone.Library.Domain.Aggregates.FollowedArtists.ValueObjects;
+using SpotifyClone.Library.Domain.Aggregates.FollowedUsers;
+using SpotifyClone.Library.Domain.Aggregates.FollowedUsers.ValueObjects;
 using SpotifyClone.Library.Domain.Aggregates.SavedAlbums;
 using SpotifyClone.Library.Domain.Aggregates.SavedAlbums.ValueObjects;
 using SpotifyClone.Library.Domain.Aggregates.SavedPlaylists;
@@ -18,6 +20,7 @@ public sealed class UserDeletedIntegrationEventHandlerTests
     private readonly Mock<ISavedAlbumRepository> _savedAlbums = new();
     private readonly Mock<ISavedPlaylistRepository> _savedPlaylists = new();
     private readonly Mock<IFollowedArtistRepository> _followedArtists = new();
+    private readonly Mock<IFollowedUserRepository> _followedUsers = new();
 
     private readonly UserDeletedIntegrationEventHandler _handler;
 
@@ -29,6 +32,8 @@ public sealed class UserDeletedIntegrationEventHandlerTests
             .Returns(_savedPlaylists.Object);
         _unit.SetupGet(x => x.FollowedArtists)
             .Returns(_followedArtists.Object);
+        _unit.SetupGet(x => x.FollowedUsers)
+            .Returns(_followedUsers.Object);
 
         _handler = new UserDeletedIntegrationEventHandler(_unit.Object);
     }
@@ -44,6 +49,11 @@ public sealed class UserDeletedIntegrationEventHandlerTests
             [SavedPlaylist.Create(SavedPlaylistId.New(), userId, PlaylistId.From(Guid.NewGuid()))];
         List<FollowedArtist> followedArtists =
             [FollowedArtist.Create(FollowedArtistId.New(), userId, ArtistId.From(Guid.NewGuid()))];
+        List<FollowedUser> followedUsers =
+            [
+                FollowedUser.Create(FollowedUserId.New(), userId, UserId.New()),
+                FollowedUser.Create(FollowedUserId.New(), UserId.New(), userId),
+            ];
 
         _savedAlbums
             .Setup(x => x.GetAllByUserAsync(userId, It.IsAny<CancellationToken>()))
@@ -54,6 +64,9 @@ public sealed class UserDeletedIntegrationEventHandlerTests
         _followedArtists
             .Setup(x => x.GetAllByUserAsync(userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(followedArtists);
+        _followedUsers
+            .Setup(x => x.GetAllByUserAsync(userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(followedUsers);
 
         // Act
         await _handler.Handle(new UserDeletedIntegrationEvent(userId.Value), CancellationToken.None);
@@ -67,6 +80,9 @@ public sealed class UserDeletedIntegrationEventHandlerTests
             Times.Once);
         _followedArtists.Verify(
             x => x.DeleteAllAsync(followedArtists, It.IsAny<CancellationToken>()),
+            Times.Once);
+        _followedUsers.Verify(
+            x => x.DeleteAllAsync(followedUsers, It.IsAny<CancellationToken>()),
             Times.Once);
         _unit.Verify(
             x => x.CommitAsync(It.IsAny<CancellationToken>()),

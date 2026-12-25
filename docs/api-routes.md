@@ -273,6 +273,15 @@ _Endpoints for managing the user's personal collection (Saved Albums, Saved Play
 | `DELETE` | `/me/following/artists/{artistId}` | Unfollow an artist                     | -                                     | -                              |
 | `GET`    | `/me/following/artists/contains`   | Check if user follows specific artists | `CheckFollowedArtistsRequest` (Query) | `CheckFollowedArtistsResponse` |
 
+### Followed Users
+
+| Method   | Endpoint                       | Description                    | Request Body       | Response                 |
+| :------- | :----------------------------- | :----------------------------- | :----------------- | :----------------------- |
+| `GET`    | `/users/{userId}/following`    | List the users somebody follows | Pagination (Query) | `FollowedUserResponse[]` |
+| `GET`    | `/users/{userId}/followers`    | List the followers of a user   | Pagination (Query) | `FollowedUserResponse[]` |
+| `PUT`    | `/me/following/users/{userId}` | Follow a user                  | -                  | -                        |
+| `DELETE` | `/me/following/users/{userId}` | Unfollow a user                | -                  | -                        |
+
 ---
 
 ## Extended Streaming (Player & Queue)

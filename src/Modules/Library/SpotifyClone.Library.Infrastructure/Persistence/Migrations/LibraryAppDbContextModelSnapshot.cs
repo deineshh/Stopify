@@ -49,6 +49,34 @@ partial class LibraryAppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("followed_artists", "library");
             });
 
+        modelBuilder.Entity("SpotifyClone.Library.Domain.Aggregates.FollowedUsers.FollowedUser", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset>("CreatedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("created_at_utc");
+
+                b.Property<Guid>("TargetUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("target_user_id");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("user_id");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TargetUserId");
+
+                b.HasIndex("UserId", "TargetUserId")
+                    .IsUnique();
+
+                b.ToTable("followed_users", "library");
+            });
+
         modelBuilder.Entity("SpotifyClone.Library.Domain.Aggregates.SavedAlbums.SavedAlbum", b =>
             {
                 b.Property<Guid>("Id")

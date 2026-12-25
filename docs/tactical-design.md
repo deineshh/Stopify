@@ -291,8 +291,8 @@ Everything one Save of the import form submitted.
 
 ## Library BC
 
-Responsible for what a user keeps: saved albums and playlists, and followed artists. It stores only the ids;
-the API asks Catalog and Playlists for the details, so what the user can't see is left out.
+Responsible for what a user keeps: saved albums and playlists, and followed artists and users. It stores only
+the ids; the API asks Catalog, Playlists and Accounts for the details, so what the user can't see is left out.
 
 ### SavedAlbum
 
@@ -319,6 +319,14 @@ the API asks Catalog and Playlists for the details, so what the user can't see i
 - UserId: UserId (Value Object - [SharedKernel](#shared-kernel))
 - ArtistId: ArtistId (Value Object, unique per user):
     - Value: Guid
+- CreatedAtUtc: DateTimeOffset (when the user followed them)
+
+### FollowedUser
+
+- Id: FollowedUserId (Value Object):
+    - Value: Guid
+- UserId: UserId (Value Object - [SharedKernel](#shared-kernel), who follows)
+- TargetUserId: UserId (Value Object - [SharedKernel](#shared-kernel), who is followed; unique per user, never themselves)
 - CreatedAtUtc: DateTimeOffset (when the user followed them)
 
 ## Search BC

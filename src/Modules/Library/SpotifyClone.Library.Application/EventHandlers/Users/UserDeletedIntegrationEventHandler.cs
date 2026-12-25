@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using SpotifyClone.Library.Application.Abstractions;
 using SpotifyClone.Library.Domain.Aggregates.FollowedArtists;
+using SpotifyClone.Library.Domain.Aggregates.FollowedUsers;
 using SpotifyClone.Library.Domain.Aggregates.SavedAlbums;
 using SpotifyClone.Library.Domain.Aggregates.SavedPlaylists;
 using SpotifyClone.Shared.IntegrationEvents.Accounts.Users;
@@ -31,6 +32,10 @@ internal sealed class UserDeletedIntegrationEventHandler(
         IEnumerable<FollowedArtist> followedArtists = await _unit.FollowedArtists.GetAllByUserAsync(
             userId, cancellationToken);
         await _unit.FollowedArtists.DeleteAllAsync(followedArtists, cancellationToken);
+
+        IEnumerable<FollowedUser> followedUsers = await _unit.FollowedUsers.GetAllByUserAsync(
+            userId, cancellationToken);
+        await _unit.FollowedUsers.DeleteAllAsync(followedUsers, cancellationToken);
 
         await _unit.CommitAsync(cancellationToken);
     }

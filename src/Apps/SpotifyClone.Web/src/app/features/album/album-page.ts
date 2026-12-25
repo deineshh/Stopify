@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { CollectionRef } from '@data/models/collection.models';
 import { CollectionService } from '@data/services/collection.service';
 import { SavedAlbums } from '@data/services/saved-albums.service';
 import { CollectionLayout, CollectionMetaItem } from '@shared/ui/collection-layout/collection-layout';
+import { CollectionMenu } from '@shared/ui/menus/collection-menu';
 import { MediaShelf } from '@shared/ui/media-shelf/media-shelf';
 import { PageState } from '@shared/ui/page-state/page-state';
 import { TrackTable } from '@shared/ui/track-table/track-table';
@@ -11,7 +13,7 @@ import { DurationPipe } from '@shared/pipes/duration.pipe';
 
 @Component({
   selector: 'app-album-page',
-  imports: [DatePipe, CollectionLayout, MediaShelf, PageState, TrackTable],
+  imports: [DatePipe, CollectionLayout, CollectionMenu, MediaShelf, PageState, TrackTable],
   templateUrl: './album-page.html',
   styleUrl: './album-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +28,12 @@ export class AlbumPage {
   protected readonly album = rxResource({
     params: () => this.id(),
     stream: ({ params }) => this.collections.getAlbum(params),
+  });
+
+  /** What the "…" menu is about. */
+  protected readonly ref = computed<CollectionRef | null>(() => {
+    const album = this.album.hasValue() ? this.album.value() : undefined;
+    return album ? { kind: 'album', id: album.id, name: album.title, artists: album.artists } : null;
   });
 
   private readonly datePipe = new DatePipe('en-US');

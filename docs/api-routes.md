@@ -152,6 +152,7 @@ Base URL: `/api/v1`
 | Method   | Endpoint                                   | Description                | Request Body                     | Response                          |
 | :------- | :----------------------------------------- | :------------------------- | :------------------------------- | :-------------------------------- |
 | `POST`   | `/playlists/{playlistId}/tracks`           | Add track to playlist      | `AddTrackToPlaylistRequest`      | `AddTrackToPlaylistResponse`      |
+| `POST`   | `/playlists/{playlistId}/tracks/batch`     | Add several tracks         | `AddTracksToPlaylistRequest`     | `AddTracksToPlaylistResponse`     |
 | `DELETE` | `/playlists/{playlistId}/tracks/{trackId}` | Remove track from playlist | `RemoveTrackFromPlaylistRequest` | `RemoveTrackFromPlaylistResponse` |
 | `PUT`    | `/playlists/{playlistId}/tracks/reorder`   | Reorder tracks             | `ReorderPlaylistTracksRequest`   | `ReorderPlaylistTracksResponse`   |
 
@@ -170,6 +171,7 @@ Base URL: `/api/v1`
 | `POST`  | `/me/playback/play`            | Play an `album`, `playlist`, `artist`, `genre`, `mood`, `radio` (songs similar to a track), `mix` (made for the user) or `search` | `StartPlaybackRequest` | `StartPlaybackResponse` |
 | `GET`   | `/me/playback/devices`         | List the user's devices that are online | - | `DeviceSummary[]` |
 | `PUT`   | `/me/playback/device`          | Go on playing on another device (or this one) | `TransferPlaybackRequest` | `TransferPlaybackResponse` |
+| `POST`  | `/me/playback/queue/batch`     | Add several tracks to the queue | `AddTracksToPlaybackQueueRequest` | - |
 | `POST`  | `/me/playback/control`         | Remote control: tell the device that's playing what to do | `ControlPlaybackRequest` | - |
 | `PUT`   | `/me/playback/volume`          | Say how loud this device is, for the others to show | `ReportDeviceVolumeRequest` | - |
 | `POST`  | `/me/playback/next`            | Play the next track, or jump ahead to one in the queue | `SkipToNextTrackRequest` | `SkipToTrackResponse` |

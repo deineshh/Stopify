@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { CdkMenuTrigger } from '@angular/cdk/menu';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { LayoutStore } from '@core/layout/layout.store';
-import { ToastService } from '@core/notifications/toast.service';
+import { LinkSharing } from '@core/share/link-sharing';
 import { Track } from '@data/models/catalog.models';
 import { FollowedArtists } from '@data/services/followed-artists.service';
 import { LikedSongs } from '@data/services/liked-songs.service';
@@ -27,8 +27,7 @@ export class NowPlayingPanel {
   protected readonly likedSongs = inject(LikedSongs);
   protected readonly followedArtists = inject(FollowedArtists);
   protected readonly nowPlaying = inject(NowPlayingService);
-  private readonly router = inject(Router);
-  private readonly toast = inject(ToastService);
+  private readonly links = inject(LinkSharing);
 
   /** Credits fall back to "Main Artist" for every artist when the roles aren't known. */
   protected readonly credits = computed(() => {
@@ -38,15 +37,8 @@ export class NowPlayingPanel {
 
   /** There are no song pages, so the link is the song's album. */
   protected copyLink(track: Track): void {
-    if (!track.album.id) {
-      return;
+    if (track.album.id) {
+      this.links.copy(['/album', track.album.id]);
     }
-    const url = new URL(this.router.serializeUrl(this.router.createUrlTree(['/album', track.album.id])), location.origin).href;
-    const failed = () => this.toast.show("Couldn't copy the link");
-    if (!navigator.clipboard) {
-      failed(); // Only on https or localhost.
-      return;
-    }
-    navigator.clipboard.writeText(url).then(() => this.toast.show('Link copied to clipboard'), failed);
   }
 }

@@ -19,14 +19,11 @@ import { canUploadMusic } from '@core/auth/auth.guards';
 import { LayoutStore } from '@core/layout/layout.store';
 import { LIBRARY_FILTERS, LIBRARY_SORTS, LibraryItem } from '@data/models/library.models';
 import { PlaybackTarget } from '@data/models/player.models';
-import { PlaylistRef } from '@data/models/playlist.models';
-import { FollowedArtists } from '@data/services/followed-artists.service';
+import { CollectionRef } from '@data/models/collection.models';
 import { LibraryService } from '@data/services/library.service';
 import { PlayerService } from '@data/services/player.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
-import { SavedAlbums } from '@data/services/saved-albums.service';
-import { SavedPlaylists } from '@data/services/saved-playlists.service';
-import { PlaylistMenu } from '@shared/ui/menus/playlist-menu';
+import { CollectionMenu } from '@shared/ui/menus/collection-menu';
 
 /** "Your Library" panel (left sidebar on desktop, the Library tab on phones). */
 @Component({
@@ -40,7 +37,7 @@ import { PlaylistMenu } from '@shared/ui/menus/playlist-menu';
     CdkMenuItem,
     CdkMenuItemRadio,
     CdkMenuTrigger,
-    PlaylistMenu,
+    CollectionMenu,
   ],
   templateUrl: './library-sidebar.html',
   styleUrl: './library-sidebar.scss',
@@ -57,9 +54,6 @@ export class LibrarySidebar {
   protected readonly auth = inject(AuthStore);
   protected readonly player = inject(PlayerService);
   private readonly editor = inject(PlaylistEditor);
-  private readonly followedArtists = inject(FollowedArtists);
-  private readonly savedAlbums = inject(SavedAlbums);
-  private readonly savedPlaylists = inject(SavedPlaylists);
 
   protected readonly filters = LIBRARY_FILTERS;
   protected readonly sorts = LIBRARY_SORTS;
@@ -94,11 +88,6 @@ export class LibrarySidebar {
     return { kind: item.kind, id: item.id };
   }
 
-  /** Unfollows the artist or removes the saved album or playlist (the menu of their rows). */
-  protected remove(item: LibraryItem): void {
-    const entries = { artist: this.followedArtists, album: this.savedAlbums, playlist: this.savedPlaylists };
-    entries[item.kind].toggle(item);
-  }
 
   /** Creates "My Playlist #N" and opens it (guests are sent to log in). The empty-library card calls this directly. */
   protected createPlaylist(): void {
@@ -111,18 +100,18 @@ export class LibrarySidebar {
     }
   }
 
-  private readonly refs = new Map<string, Signal<PlaylistRef | null>>();
+  private readonly refs = new Map<string, Signal<CollectionRef | null>>();
 
   /**
-   * What the playlist menu (right-click on one of your playlists) acts on: the row's playlist as
-   * it is now (see PlaylistMenu for why it's a signal). One stable signal per playlist.
+   * What the menu of a row is about, as it is now (see CollectionMenu for why it's a signal). One
+   * stable signal per row.
    */
-  protected refFor(id: string): Signal<PlaylistRef | null> {
+  protected refFor(id: string): Signal<CollectionRef | null> {
     let ref = this.refs.get(id);
     if (!ref) {
       ref = computed(() => {
         const item = this.library.items().find((candidate) => candidate.id === id);
-        return item ? toRef(item) : null;
+        return item ? { kind: item.kind, id: item.id, name: item.title } : null;
       });
       this.refs.set(id, ref);
     }
@@ -147,15 +136,4 @@ export class LibrarySidebar {
     this.library.query.set('');
     this.searchInput()?.nativeElement.focus();
   }
-}
-
-function toRef(item: LibraryItem): PlaylistRef {
-  return {
-    id: item.id,
-    name: item.title,
-    description: item.description ?? null,
-    isPublic: !!item.isPublic,
-    cover: item.cover,
-    hasCustomCover: !!item.hasCustomCover,
-  };
 }

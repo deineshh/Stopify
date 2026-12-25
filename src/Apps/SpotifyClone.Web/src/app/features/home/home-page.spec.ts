@@ -6,7 +6,7 @@ import { resetAppearance } from '../../testing/appearance.fixtures';
 import { mockAuthStore } from '../../testing/auth-store.mock';
 import { TEST_USER } from '../../testing/auth.fixtures';
 import { mixDto } from '../../testing/catalog.fixtures';
-import { flushAnyLibrary, flushLikedSongsLookup } from '../../testing/library.fixtures';
+import { flushAnyLibrary, flushLikedSongsLookup, isOwnPlaylistsRequest } from '../../testing/library.fixtures';
 import { AppearanceStore } from '@core/appearance/appearance.store';
 
 const album = (id: string) => ({
@@ -78,10 +78,12 @@ describe('HomePage', () => {
     TestBed.tick();
     http.match('/api/v1/me/playback').forEach((req) => req.flush(null));
     flushLikedSongsLookup(http, likedSongs);
-    http.expectOne((r) => r.url === '/api/v1/me/playback/history').flush(history);
+    http.match((r) => r.url === '/api/v1/me/playback/history').forEach((req) => req.flush(history));
     http.expectOne('/api/v1/me/mixes').flush(mixes);
     http.match((r) => r.url === '/api/v1/me/recommendations/albums').forEach((req) => req.flush([album('a5')]));
-    http.expectOne((r) => r.url === '/api/v1/me/playlists').flush([playlist('p1')]);
+    // For Home and for the cards' menus.
+    http.match(isOwnPlaylistsRequest).forEach((req) => req.flush([playlist('p1')]));
+    flushAnyLibrary(http);
     if (likedSongs) {
       // Knowing the playlist loads its songs, which starts Your Library.
       await new Promise((resolve) => setTimeout(resolve));

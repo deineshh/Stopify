@@ -1,5 +1,16 @@
 import { EntityRef, Genre, MediaShelf, Track } from './catalog.models';
-import { Collaborator } from './playlist.models';
+import { Collaborator, PlaylistRef } from './playlist.models';
+
+/** Something that's played as a whole, for its menu. */
+export interface CollectionRef {
+  kind: 'album' | 'artist' | 'playlist' | 'mix';
+  id: string;
+  name: string;
+  /** An album's. */
+  artists?: readonly EntityRef[];
+  /** One of the user's own playlists, which they may change (looked up in Your Library if it's not given). */
+  own?: PlaylistRef;
+}
 
 /** A user playlist, ready to render. */
 export interface PlaylistView {

@@ -28,6 +28,14 @@ internal sealed class TrackReferenceEfCoreRepository(
         => _tracks.AnyAsync(
             x => x.Id == trackId && x.Status == TrackReferenceStatus.Published, cancellationToken);
 
+    public async Task<IReadOnlySet<Guid>> GetPublishedAsync(
+        IReadOnlyCollection<Guid> trackIds,
+        CancellationToken cancellationToken = default)
+        => await _tracks
+        .Where(x => trackIds.Contains(x.Id) && x.Status == TrackReferenceStatus.Published)
+        .Select(x => x.Id)
+        .ToHashSetAsync(cancellationToken);
+
     public async Task AddAsync(
         Guid trackId,
         CancellationToken cancellationToken = default)

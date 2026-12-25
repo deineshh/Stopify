@@ -16,12 +16,12 @@ import { AppearanceStore } from '@core/appearance/appearance.store';
 import { AuthStore } from '@core/auth/auth.store';
 import { Track } from '@data/models/catalog.models';
 import { PlaylistRef } from '@data/models/playlist.models';
-import { LibraryService } from '@data/services/library.service';
 import { LikedSongs } from '@data/services/liked-songs.service';
 import { LyricsEditor } from '@data/services/lyrics-editor.service';
 import { PlayerService } from '@data/services/player.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
 import { LyricsDialogs } from '../dialogs/lyrics-dialogs';
+import { PlaylistPicker } from './playlist-picker';
 import { SubmenuTrigger } from './submenu-trigger';
 
 /** The playlist a track list belongs to, for "Remove from this playlist". */
@@ -48,13 +48,12 @@ export interface TrackMenuMove {
  */
 @Component({
   selector: 'app-track-menu',
-  imports: [CdkMenu, CdkMenuItem, CdkMenuTrigger, SubmenuTrigger, FaIconComponent],
+  imports: [CdkMenu, CdkMenuItem, CdkMenuTrigger, SubmenuTrigger, FaIconComponent, PlaylistPicker],
   templateUrl: './track-menu.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TrackMenu {
   protected readonly auth = inject(AuthStore);
-  protected readonly library = inject(LibraryService);
   private readonly player = inject(PlayerService);
   protected readonly likedSongs = inject(LikedSongs);
   private readonly editor = inject(PlaylistEditor);
@@ -91,14 +90,6 @@ export class TrackMenu {
 
   protected move(track: Track, from: number, to: number): void {
     this.moved.emit({ trackId: track.id, from, to });
-  }
-
-  protected addTo(playlist: Pick<PlaylistRef, 'id' | 'name'>, track: Track): void {
-    this.editor.addTrack(playlist, track.id).subscribe();
-  }
-
-  protected addToNewPlaylist(track: Track): void {
-    this.editor.createWith(track.id).subscribe();
   }
 
   protected removeFromPlaylist(track: Track): void {

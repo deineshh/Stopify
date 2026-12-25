@@ -107,6 +107,11 @@ export class PlaybackApi {
     return this.http.post<void>(this.url('/me/playback/queue'), { trackId });
   }
 
+  /** Adds the songs of an album or a playlist, in order. */
+  addManyToQueue(trackIds: readonly string[]): Observable<void> {
+    return this.http.post<void>(this.url('/me/playback/queue/batch'), { trackIds });
+  }
+
   removeFromQueue(trackId: string): Observable<void> {
     return this.http.delete<void>(this.url(`/me/playback/queue/${encodeURIComponent(trackId)}`));
   }

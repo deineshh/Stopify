@@ -88,14 +88,17 @@ describe('PlaylistPage', () => {
     el.querySelector<HTMLButtonElement>('.playlist-page__main-section--more-options-btn')!.click();
     await settle();
     const labels = [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());
-    expect(labels).toEqual(['Edit details', 'Make public', 'Delete']);
+    expect(labels).toEqual(['Add to queue', 'Add to other playlist', 'Edit details', 'Make public', 'Copy link', 'Delete']);
   });
 
   it("doesn't offer editing on someone else's playlist", async () => {
     const { el } = await setup('someone-else');
     expect(el.querySelector('.playlist-page__info-section--title-btn')).toBeNull();
     expect(el.querySelector('.playlist-page__info-section--title')?.textContent?.trim()).toBe('Road trip');
-    expect(el.querySelector('.playlist-page__main-section--more-options-btn')).toBeNull();
+    el.querySelector<HTMLButtonElement>('.playlist-page__main-section--more-options-btn')!.click();
+    await settle();
+    const labels = [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());
+    expect(labels).toEqual(['Save to Your Library', 'Add to queue', 'Add to other playlist', 'Copy link']);
   });
 
   it("names the owner of someone else's playlist and saves it to the library", async () => {

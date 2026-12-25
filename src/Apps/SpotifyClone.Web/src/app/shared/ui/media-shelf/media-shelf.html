@@ -35,7 +35,15 @@
 <div class="track-group__main-group">
   <div #row="appSingleRow" class="track-items" role="list" appSingleRow [class.expanded]="expanded()">
     @for (item of items(); track item.id) {
-      <app-media-card [item]="item" />
+      <app-media-card
+        #card
+        [item]="item"
+        [cdkContextMenuTriggerFor]="menu.template()"
+        [cdkContextMenuTriggerData]="{ $implicit: card.collection }"
+        [cdkContextMenuDisabled]="!card.collection()"
+      />
     }
   </div>
 </div>
+
+<app-collection-menu #menu />

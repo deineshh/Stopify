@@ -1,11 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { EMPTY, Observable, Subject, catchError, concatMap, finalize, map, switchMap, tap } from 'rxjs';
+import { EMPTY, Observable, Subject, catchError, concatMap, finalize, map, of, switchMap, tap } from 'rxjs';
 import { ApiError, toApiError } from '@core/api/api-error';
 import { AuthStore } from '@core/auth/auth.store';
 import { ToastService } from '@core/notifications/toast.service';
 import { MediaApi } from '../api/media-api';
-import { PlaylistDetailsChange, PlaylistsApi } from '../api/playlists-api';
+import { PLAYLIST_NAME_MAX_LENGTH, PlaylistDetailsChange, PlaylistsApi } from '../api/playlists-api';
 import { Collaborator, PlaylistRef } from '../models/playlist.models';
 import { LibraryService } from './library.service';
 
@@ -60,11 +60,21 @@ export class PlaylistEditor {
     );
   }
 
-  /** Creates a playlist with this song in it (Add to playlist → New playlist) and opens it. */
-  createWith(trackId: string): Observable<string> {
+  /**
+   * Creates a playlist with these songs in it (Add to playlist → New playlist) and opens it. The
+   * songs of an album make a playlist with its name.
+   */
+  createWith(trackIds: readonly string[], name?: string): Observable<string> {
     return this.signedIn(() =>
       this.api.create().pipe(
-        switchMap((id) => this.api.addTrack(id, trackId).pipe(map(() => id))),
+        switchMap((id) => (trackIds.length ? this.api.addTracks(id, trackIds).pipe(map(() => id)) : of(id))),
+        switchMap((id) =>
+          name
+            ? this.api
+                .editDetails(id, { name: name.slice(0, PLAYLIST_NAME_MAX_LENGTH), description: null, isPublic: false })
+                .pipe(map(() => id))
+            : of(id),
+        ),
         tap((id) => {
           this.changed(id);
           this.toast.show('Added to a new playlist.');
@@ -161,6 +171,26 @@ export class PlaylistEditor {
           );
           return EMPTY;
         }),
+      ),
+    );
+  }
+
+  /** Adds the songs of an album or another playlist; ones it has already are left out. */
+  addTracks(playlist: Pick<PlaylistRef, 'id' | 'name'>, trackIds: readonly string[]): Observable<void> {
+    if (trackIds.length === 1) {
+      return this.addTrack(playlist, trackIds[0]);
+    }
+    return this.signedIn(() =>
+      (trackIds.length ? this.api.addTracks(playlist.id, trackIds) : of(0)).pipe(
+        map((count) => {
+          if (count > 0) {
+            this.changed(playlist.id);
+            this.toast.show(`Added ${count} ${count === 1 ? 'song' : 'songs'} to ${playlist.name}.`);
+          } else {
+            this.toast.show(trackIds.length ? `These songs are already in ${playlist.name}.` : 'There are no songs to add.');
+          }
+        }),
+        this.reportFailure(`Couldn't add these songs to ${playlist.name}.`),
       ),
     );
   }

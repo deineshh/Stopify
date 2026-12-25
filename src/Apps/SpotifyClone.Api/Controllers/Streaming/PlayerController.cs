@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using SpotifyClone.Api.Contracts.v1.Streaming.Playback.AddTracksToQueue;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.AddTrackToQueue;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ControlPlayback;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.GetQueue;
@@ -38,6 +39,7 @@ using SpotifyClone.Streaming.Application.Abstractions.Services.Models;
 using SpotifyClone.Streaming.Application.Errors;
 using SpotifyClone.Streaming.Application.Features.Mixes.Queries;
 using SpotifyClone.Streaming.Application.Features.Mixes.Queries.GetDetails;
+using SpotifyClone.Streaming.Application.Features.Playback.Commands.AddTracksToQueue;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.AddTrackToQueue;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.Control;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.Pause;
@@ -345,6 +347,43 @@ public sealed class PlaybackController(IMediator mediator)
         {
             ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
                 addTrackToQueueResult, HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return NoContent();
+    }
+
+    [EndpointSummary("Add several Tracks to Playback Queue")]
+    [EndpointDescription("Adds the Tracks of an Album or a Playlist to the current User's Playback Queue, in order. Unpublished ones are left out.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    [HttpPost("queue/batch")]
+    public async Task<ActionResult> AddTracksToQueue(
+        [FromBody] AddTracksToPlaybackQueueRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Result<IReadOnlyList<TrackSummary>> tracksResult = await Mediator.GetPublishedTracksAsync(
+            request.TrackIds, cancellationToken);
+        if (tracksResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                tracksResult, HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        Result<AddTracksToPlaybackQueueCommandResult> result = await Mediator.Send(
+            new AddTracksToPlaybackQueueCommand([.. tracksResult.Value.Select(t => t.Id)]),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result, HttpContext);
 
             return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
         }

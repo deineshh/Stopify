@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, untracked } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { AuthStore } from '@core/auth/auth.store';
-import { PlaylistView } from '@data/models/collection.models';
+import { CollectionRef, PlaylistView } from '@data/models/collection.models';
 import { PlaylistRef } from '@data/models/playlist.models';
 import { LIKED_SONGS_COVER } from '@data/models/library.models';
 import { LikedSongs } from '@data/services/liked-songs.service';
@@ -10,7 +10,7 @@ import { CollectionService } from '@data/services/collection.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
 import { SavedPlaylists } from '@data/services/saved-playlists.service';
 import { PlaylistDialogs } from '@shared/ui/dialogs/playlist-dialogs';
-import { PlaylistMenu } from '@shared/ui/menus/playlist-menu';
+import { CollectionMenu } from '@shared/ui/menus/collection-menu';
 import { TrackMenuPlaylist } from '@shared/ui/menus/track-menu';
 import { CollectionLayout, CollectionMetaItem } from '@shared/ui/collection-layout/collection-layout';
 import { PageState } from '@shared/ui/page-state/page-state';
@@ -19,7 +19,7 @@ import { DurationPipe } from '@shared/pipes/duration.pipe';
 
 @Component({
   selector: 'app-playlist-page',
-  imports: [CollectionLayout, PageState, TrackTable, PlaylistMenu],
+  imports: [CollectionLayout, CollectionMenu, PageState, TrackTable],
   templateUrl: './playlist-page.html',
   styleUrl: './playlist-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -63,7 +63,7 @@ export class PlaylistPage {
     },
   });
 
-  /** What the playlist menu and the edit dialog act on. */
+  /** What the edit dialog acts on. */
   protected readonly ref = computed<PlaylistRef | null>(() => {
     const playlist = this.view();
     return playlist
@@ -76,6 +76,13 @@ export class PlaylistPage {
           hasCustomCover: playlist.hasCustomCover,
         }
       : null;
+  });
+
+  /** What the "…" menu is about. */
+  protected readonly menuRef = computed<CollectionRef | null>(() => {
+    const playlist = this.view();
+    const own = this.canManage() ? (this.ref() ?? undefined) : undefined;
+    return playlist ? { kind: 'playlist', id: playlist.id, name: playlist.title, own } : null;
   });
 
   /** Track rows: "Remove from this playlist" for the owner and collaborators. */

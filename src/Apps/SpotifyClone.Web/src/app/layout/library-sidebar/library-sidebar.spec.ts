@@ -97,7 +97,7 @@ describe('LibrarySidebar', () => {
       target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
       await settle();
       const items = [...document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container .menu__item')];
-      expect(items.map((item) => item.textContent?.trim())).toEqual([label]);
+      expect(items[0].textContent?.trim()).toBe(label);
       items[0].click();
       await settle();
     };
@@ -204,20 +204,20 @@ describe('LibrarySidebar', () => {
     clearOverlays();
   });
 
-  it('opens the playlist menu on right-click, only for your own playlists', async () => {
+  it('opens the menu of a playlist on right-click; only your own ones can be changed', async () => {
     const { el, http, render } = setup('authenticated');
     flushLibrary(http, [playlist('p1', 'Road trip'), { ...playlist('p2', 'Shared mix'), ownerId: 'someone-else' }]);
     await render();
     const [own, shared] = el.querySelectorAll<HTMLElement>('.left-sidebar__main-item');
 
-    shared.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-    await settle();
-    expect(document.querySelector('.cdk-overlay-container .menu')).toBeNull();
+    const labels = async (row: HTMLElement) => {
+      row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
+      await settle();
+      return [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());
+    };
 
-    own.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 5, clientY: 5 }));
-    await settle();
-    const labels = [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());
-    expect(labels).toEqual(['Edit details', 'Make public', 'Delete']);
+    expect(await labels(shared)).toEqual(['Save to Your Library', 'Add to queue', 'Add to other playlist', 'Copy link']);
+    expect(await labels(own)).toEqual(['Add to queue', 'Add to other playlist', 'Edit details', 'Make public', 'Copy link', 'Delete']);
     clearOverlays();
   });
 

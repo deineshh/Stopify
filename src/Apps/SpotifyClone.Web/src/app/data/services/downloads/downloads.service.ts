@@ -62,10 +62,11 @@ export class Downloads {
     effect(() => storeQuality(this.quality()));
     effect(() => {
       const userId = this.auth.user()?.id;
+      const premium = this.auth.isPremium();
       const online = this.connection.online();
       untracked(() => {
         if (userId) {
-          void this.store.open(userId).then(() => (online ? this.update() : undefined));
+          void this.store.open(userId).then(() => (online ? this.update(premium) : undefined));
         } else {
           this.stop();
         }
@@ -162,9 +163,15 @@ export class Downloads {
   }
 
   /** Whether the user still has Premium, and what has changed since the last time. */
-  private async update(): Promise<void> {
+  private async update(premium: boolean): Promise<void> {
     const collections = this.store.collections();
     if (!collections.length) {
+      return;
+    }
+    if (!premium) {
+      if (this.store.isValid()) {
+        await this.onPremiumLost();
+      }
       return;
     }
     try {
@@ -196,7 +203,7 @@ export class Downloads {
   }
 
   private run(): void {
-    if (this.running() || !this.nextTracks().length || !this.connection.online()) {
+    if (this.running() || !this.nextTracks().length || !this.connection.online() || !this.auth.isPremium()) {
       return;
     }
     clearTimeout(this.retryTimer);
@@ -271,12 +278,17 @@ export class Downloads {
     if (error instanceof DOMException && error.name === 'QuotaExceededError') {
       this.toast.show("There isn't enough space on this device for more downloads.");
     } else if (toApiError(error).has('Download.PremiumRequired')) {
-      await this.store.setValidUntil(0);
-      this.toast.show('Your downloads need Premium. Get it again to listen to them.');
+      await this.onPremiumLost();
     } else if (this.connection.online() && this.auth.isAuthenticated()) {
       this.retryTimer = setTimeout(() => this.run(), RETRY_MS);
     }
     // Without a connection it goes on as soon as there is one.
+  }
+
+  /** They stay on the device in case the user gets it again. */
+  private async onPremiumLost(): Promise<void> {
+    await this.store.setValidUntil(0);
+    this.toast.show('Your downloads need Premium. Get it again to listen to them.');
   }
 
   private stop(): void {

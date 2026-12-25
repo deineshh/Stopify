@@ -195,6 +195,23 @@ describe('Downloads', () => {
     expect(toast()).toBe('Your downloads need Premium. Get it again to listen to them.');
   });
 
+  it('goes on once the user has Premium again', async () => {
+    const { auth, downloads, store, settle, asked, toast } = await setup();
+    void downloads.add(album);
+    await settle();
+    asked();
+
+    auth.isPremium.set(false);
+    await settle();
+    expect(store.sourceOf('t1')).toBeNull();
+    expect(toast()).toBe('Your downloads need Premium. Get it again to listen to them.');
+    expect(asked()).toEqual([]);
+
+    auth.isPremium.set(true);
+    await settle();
+    expect(store.sourceOf('t1')).not.toBeNull();
+  });
+
   it('removes a download that is still on its way', async () => {
     const { downloads, download, store, settle } = await setup();
     download.mockImplementationOnce(

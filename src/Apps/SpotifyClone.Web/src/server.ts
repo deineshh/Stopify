@@ -10,7 +10,13 @@ import { join } from 'node:path';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
-const angularApp = new AngularNodeAppEngine();
+/** The reverse proxy in front says how the browser asked for the page (see deploy/Caddyfile). */
+const angularApp = new AngularNodeAppEngine({
+  trustProxyHeaders: ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto'],
+});
+
+/** The build puts a hash of the content into these names, so they never change. */
+const HASHED_FILE = /-[A-Z0-9]{8}\.(js|css)$/;
 
 /**
  * The API (/api, /hubs) and the media storage (/audio, /images) are separate services: in production a
@@ -31,13 +37,15 @@ app.use(['/api', '/hubs', '/audio', '/images'], (req, res) => {
 });
 
 /**
- * Serve static files from /browser
+ * Serve static files from /browser. Browsers ask about the other ones every time (it's a 304 if
+ * they haven't changed): an old service worker or stylesheet would keep an old version alive.
  */
 app.use(
   express.static(browserDistFolder, {
-    maxAge: '1y',
     index: false,
     redirect: false,
+    setHeaders: (res, path) =>
+      res.setHeader('Cache-Control', HASHED_FILE.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache'),
   }),
 );
 

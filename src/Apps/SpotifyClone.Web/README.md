@@ -18,6 +18,8 @@ The dev server proxies `/api` and `/hubs` (SignalR, WebSockets included) to `API
 
 In production the SSR server (`npm run serve:ssr:SpotifyClone.Web`) only serves the web app: put a reverse proxy in front that routes `/api` and `/hubs` (with WebSocket upgrades) to the API, and `/audio` and `/images` to the storage. If one of those paths reaches the SSR server anyway, it answers 404 instead of rendering a page.
 
+`docker compose --profile prod up -d --build` (in the repository's root) does all of that: it adds the finished build (`web-prod`) and a Caddy proxy (`deploy/Caddyfile`) on http://localhost:8080. The dev server can't open without a connection, because it has no service worker; this one can. On a phone that needs https: with `TUNNEL_TARGET=proxy:80` the pinggy tunnel leads to it.
+
 ## Architecture
 
 ```
@@ -28,6 +30,7 @@ src/
     ├── core/             App-wide singletons
     │   ├── api/          API base URL, ProblemDetails → ApiError, paging, media URLs
     │   ├── auth/         AuthStore (session), interceptor, guards
+    │   ├── connection/   Connection (can the API be reached?), its interceptor, apiResource
     │   ├── icons/        Font Awesome registry (only the icons we use are bundled)
     │   ├── layout/       LayoutStore (sidebars, panels, scroll) + ViewportService (breakpoints)
     │   ├── notifications/ ToastService
@@ -47,7 +50,7 @@ Path aliases: `@core/*`, `@data/*`, `@layout/*`, `@features/*`, `@shared/*`.
 ### Conventions
 
 - **Standalone, OnPush, signals everywhere.** State lives in signal-based services (`LayoutStore`, `PlayerService`, `LibraryService`). Components read it directly.
-- **API-shaped data layer.** `CatalogService` returns `Observable`s just like `HttpClient`, and pages consume them through `rxResource` / `toSignal`. Connecting the backend means changing the service bodies, not the components.
+- **API-shaped data layer.** `CatalogService` returns `Observable`s just like `HttpClient`, and pages consume them through `apiResource`: an `rxResource` that waits for a connection when there's none.
 - **Styles ported 1:1 from the mockups.** Each component's `.scss` starts from its mockup stylesheet. ID selectors became BEM classes, and responsive and state rules come after the ported block.
 - **Route parameters as inputs** (`withComponentInputBinding`). For example, `PlaylistPage.id` is the `:id` parameter.
 
@@ -69,6 +72,16 @@ Path aliases: `@core/*`, `@data/*`, `@layout/*`, `@features/*`, `@shared/*`.
 - **Panels:** `NowPlayingService` loads what the right-hand panels show: the album or playlist name, the first artist's bio and avatar, and the queue (`/me/playback/queue`, only while a panel is on screen). A queued song plays the same album or playlist from that song.
 - **Lyrics:** `LyricsService` loads the current song's lyrics and knows the line being sung; `app-lyrics-view` shows them everywhere, scrolls along (it waits a few seconds after the user scrolled) and jumps to a line that is clicked. Stopify opens them on `/lyrics`, YouTune in a tab next to Up next, Appel in its right column, and the full screen player in place of the cover. Whoever may edit the song has "Edit lyrics" in its menu: a dialog that takes plain text or LRC (`[01:23.45]` in front of every line). `parseLyrics` turns it into lines, because the API doesn't know LRC.
 - **Not yet in the API:** Search has no playback context of its own (the API's `search` context can't be started), so a song from search plays from its album.
+
+## Downloads and listening offline
+
+- **Downloads** (`data/services/downloads`): `Downloads` keeps albums and playlists on the device, for Premium only (`GET /me/downloads/tracks` says where the songs' files are, and until when they may be played). One song at a time, in one tab at a time (Web Locks); what's interrupted goes on later, and a playlist's download follows its changes. `DownloadStore` knows what's here: the pages as they were (IndexedDB) and the songs' files (Cache Storage, `AudioCache`). Logging out deletes everything.
+- **Playing them:** `AudioEngine` gives hls.js a loader that reads the files from the cache, online too. Browsers that only have native HLS (iPhones before iOS 17.1) always stream.
+- **`Connection`** knows whether the API can be reached: from the browser, and from requests that get no answer. Then it asks `/api/v1/health` until it's back. `apiResource` loads what couldn't be loaded as soon as it is; until then pages say that they're offline, or show the download.
+- **The session** goes on: `AuthStore` starts as the user who was logged in last (`session-memory.ts`) and refreshes once it can. Someone who logs out offline is logged out on the server the next time.
+- **Playback:** `PlaybackSession` is what `PlayerService` talks to. It's the server's session, or `LocalPlayback` when that can't be reached (or takes longer than 5 seconds): the same queue rules, with the downloaded songs. Back online the server gets the session at the same song and position. Songs that were listened to for 30 seconds are kept (`OfflinePlays`) and sent to `POST /me/playback/history`.
+- **Opening the app offline** is the service worker's job (`ngsw-config.json`, production build only). It opens the app from the device, keeps covers, and loads new versions in the background; `AppUpdates` switches to them between two pages when no music plays.
+- There's no copy protection: the files in the storage are public, like for streaming.
 
 ## Playlists
 

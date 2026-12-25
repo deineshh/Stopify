@@ -32,6 +32,7 @@ import {
   RepeatMode,
 } from '../models/player.models';
 import { CollectionTracks } from './collection-tracks.service';
+import { DownloadStore } from './downloads/download-store';
 import { RemotePlayback } from './remote-playback.service';
 import { TrackLookup } from './track-lookup.service';
 
@@ -65,6 +66,7 @@ export class PlayerService {
   private readonly deviceId = inject(DEVICE_ID);
   private readonly signals = inject(PlaybackSignals);
   private readonly remote = inject(RemotePlayback);
+  private readonly downloads = inject(DownloadStore);
 
   /** The current song; null until something has been played (or a session restored). */
   readonly track = signal<Track | null>(null);
@@ -691,7 +693,7 @@ export class PlayerService {
     this.started = true;
     this.restoredPosition.set(0);
     this.showTrack(trackId);
-    void this.engine.load(url, startSeconds, autoplay);
+    void this.engine.load(this.downloads.sourceOf(trackId) ?? url, startSeconds, autoplay);
   }
 
   private showTrack(trackId: string): void {

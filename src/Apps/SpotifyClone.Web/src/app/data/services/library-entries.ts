@@ -53,6 +53,9 @@ export abstract class LibraryEntries {
   readonly isLoading = computed(() => this.entries.isLoading());
   readonly error = computed(() => this.entries.error());
 
+  /** The user has removed this one from their library. */
+  readonly removed = new Subject<string>();
+
   constructor() {
     this.changes.pipe(concatMap((change) => this.send(change))).subscribe();
   }
@@ -83,7 +86,12 @@ export abstract class LibraryEntries {
 
   private send({ id, added }: Change): Observable<void> {
     return (added ? this.add(id) : this.remove(id)).pipe(
-      tap(() => this.toast.show(added ? 'Added to Your Library.' : 'Removed from Your Library.')),
+      tap(() => {
+        this.toast.show(added ? 'Added to Your Library.' : 'Removed from Your Library.');
+        if (!added) {
+          this.removed.next(id);
+        }
+      }),
       catchError((error: unknown) => {
         this.setLocally(id, !added);
         this.toast.show(

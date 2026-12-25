@@ -4,6 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideIcons } from '@core/icons/icons.provider';
 import { TABS_CHANNEL } from '@core/playback/playback-signals';
+import { DOWNLOADS_CHANNEL } from '@data/services/downloads/download-store';
 import { fakeHub } from './hub.fake';
 
 /**
@@ -20,5 +21,6 @@ export function provideTestDefaults(): (Provider | EnvironmentProviders)[] {
     provideHttpClientTesting(),
     fakeHub().provider,
     { provide: TABS_CHANNEL, useValue: null },
+    { provide: DOWNLOADS_CHANNEL, useValue: null },
   ];
 }

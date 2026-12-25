@@ -110,9 +110,12 @@ describe('AuthStore', () => {
     answerSession();
     await restored;
 
+    const ended = vi.fn();
+    store.ended.subscribe(ended);
     const done = firstValueFrom(store.logout());
     http.expectOne('/api/v1/auth/logout').flush(null, { status: 500, statusText: 'Server Error' });
     await done;
+    expect(ended).toHaveBeenCalledTimes(1);
     expect(store.status()).toBe('anonymous');
     expect(store.user()).toBeNull();
   });

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, afterNextRender, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthStore } from '@core/auth/auth.store';
 import { AppearanceStore } from '@core/appearance/appearance.store';
@@ -21,9 +21,12 @@ export class App {
     const auth = inject(AuthStore);
     const logoutEverywhere = inject(LogoutEverywhere);
     const installApp = inject(InstallApp);
+    const injector = inject(Injector);
     afterNextRender(() => {
       auth.restoreSession().subscribe();
       logoutEverywhere.watch();
+      // Goes on with downloads that were interrupted. Loaded after the page: nobody waits for it.
+      void import('@data/services/downloads/downloads.service').then(({ Downloads }) => injector.get(Downloads));
       installApp.watch();
     });
   }

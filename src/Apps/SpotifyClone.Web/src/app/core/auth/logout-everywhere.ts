@@ -16,7 +16,7 @@ export class LogoutEverywhere {
   /** Listens for a log out on another device. */
   watch(): void {
     this.signals.loggedOut.subscribe(() => {
-      this.auth.clearSession();
+      this.auth.endSession();
       this.leave();
     });
   }

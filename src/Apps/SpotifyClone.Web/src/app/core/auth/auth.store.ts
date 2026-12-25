@@ -2,6 +2,7 @@ import { DestroyRef, Injectable, PLATFORM_ID, computed, inject, signal } from '@
 import { isPlatformBrowser } from '@angular/common';
 import {
   Observable,
+  Subject,
   catchError,
   finalize,
   map,
@@ -64,6 +65,9 @@ export class AuthStore {
     const imageId = this._user()?.avatar?.imageId;
     return imageId ? imageUrl(imageId) : null;
   });
+
+  /** The user has logged out, here or everywhere. A session that ran out doesn't count. */
+  readonly ended = new Subject<void>();
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.cancelRefreshTimer());
@@ -148,7 +152,7 @@ export class AuthStore {
     }
     return this.api.logout().pipe(
       catchError(() => of(undefined)),
-      finalize(() => this.clearSession()),
+      finalize(() => this.endSession()),
       map(() => undefined),
     );
   }
@@ -159,10 +163,16 @@ export class AuthStore {
    */
   logoutEverywhere(): Observable<void> {
     return this.api.logoutEverywhere().pipe(
-      tap(() => this.clearSession()),
+      tap(() => this.endSession()),
       map(() => undefined),
       catchError((error) => throwError(() => toApiError(error))),
     );
+  }
+
+  /** Forgets the session locally, and lets everyone know that it's over for good. */
+  endSession(): void {
+    this.clearSession();
+    this.ended.next();
   }
 
   /** Forgets the session locally. */

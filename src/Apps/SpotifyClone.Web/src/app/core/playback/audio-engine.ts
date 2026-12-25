@@ -2,6 +2,8 @@ import { DOCUMENT, Injectable, PLATFORM_ID, inject, signal } from '@angular/core
 import { isPlatformBrowser } from '@angular/common';
 import { Subject } from 'rxjs';
 import type Hls from 'hls.js';
+import { AudioCache } from './audio-cache';
+import { cacheFirstLoader } from './cache-first-loader';
 
 type HlsClass = typeof Hls;
 
@@ -10,12 +12,14 @@ type HlsClass = typeof Hls;
  *
  * hls.js (its light build: no subtitles, DRM or alternate audio) is loaded on first use and drives Media Source Extensions where they
  * exist; browsers without them but with native HLS (older iOS Safari) get the URL directly.
+ * A downloaded song plays from this device (`AudioCache`), except in those older browsers.
  * On the server every method is a no-op.
  */
 @Injectable({ providedIn: 'root' })
 export class AudioEngine {
   private readonly document = inject(DOCUMENT);
   private readonly browser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly cache = inject(AudioCache);
   private audio: HTMLAudioElement | null = null;
   private hls: Hls | null = null;
   private hlsClass?: Promise<HlsClass | null>;
@@ -50,12 +54,15 @@ export class AudioEngine {
     this.buffering.set(true);
     this.hasSource.set(true);
 
-    const HlsClass = await this.loadHls();
+    const [HlsClass, downloaded] = await Promise.all([this.loadHls(), this.cache.match(src)]);
     if (id !== this.loadId) {
       return;
     }
     if (HlsClass) {
-      const hls = new HlsClass({ startPosition: startSeconds });
+      const hls = new HlsClass({
+        startPosition: startSeconds,
+        ...(downloaded && { loader: cacheFirstLoader(HlsClass.DefaultConfig.loader, this.cache) }),
+      });
       this.hls = hls;
       this.mediaErrorRecovered = false;
       hls.on(HlsClass.Events.ERROR, (_event, data) => {

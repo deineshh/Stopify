@@ -81,7 +81,7 @@ The domain model is organized by bounded context. Aggregate roots own invariants
 - **Key concepts:** user-to-subscription mapping and external provider identity binding
 
 ### Library Bounded Context
-- **Aggregate Roots:** `SavedAlbum`, `SavedPlaylist`, `FollowedArtist`
+- **Aggregate Roots:** `SavedAlbum`, `SavedPlaylist`, `FollowedArtist`, `FollowedUser`
 - **Purpose:** the user's personal collection
 - **Key concepts:** references to catalog albums and artists by id, unique per user
 
@@ -150,6 +150,7 @@ Implemented core features:
 - Plain and time-synced lyrics, found by themselves in [LRCLIB](https://lrclib.net) or written by the track's owner.
 - Artist moderation/admin actions (ban/unban/verify/unverify).
 - Playlist CRUD, cover updates, collaborators, and track reorder/add/remove.
+- Playlists sorted by title, artist, album, date added or duration, also while they play, and a search in them.
 - Current user playlists and current user tracks endpoints.
 - Personal library: saved albums and playlists, and followed artists.
 - Following other users, with followers and following on profiles.

@@ -172,7 +172,7 @@ Base URL: `/api/v1`
 | `POST`  | `/streaming/playback/end`      | End playback session     | `EndPlaybackRequest`            | `EndPlaybackResponse`            |
 | `PATCH` | `/streaming/playback/position` | Update playback progress | `UpdatePlaybackPositionRequest` | `UpdatePlaybackPositionResponse` |
 | `GET`   | `/streaming/playback/session`  | Get current session info | -                               | `GetPlaybackSessionResponse`     |
-| `POST`  | `/me/playback/play`            | Play an `album`, `playlist`, `artist`, `genre`, `mood`, `radio` (songs similar to a track), `mix` (made for the user) or `search` | `StartPlaybackRequest` | `StartPlaybackResponse` |
+| `POST`  | `/me/playback/play`            | Play an `album`, `playlist`, `artist`, `genre`, `mood`, `radio` (songs similar to a track), `mix` (made for the user) or `search`. `trackIds` is the order of a sorted playlist, or what a search found | `StartPlaybackRequest` | `StartPlaybackResponse` |
 | `GET`   | `/me/playback/devices`         | List the user's devices that are online | - | `DeviceSummary[]` |
 | `PUT`   | `/me/playback/device`          | Go on playing on another device (or this one) | `TransferPlaybackRequest` | `TransferPlaybackResponse` |
 | `POST`  | `/me/playback/queue/batch`     | Add several tracks to the queue | `AddTracksToPlaybackQueueRequest` | - |

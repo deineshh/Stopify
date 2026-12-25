@@ -147,6 +147,29 @@ describe('AuthStore', () => {
     expect(store.isPremium()).toBe(false);
   });
 
+  it('stays logged in while the API cannot be reached, until it refuses', async () => {
+    vi.useFakeTimers();
+    try {
+      const status = firstValueFrom(store.restoreSession());
+      answerSession();
+      await status;
+
+      store.refresh().subscribe({ error: () => undefined });
+      http.expectOne('/api/v1/auth/refresh').error(new ProgressEvent('error'));
+      expect(store.isAuthenticated()).toBe(true);
+
+      vi.advanceTimersByTime(15_000);
+      http.expectOne('/api/v1/auth/refresh').flush(null, { status: 502, statusText: 'Bad Gateway' });
+      expect(store.isAuthenticated()).toBe(true);
+
+      vi.advanceTimersByTime(15_000);
+      http.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+      expect(store.status()).toBe('anonymous');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('refreshes ahead of expiry', async () => {
     vi.useFakeTimers();
     try {

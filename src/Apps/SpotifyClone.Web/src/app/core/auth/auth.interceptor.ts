@@ -10,7 +10,7 @@ const NO_RETRY = /\/auth\/(refresh|login|register|login-otp\/|password-reset\/|e
 /**
  * Adds the bearer token to API requests. On a 401 it refreshes the session once
  * (shared between concurrent requests) and replays the request with the new token;
- * if the refresh fails the session is cleared and the original 401 is rethrown.
+ * if the refresh fails the original 401 is rethrown.
  */
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const baseUrl = inject(API_BASE_URL);
@@ -33,10 +33,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
       }
 
       return auth.refresh().pipe(
-        catchError(() => {
-          auth.clearSession();
-          return throwError(() => error);
-        }),
+        catchError(() => throwError(() => error)),
         switchMap((token) => next(withToken(request, token))),
       );
     }),

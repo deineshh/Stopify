@@ -23,6 +23,8 @@ export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
 /** Refresh this long before the access token expires. */
 const REFRESH_AHEAD_MS = 60_000;
 const MIN_REFRESH_DELAY_MS = 5_000;
+/** Wait before trying again when the API couldn't be reached. */
+const RETRY_REFRESH_MS = 15_000;
 
 /**
  * The signed-in session.
@@ -32,6 +34,7 @@ const MIN_REFRESH_DELAY_MS = 5_000;
  *   session through `POST /auth/refresh` (see {@link restoreSession}).
  * - Refreshes are single-flight: concurrent callers share one request, which matters because
  *   the API rotates the refresh token on every use.
+ * - Only the API ends a session. When it can't be reached (a phone in the metro), it's tried again.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
@@ -83,10 +86,7 @@ export class AuthStore {
     }
     this.restore$ ??= this.refresh().pipe(
       map((): AuthStatus => 'authenticated'),
-      catchError(() => {
-        this.clearSession();
-        return of<AuthStatus>('anonymous');
-      }),
+      catchError(() => of<AuthStatus>('anonymous')),
       shareReplay(1),
     );
     return this.restore$;
@@ -96,6 +96,7 @@ export class AuthStore {
   refresh(): Observable<string> {
     this.refresh$ ??= this.api.refresh().pipe(
       switchMap((tokens) => this.startSession(tokens)),
+      tap({ error: (error: unknown) => this.onRefreshFailed(error) }),
       finalize(() => (this.refresh$ = null)),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
@@ -164,7 +165,7 @@ export class AuthStore {
     );
   }
 
-  /** Forgets the session locally (used when a refresh fails). */
+  /** Forgets the session locally. */
   clearSession(): void {
     this.cancelRefreshTimer();
     this.accessTokenValue = null;
@@ -195,10 +196,22 @@ export class AuthStore {
     if (!this.isBrowser || this.expiresAt === null || Number.isNaN(this.expiresAt)) {
       return;
     }
-    const delay = Math.max(this.expiresAt - Date.now() - REFRESH_AHEAD_MS, MIN_REFRESH_DELAY_MS);
-    this.refreshTimer = setTimeout(() => {
-      this.refresh().subscribe({ error: () => this.clearSession() });
-    }, delay);
+    this.refreshIn(Math.max(this.expiresAt - Date.now() - REFRESH_AHEAD_MS, MIN_REFRESH_DELAY_MS));
+  }
+
+  private refreshIn(delay: number): void {
+    this.cancelRefreshTimer();
+    this.refreshTimer = setTimeout(() => this.refresh().subscribe({ error: () => undefined }), delay);
+  }
+
+  private onRefreshFailed(error: unknown): void {
+    const { status, isRateLimited } = toApiError(error);
+    const refused = status >= 400 && status < 500 && !isRateLimited;
+    if (refused || this._status() !== 'authenticated') {
+      this.clearSession();
+    } else {
+      this.refreshIn(RETRY_REFRESH_MS);
+    }
   }
 
   private cancelRefreshTimer(): void {

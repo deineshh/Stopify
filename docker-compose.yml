@@ -89,7 +89,8 @@ services:
 
   minio:
     # minio/minio was withdrawn from Docker Hub and quay.io (Sept 2026); Chainguard's build is free and public.
-    image: cgr.dev/chainguard/minio:latest
+    # Pinned: its only free tag is "latest". To update it, pull that and put the new digest here.
+    image: cgr.dev/chainguard/minio@sha256:e9cf6b99c226e9539ed0f14b6f00e37b07da153c7ba1f4f8709c807574b471ec
     # It runs as uid 65532 by default; root keeps access to the existing minio_data volume.
     user: root
     container_name: spotifyclone-minio

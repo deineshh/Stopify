@@ -210,7 +210,7 @@ public class MinioFileStorage : IFileStorage
         }
 
         RemoveObjectsArgs removeArgs = new RemoveObjectsArgs()
-            .WithBucket(_options.AudioBucketName)
+            .WithBucket(_options.ImageBucketName)
             .WithObjects(objectsToDelete);
 
         await _minioClient.RemoveObjectsAsync(removeArgs);

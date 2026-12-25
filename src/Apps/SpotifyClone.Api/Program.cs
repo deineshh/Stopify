@@ -225,6 +225,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health");
+// For the web app, to find out whether it's back online: a proxy only sends /api and /hubs here.
+app.MapHealthChecks("/api/v1/health");
 
 app.MapControllers();
 

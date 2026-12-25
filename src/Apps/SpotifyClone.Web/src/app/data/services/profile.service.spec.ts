@@ -24,6 +24,11 @@ describe('ProfileService', () => {
     expect(playlists.request.params.get('ownerId')).toBe('u2');
     expect(playlists.request.params.get('isPublic')).toBe('true');
     playlists.flush([]);
+    const bea = { id: 'u3', displayName: 'Bea', avatar: null };
+    http
+      .expectOne((req) => req.url === '/api/v1/users/u2/followers')
+      .flush([{ user: bea, followedAtUtc: '2026-12-25T10:00:00Z' }]);
+    http.expectOne((req) => req.url === '/api/v1/users/u2/following').flush([]);
     expect(await result).toEqual({
       id: 'u2',
       name: 'Anna',
@@ -31,15 +36,24 @@ describe('ProfileService', () => {
       avatar: '/assets/images/person.svg',
       playlists: [],
       playlistCount: 0,
+      followers: [
+        { id: 'u3', kind: 'profile', title: 'Bea', cover: '/assets/images/person.svg', shape: 'circle', text: ['Profile'] },
+      ],
+      followerCount: 1,
+      following: [],
+      followingCount: 0,
     });
   });
 
-  it('shows the profile when its playlists fail to load', async () => {
+  it('shows the profile when its playlists and followers fail to load', async () => {
     const { service, http } = setup();
     const result = firstValueFrom(service.getProfile('u2'));
     http.expectOne('/api/v1/users/u2').flush({ ...anna, avatar: { imageId: 'a', width: 1, height: 1 } });
     http.expectOne((req) => req.url === '/api/v1/playlists').flush(null, { status: 500, statusText: 'Error' });
-    expect(await result).toMatchObject({ name: 'Anna', avatar: '/images/a/image.webp', playlistCount: 0 });
+    for (const request of http.match((req) => req.url.startsWith('/api/v1/users/u2/'))) {
+      request.flush(null, { status: 500, statusText: 'Error' });
+    }
+    expect(await result).toMatchObject({ name: 'Anna', avatar: '/images/a/image.webp', playlistCount: 0, followerCount: 0 });
   });
 
   it('gets what the user has played the most', async () => {

@@ -1,12 +1,13 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
-import { toApiError } from '@core/api/api-error';
+import { Observable, OperatorFunction, forkJoin, map, pipe, switchMap } from 'rxjs';
 import { PLACEHOLDER_AVATAR, imageUrl } from '@core/api/media';
 import { orElse } from '@core/api/or-else';
+import { Page } from '@core/api/pagination';
 import { AuthStore } from '@core/auth/auth.store';
 import { CatalogApi } from '../api/catalog-api';
-import { PlaylistSummaryDto } from '../api/catalog.dtos';
 import { artistToCard, playlistToCard } from '../api/catalog.mappers';
+import { LibraryApi } from '../api/library-api';
+import { FollowedUserDto } from '../api/library.dtos';
 import { PlaybackApi } from '../api/playback-api';
 import { UsersApi } from '../api/users-api';
 import { MediaCard, Track } from '../models/catalog.models';
@@ -15,6 +16,7 @@ import { PhotoUploads } from './photo-uploads.service';
 import { TrackLookup } from './track-lookup.service';
 
 const PLAYLISTS_LIMIT = 50;
+const PEOPLE_LIMIT = 20;
 const TOP_ARTISTS = 10;
 const TOP_TRACKS = 5;
 
@@ -26,6 +28,7 @@ const TOP_TRACKS = 5;
 export class ProfileService {
   private readonly users = inject(UsersApi);
   private readonly catalog = inject(CatalogApi);
+  private readonly library = inject(LibraryApi);
   private readonly playback = inject(PlaybackApi);
   private readonly lookup = inject(TrackLookup);
   private readonly photos = inject(PhotoUploads);
@@ -34,18 +37,21 @@ export class ProfileService {
   getProfile(id: string): Observable<ProfileView> {
     return forkJoin({
       user: this.users.user(id),
-      playlists: this.catalog.playlists({ ownerId: id, isPublic: true }, { pageSize: PLAYLISTS_LIMIT }).pipe(
-        map(({ items, totalCount }) => ({ items, totalCount })),
-        orElse<{ items: PlaylistSummaryDto[]; totalCount: number }>({ items: [], totalCount: 0 }),
-      ),
+      playlists: this.catalog.playlists({ ownerId: id, isPublic: true }, { pageSize: PLAYLISTS_LIMIT }).pipe(orNone()),
+      followers: this.library.followers(id, { pageSize: PEOPLE_LIMIT }).pipe(orNone()),
+      following: this.library.followedUsers(id, { pageSize: PEOPLE_LIMIT }).pipe(orNone()),
     }).pipe(
-      map(({ user, playlists }) => ({
+      map(({ user, playlists, followers, following }) => ({
         id: user.id,
         name: user.displayName,
         role: user.role,
         avatar: imageUrl(user.avatar?.imageId, PLACEHOLDER_AVATAR),
         playlists: playlists.items.map(playlistToCard),
         playlistCount: playlists.totalCount,
+        followers: followers.items.map(userToCard),
+        followerCount: followers.totalCount,
+        following: following.items.map(userToCard),
+        followingCount: following.totalCount,
       })),
     );
   }
@@ -88,4 +94,23 @@ export class ProfileService {
       map(() => undefined),
     );
   }
+}
+
+/** A part of a profile that failed to load is left out. */
+function orNone<T>(): OperatorFunction<Page<T>, { items: T[]; totalCount: number }> {
+  return pipe(
+    map(({ items, totalCount }) => ({ items, totalCount })),
+    orElse<{ items: T[]; totalCount: number }>({ items: [], totalCount: 0 }),
+  );
+}
+
+function userToCard({ user }: FollowedUserDto): MediaCard {
+  return {
+    id: user.id,
+    kind: 'profile',
+    title: user.displayName,
+    cover: imageUrl(user.avatar?.imageId, PLACEHOLDER_AVATAR),
+    shape: 'circle',
+    text: ['Profile'],
+  };
 }

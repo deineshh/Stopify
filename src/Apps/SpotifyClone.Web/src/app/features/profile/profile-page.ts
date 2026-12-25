@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CdkMenu, CdkMenuItem, CdkMenuItemRadio, CdkMenuTrigger } from '@angular/cdk/menu';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { PLACEHOLDER_AVATAR } from '@core/api/media';
@@ -7,6 +8,7 @@ import { apiResource } from '@core/connection/api-resource';
 import { ToastService } from '@core/notifications/toast.service';
 import { LinkSharing } from '@core/share/link-sharing';
 import { USER_ROLES, UserRole } from '@data/models/profile.models';
+import { FollowedUsers } from '@data/services/followed-users.service';
 import { ProfileService } from '@data/services/profile.service';
 import { CollectionLayout, CollectionMetaItem } from '@shared/ui/collection-layout/collection-layout';
 import { ProfileDialogs } from '@shared/ui/dialogs/profile-dialogs';
@@ -47,6 +49,7 @@ export class ProfilePage {
   private readonly profiles = inject(ProfileService);
   private readonly auth = inject(AuthStore);
   private readonly toast = inject(ToastService);
+  protected readonly followedUsers = inject(FollowedUsers);
   protected readonly dialogs = inject(ProfileDialogs);
   protected readonly links = inject(LinkSharing);
 
@@ -81,9 +84,21 @@ export class ProfilePage {
   );
 
   protected readonly meta = computed<CollectionMetaItem[]>(() => {
-    const count = this.profile.hasValue() ? this.profile.value().playlistCount : 0;
-    return count ? [{ text: `${count} public ${count === 1 ? 'playlist' : 'playlists'}` }] : [];
+    if (!this.profile.hasValue()) {
+      return [];
+    }
+    const { playlistCount, followerCount, followingCount } = this.profile.value();
+    return [
+      ...(playlistCount ? [{ text: `${playlistCount} public ${playlistCount === 1 ? 'playlist' : 'playlists'}` }] : []),
+      ...(followerCount ? [{ text: `${followerCount} ${followerCount === 1 ? 'follower' : 'followers'}` }] : []),
+      ...(followingCount ? [{ text: `${followingCount} following` }] : []),
+    ];
   });
+
+  constructor() {
+    // The user is one of the followers now, or isn't any more.
+    this.followedUsers.changed.pipe(takeUntilDestroyed()).subscribe(() => this.profile.reload());
+  }
 
   protected changeRole(role: UserRole): void {
     if (role === this.role()) {

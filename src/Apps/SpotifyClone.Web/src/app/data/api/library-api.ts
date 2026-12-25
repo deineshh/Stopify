@@ -3,10 +3,10 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { injectApiUrl } from '@core/api/api.config';
 import { Page, PageRequest, pageParams, toPage } from '@core/api/pagination';
-import { FollowedArtistDto, SavedAlbumDto, SavedPlaylistDto } from './library.dtos';
+import { FollowedArtistDto, FollowedUserDto, SavedAlbumDto, SavedPlaylistDto } from './library.dtos';
 
 /**
- * Typed client for the Library module (`/me/albums`, `/me/playlists/saved`, `/me/following/artists`).
+ * Typed client for the Library module (`/me/albums`, `/me/playlists/saved`, `/me/following`).
  * The lists start with the last one added. Adding something twice or removing something that isn't
  * there succeeds.
  */
@@ -49,6 +49,23 @@ export class LibraryApi {
 
   unfollowArtist(artistId: string): Observable<void> {
     return this.http.delete<void>(this.url(`/me/following/artists/${encodeURIComponent(artistId)}`));
+  }
+
+  /** Who somebody follows. Everyone can see that. */
+  followedUsers(userId: string, page: PageRequest = {}): Observable<Page<FollowedUserDto>> {
+    return this.list<FollowedUserDto>(`/users/${encodeURIComponent(userId)}/following`, page);
+  }
+
+  followers(userId: string, page: PageRequest = {}): Observable<Page<FollowedUserDto>> {
+    return this.list<FollowedUserDto>(`/users/${encodeURIComponent(userId)}/followers`, page);
+  }
+
+  followUser(userId: string): Observable<void> {
+    return this.http.put<void>(this.url(`/me/following/users/${encodeURIComponent(userId)}`), null);
+  }
+
+  unfollowUser(userId: string): Observable<void> {
+    return this.http.delete<void>(this.url(`/me/following/users/${encodeURIComponent(userId)}`));
   }
 
   private list<T>(path: string, page: PageRequest): Observable<Page<T>> {

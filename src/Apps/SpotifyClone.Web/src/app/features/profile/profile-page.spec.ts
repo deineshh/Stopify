@@ -22,17 +22,30 @@ describe('ProfilePage', () => {
     collaborators: [],
   };
 
-  async function setup(id: string, { found = true, playlists = [playlist] as object[] } = {}) {
+  /** Names of followers and of who is followed: `{ 'u2/followers': ['Bea'] }`. */
+  type People = Record<string, string[]>;
+
+  async function setup(id: string, { found = true, playlists = [playlist] as object[], people = {} as People } = {}) {
     const auth = mockAuthStore('authenticated');
     TestBed.configureTestingModule({ providers: [...provideTestDefaults(), auth.provider] });
     const http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(ProfilePage);
     fixture.componentRef.setInput('id', id);
     fixture.detectChanges();
+    /** Followers and following, of the profile and for the Follow button. */
+    const flushPeople = () => {
+      for (const request of http.match((req) => /\/(followers|following)$/.test(req.url)).filter((req) => !req.cancelled)) {
+        const names = people[request.request.url.split('/').slice(-2).join('/')] ?? [];
+        const users = names.map((name) => ({ id: name.toLowerCase(), displayName: name, avatar: null }));
+        request.flush(users.map((user) => ({ user, followedAtUtc: '2026-12-25T10:00:00Z' })));
+      }
+    };
+
     const settle = async () => {
       await new Promise((resolve) => setTimeout(resolve));
       TestBed.tick();
       flushAnyLibrary(http);
+      flushPeople();
       await fixture.whenStable();
       fixture.detectChanges();
     };
@@ -47,6 +60,7 @@ describe('ProfilePage', () => {
     for (const request of http.match((req) => req.params.has('ownerId')).filter((req) => !req.cancelled)) {
       request.flush(playlists);
     }
+    flushPeople();
     for (const request of http.match((req) => req.url === '/api/v1/me/top/artists')) {
       request.flush([artistDto('desh')]);
     }
@@ -56,7 +70,7 @@ describe('ProfilePage', () => {
     await settle();
     const el = fixture.nativeElement as HTMLElement;
     const text = (selector: string) => [...el.querySelectorAll(selector)].map((item) => item.textContent?.trim());
-    return { fixture, http, el, auth: auth.mock, text, settle };
+    return { fixture, http, el, auth: auth.mock, text, settle, flushPeople };
   }
 
   const menu = () => [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());
@@ -85,6 +99,7 @@ describe('ProfilePage', () => {
     const { fixture, el, text, auth, settle } = await setup('u1', { playlists: [] });
     const edit = vi.spyOn(TestBed.inject(ProfileDialogs), 'edit').mockResolvedValue();
     expect(text('.track-group__header-group--title-text')).toEqual(['Top artists this month']);
+    expect(el.querySelector('.playlist-page__main-section--follow-btn')).toBeNull();
     expect(text('.profile-page__title')).toEqual(['Top songs this month']);
     expect(el.querySelectorAll('.track-table__track').length).toBe(1);
     expect(text('.profile-page__empty')).toEqual(['Playlists you make public will appear here.']);
@@ -100,6 +115,28 @@ describe('ProfilePage', () => {
     fixture.detectChanges();
     expect(text('h1')).toEqual(['Aqua']);
     expect(el.querySelector('.playlist-page__info-section--cover')?.getAttribute('src')).toBe('/images/me/image.webp');
+  });
+
+  it("shows who follows them and lets the user follow them", async () => {
+    const people: People = { 'u2/followers': ['Bea', 'Carl'], 'u2/following': ['Dora'] };
+    const { http, el, text, settle, flushPeople } = await setup('u2', { people });
+    expect(text('.playlist-page__info-section--meta-text')).toEqual(['1 public playlist', '2 followers', '1 following']);
+    expect(text('.track-group__header-group--title-text')).toEqual(['Public playlists', 'Followers', 'Following']);
+    const follow = () => el.querySelector<HTMLButtonElement>('.playlist-page__main-section--follow-btn')!;
+    expect(follow().textContent?.trim()).toBe('Follow');
+
+    follow().click();
+    await settle();
+    expect(follow().textContent?.trim()).toBe('Following');
+    people['u2/followers'].push('Aqua');
+    people['u1/following'] = ['u2'];
+    http.expectOne('/api/v1/me/following/users/u2').flush(null);
+    TestBed.tick();
+    http.expectOne('/api/v1/users/u2').flush({ id: 'u2', displayName: 'Anna', role: 'listener', avatar: null });
+    http.match((req) => req.params.has('ownerId')).forEach((req) => req.flush([]));
+    flushPeople();
+    await settle();
+    expect(text('.playlist-page__info-section--meta-text')).toContain('3 followers');
   });
 
   it("lets admins change someone's role", async () => {

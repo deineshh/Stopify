@@ -11,10 +11,11 @@ import { DownloadStore } from './downloads/download-store';
 
 /**
  * One kind of thing the signed-in user keeps in Your Library next to their playlists (see
- * `SavedAlbums` and `FollowedArtists`). The list loads when a session starts and is dropped on
- * sign-out. A click shows at once and is undone if the API refuses it.
+ * `SavedAlbums` and `FollowedArtists`), or the people they follow (`FollowedUsers`). The list
+ * loads when a session starts and is dropped on sign-out. A click shows at once and is undone if
+ * the API refuses it.
  */
-export abstract class LibraryEntries {
+export abstract class LibraryEntries<T extends { readonly id: string } = LibraryItem> {
   private readonly auth = inject(AuthStore);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
@@ -35,11 +36,11 @@ export abstract class LibraryEntries {
       // Not while a change is on its way: the list might not have it yet. It loads again after it.
       return userId && this.pending() === 0 ? { userId, version: this.version() } : undefined;
     },
-    stream: () => this.load(),
+    stream: ({ params }) => this.load(params.userId),
   });
 
   /** The last loaded list, kept on screen while a newer one loads; empty once signed out. */
-  private readonly loaded = linkedSignal<readonly LibraryItem[] | undefined, readonly LibraryItem[]>({
+  private readonly loaded = linkedSignal<readonly T[] | undefined, readonly T[]>({
     source: () => {
       if (this.entries.hasValue()) {
         return this.entries.value();
@@ -57,8 +58,17 @@ export abstract class LibraryEntries {
   readonly isLoading = computed(() => this.entries.isLoading());
   readonly error = computed(() => this.entries.error());
 
+  /** This one was added or removed, and the API knows it. */
+  readonly changed = new Subject<string>();
   /** The user has removed this one from their library. */
   readonly removed = new Subject<string>();
+
+  /** What the user is told about a change. */
+  protected readonly messages: Messages = {
+    added: 'Added to Your Library.',
+    removed: 'Removed from Your Library.',
+    failed: "Couldn't update Your Library. Try again.",
+  };
 
   constructor() {
     this.changes.pipe(concatMap((change) => this.send(change))).subscribe();
@@ -88,14 +98,15 @@ export abstract class LibraryEntries {
     this.version.update((version) => version + 1);
   }
 
-  protected abstract load(): Observable<LibraryItem[]>;
+  protected abstract load(userId: string): Observable<T[]>;
   protected abstract add(id: string): Observable<void>;
   protected abstract remove(id: string): Observable<void>;
 
   private send({ id, added }: Change): Observable<void> {
     return (added ? this.add(id) : this.remove(id)).pipe(
       tap(() => {
-        this.toast.show(added ? 'Added to Your Library.' : 'Removed from Your Library.');
+        this.toast.show(added ? this.messages.added : this.messages.removed);
+        this.changed.next(id);
         if (!added) {
           this.removed.next(id);
         }
@@ -105,7 +116,7 @@ export abstract class LibraryEntries {
         this.toast.show(
           toApiError(error).isNetworkError
             ? "Couldn't reach Stopify. Check your connection."
-            : "Couldn't update Your Library. Try again.",
+            : this.messages.failed,
         );
         return EMPTY;
       }),
@@ -124,6 +135,12 @@ export abstract class LibraryEntries {
       return next;
     });
   }
+}
+
+interface Messages {
+  readonly added: string;
+  readonly removed: string;
+  readonly failed: string;
 }
 
 interface Change {

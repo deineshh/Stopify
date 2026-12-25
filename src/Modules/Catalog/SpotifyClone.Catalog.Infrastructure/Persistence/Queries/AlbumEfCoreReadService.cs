@@ -7,6 +7,7 @@ using SpotifyClone.Catalog.Application.Models;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums.Enums;
 using SpotifyClone.Catalog.Domain.Aggregates.Albums.ValueObjects;
+using SpotifyClone.Catalog.Domain.Aggregates.Artists.Enums;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists.ValueObjects;
 using SpotifyClone.Catalog.Infrastructure.Persistence.Database;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
@@ -229,6 +230,39 @@ internal sealed class AlbumEfCoreReadService(
         .OrderByDescending(a => a.CreatedAtUtc)
         .ToPagedListAsync(pagination, cancellationToken);
 
+        return await ToSummariesAsync(pagedAlbums, pagination, cancellationToken);
+    }
+
+    public async Task<PagedList<AlbumSummary>> ListReleasedSinceAsync(
+        IReadOnlyCollection<Guid> artistIds,
+        DateTimeOffset since,
+        PaginationParams pagination,
+        CancellationToken cancellationToken = default)
+    {
+        var requestedIds = artistIds
+            .Select(id => ArtistId.From(id))
+            .ToList();
+        List<Guid> activeArtistIds = await _context.Artists
+            .Where(a => requestedIds.Contains(a.Id) && a.Status != ArtistStatus.Banned)
+            .Select(a => a.Id.Value)
+            .ToListAsync(cancellationToken);
+
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        PagedList<Album> albums = await _context.Albums
+            .AsNoTracking()
+            .Where(a => a.Status == AlbumStatus.Published && a.ReleaseDate >= since && a.ReleaseDate <= now)
+            .Where(a => a.MainArtists.Any(ma => activeArtistIds.Contains(ma.Value)))
+            .OrderByDescending(a => a.ReleaseDate)
+            .ToPagedListAsync(pagination, cancellationToken);
+
+        return await ToSummariesAsync(albums, pagination, cancellationToken);
+    }
+
+    private async Task<PagedList<AlbumSummary>> ToSummariesAsync(
+        PagedList<Album> pagedAlbums,
+        PaginationParams pagination,
+        CancellationToken cancellationToken)
+    {
         // Якщо сторінка порожня - одразу повертаємо результат
         if (!pagedAlbums.Items.Any())
         {

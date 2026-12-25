@@ -24,4 +24,13 @@ internal sealed class FollowedArtistEfCoreReadService(
             .OrderByDescending(f => f.CreatedAtUtc)
             .Select(f => new FollowedArtistSummary(f.ArtistId.Value, f.CreatedAtUtc))
             .ToPagedListAsync(pagination, cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> ListIdsAsync(
+        UserId userId,
+        CancellationToken cancellationToken = default)
+        => await _context.FollowedArtists
+            .AsNoTracking()
+            .Where(f => f.UserId == userId)
+            .Select(f => f.ArtistId.Value)
+            .ToListAsync(cancellationToken);
 }

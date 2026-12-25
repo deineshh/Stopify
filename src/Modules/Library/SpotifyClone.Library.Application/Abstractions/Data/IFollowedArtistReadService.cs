@@ -11,4 +11,8 @@ public interface IFollowedArtistReadService
         UserId userId,
         PaginationParams pagination,
         CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<Guid>> ListIdsAsync(
+        UserId userId,
+        CancellationToken cancellationToken = default);
 }

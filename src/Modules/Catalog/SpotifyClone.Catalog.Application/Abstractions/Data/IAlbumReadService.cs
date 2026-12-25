@@ -30,6 +30,16 @@ public interface IAlbumReadService
         PaginationParams pagination,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Albums of these artists that came out since then, the newest first. Leaves out what isn't
+    /// out yet and what belongs only to banned artists.
+    /// </summary>
+    Task<PagedList<AlbumSummary>> ListReleasedSinceAsync(
+        IReadOnlyCollection<Guid> artistIds,
+        DateTimeOffset since,
+        PaginationParams pagination,
+        CancellationToken cancellationToken = default);
+
     Task<IEnumerable<AlbumSummary>> GetAllAsync(
         CancellationToken cancellationToken = default);
 

@@ -29,6 +29,16 @@ export const albumDto = (id: string, title = `Album ${id}`) => ({
   tracks: [],
 });
 
+export const albumSummaryDto = (id: string, title = `Album ${id}`) => ({
+  id,
+  title,
+  releaseDateUtc: null as string | null,
+  status: 'published',
+  type: 'album',
+  cover: { imageId: `cover-${id}`, width: 1, height: 1, fileType: 'webp', sizeInBytes: 1 },
+  mainArtists: [artistDto('desh', 'DESH')],
+});
+
 export const mixDto = (id: string, type: 'Daily' | 'OnRepeat' | 'Discover' = 'Daily', number = 1) => ({
   id,
   type,

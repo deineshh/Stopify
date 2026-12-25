@@ -10,7 +10,7 @@
     <a class="track-group__header-group--show-all-anchor" [routerLink]="more.link">
       <span class="track-group__header-group--show-all-span">{{ more.label }}</span>
     </a>
-  } @else if (row.hasMore()) {
+  } @else if (row.hasMore() && !showAll()) {
     <button
       class="track-group__header-group--show-all-anchor"
       type="button"

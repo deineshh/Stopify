@@ -272,6 +272,7 @@ _Endpoints for managing the user's personal collection (Saved Albums, Saved Play
 | `PUT`    | `/me/following/artists/{artistId}` | Follow an artist                       | -                                     | -                              |
 | `DELETE` | `/me/following/artists/{artistId}` | Unfollow an artist                     | -                                     | -                              |
 | `GET`    | `/me/following/artists/contains`   | Check if user follows specific artists | `CheckFollowedArtistsRequest` (Query) | `CheckFollowedArtistsResponse` |
+| `GET`    | `/me/following/artists/releases`   | What they released in the last 90 days | Pagination (Query)                    | `AlbumSummary[]`               |
 
 ### Followed Users
 

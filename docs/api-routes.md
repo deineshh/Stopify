@@ -351,7 +351,7 @@ _Routes accessible only to users with 'Admin' or 'Moderator' roles._
 | `GET`  | `/admin/users`                | Advanced user search and filtering                | `AdminListUsersRequest`             | `AdminListUsersResponse`  |
 | `POST` | `/admin/users/{userId}/ban`   | Ban/Suspend a user account                        | `BanUserRequest` (Reason, Duration) | `BanUserResponse`         |
 | `POST` | `/admin/users/{userId}/unban` | Restore a suspended user                          | -                                   | -                         |
-| `PUT`  | `/admin/users/{userId}/roles` | Update user roles (e.g., Promote to Admin/Artist) | `UpdateUserRolesRequest`            | `UpdateUserRolesResponse` |
+| `PUT`  | `/admin/users/{userId}/role`  | Make a user a listener, creator or admin          | `ChangeUserRoleRequest`             | -                         |
 
 ### Catalog Management
 

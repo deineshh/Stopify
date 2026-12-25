@@ -51,5 +51,32 @@
       <fa-icon class="menu__icon" [icon]="['fas', 'link']" />
       <span class="menu__label">Copy link</span>
     </button>
+    @if (canChangeRole()) {
+      <hr class="menu__divider" />
+      <button class="menu__item" type="button" cdkMenuItem appSubmenuTrigger [cdkMenuTriggerFor]="roleMenu">
+        <fa-icon class="menu__icon" [icon]="['fas', 'user']" />
+        <span class="menu__label">Role</span>
+        <fa-icon class="menu__chevron" [icon]="['fas', 'chevron-right']" />
+      </button>
+    }
+  </div>
+</ng-template>
+
+<ng-template #roleMenu>
+  <div class="menu" cdkMenu [attr.aria-label]="'Role of ' + name()">
+    @for (option of roles; track option) {
+      <button
+        class="menu__item"
+        type="button"
+        cdkMenuItemRadio
+        [cdkMenuItemChecked]="option === role()"
+        (cdkMenuItemTriggered)="changeRole(option)"
+      >
+        <span class="menu__label">{{ roleLabels[option] }}</span>
+        @if (option === role()) {
+          <fa-icon class="menu__icon" [icon]="['fas', 'check']" />
+        }
+      </button>
+    }
   </div>
 </ng-template>

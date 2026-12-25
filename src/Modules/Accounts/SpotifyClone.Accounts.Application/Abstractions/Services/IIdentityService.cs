@@ -28,6 +28,11 @@ public interface IIdentityService
         UserId userId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Gives the user the role with all the lower ones, and takes away the higher ones.</summary>
+    Task<Result> ChangeUserRoleAsync(
+        Guid userId,
+        string role);
+
     Task<Result<IReadOnlyCollection<Claim>>> GetUserClaimsAsync(
         UserId userId);
 

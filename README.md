@@ -145,6 +145,7 @@ Implemented core features:
 - Google OAuth login callback flow.
 - OTP login request/verify flows.
 - User profile retrieval/update and avatar management.
+- Roles (listener, creator, admin), changed by admins.
 - Catalog management for tracks, albums, artists, genres, and moods.
 - Plain and time-synced lyrics, found by themselves in [LRCLIB](https://lrclib.net) or written by the track's owner.
 - Artist moderation/admin actions (ban/unban/verify/unverify).

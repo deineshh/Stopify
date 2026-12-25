@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SpotifyClone.Accounts.Application.Abstractions.Services;
 using SpotifyClone.Accounts.Application.Errors;
 using SpotifyClone.Accounts.Application.Models;
+using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Errors;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
 using SpotifyClone.Shared.Kernel.IDs;
@@ -131,6 +132,34 @@ internal sealed class IdentityService(
         IList<string> roles = await _userManager.GetRolesAsync(user);
 
         return roles.AsReadOnly();
+    }
+
+    public async Task<Result> ChangeUserRoleAsync(
+        Guid userId,
+        string role)
+    {
+        ApplicationUser? user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return Result.Failure(IdentityUserErrors.NotFound);
+        }
+
+        string[] newRoles = UserRoles.CalculateBy(role);
+        IList<string> currentRoles = await _userManager.GetRolesAsync(user);
+
+        IdentityResult addResult = await _userManager.AddToRolesAsync(user, newRoles.Except(currentRoles));
+        if (!addResult.Succeeded)
+        {
+            return Result.Failure(IdentityErrorsToApplicationErrors(addResult.Errors));
+        }
+
+        IdentityResult removeResult = await _userManager.RemoveFromRolesAsync(user, currentRoles.Except(newRoles));
+        if (!removeResult.Succeeded)
+        {
+            return Result.Failure(IdentityErrorsToApplicationErrors(removeResult.Errors));
+        }
+
+        return Result.Success();
     }
 
     public async Task<Result<IReadOnlyCollection<Claim>>> GetUserClaimsAsync(

@@ -13,8 +13,9 @@ import { AuthStore } from '@core/auth/auth.store';
 import { AppearanceStore } from '@core/appearance/appearance.store';
 import { InstallApp } from '@core/install/install-app';
 import { SkinId } from '@core/appearance/skins';
+import { WhatsNew } from '@data/services/whats-new.service';
 
-/** Avatar button with the account menu (Profile, Settings, Install app, Skin, Theme, Log out). */
+/** Avatar button with the account menu (Profile, What's New, Settings, Install app, Skin, Theme, Log out). */
 @Component({
   selector: 'app-user-menu',
   imports: [RouterLink, FaIconComponent],
@@ -36,6 +37,7 @@ export class UserMenu {
   protected readonly auth = inject(AuthStore);
   protected readonly appearance = inject(AppearanceStore);
   protected readonly installApp = inject(InstallApp);
+  protected readonly whatsNew = inject(WhatsNew);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');

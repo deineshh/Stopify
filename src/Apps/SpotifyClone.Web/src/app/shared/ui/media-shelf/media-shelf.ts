@@ -26,6 +26,8 @@ import { SingleRowDirective } from '../../directives/single-row.directive';
 })
 export class MediaShelf {
   readonly shelf = input.required<MediaShelfModel>();
+  /** Every row from the start, on a page that's only about these cards. */
+  readonly showAll = input(false);
 
   protected readonly titleId = computed(() => `shelf-${this.shelf().id}-title`);
   protected readonly eyebrowId = computed(() => `shelf-${this.shelf().id}-eyebrow`);
@@ -42,5 +44,5 @@ export class MediaShelf {
   });
 
   /** Every card is shown, not just one row. */
-  protected readonly expanded = linkedSignal({ source: this.shelf, computation: () => false });
+  protected readonly expanded = linkedSignal({ source: this.shelf, computation: () => this.showAll() });
 }

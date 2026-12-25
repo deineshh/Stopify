@@ -73,9 +73,15 @@
   @switch (auth.status()) {
     @case ('authenticated') {
       <div class="global-header__right-group--btns">
-        <button class="global-header__content-feed-btn global-header__right-group--btn" type="button" title="What's New">
+        <a
+          class="global-header__content-feed-btn global-header__right-group--btn"
+          routerLink="/whats-new"
+          title="What's New"
+          [class.has-news]="whatsNew.unseen().length"
+          [attr.aria-label]="whatsNew.unseen().length ? 'What\'s New, ' + whatsNew.unseen().length + ' new' : 'What\'s New'"
+        >
           <fa-icon [icon]="['fas', 'bell']" />
-        </button>
+        </a>
         &ngsp;
         <button
           class="global-header__friend-activity-btn global-header__right-group--btn"

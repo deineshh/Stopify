@@ -183,6 +183,22 @@
   transform: scale(1.05);
 }
 
+// There's music the user hasn't seen yet.
+.global-header__content-feed-btn {
+  position: relative;
+}
+
+.global-header__content-feed-btn.has-news::after {
+  background-color: var(--color-accent);
+  border-radius: 50%;
+  content: '';
+  height: 7px;
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  width: 7px;
+}
+
 /* LARGE SCREEN SIZE */
 @media screen and (min-width: 1412px) {
   .global-header__middle-section {

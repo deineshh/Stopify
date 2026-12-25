@@ -21,6 +21,12 @@
     @if (user) {
       <a class="user-menu__item" role="menuitem" [routerLink]="['/user', user.id]" (click)="close()">Profile</a>
     }
+    <a class="user-menu__item" role="menuitem" routerLink="/whats-new" (click)="close()">
+      <span>What's New</span>
+      @if (whatsNew.unseen().length; as count) {
+        <span class="user-menu__value">{{ count }} new</span>
+      }
+    </a>
     <a class="user-menu__item" role="menuitem" routerLink="/settings" (click)="close()">Settings</a>
     @if (installApp.available()) {
       <button class="user-menu__item" role="menuitem" type="button" (click)="install()">Install app</button>

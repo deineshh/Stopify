@@ -1,0 +1,21 @@
+@if (whatsNew.loaded()) {
+  <h1 class="whats-new-page__title">What's New</h1>
+  <p class="whats-new-page__text">The latest releases from the artists you follow.</p>
+
+  @for (shelf of shelves(); track shelf.id) {
+    <app-media-shelf [shelf]="shelf" [showAll]="true" />
+  } @empty {
+    <div class="whats-new-page__empty">
+      <h2 class="whats-new-page__empty-title">{{ followsNobody() ? "You don't follow any artists yet" : 'Nothing new right now' }}</h2>
+      <p class="whats-new-page__text">
+        {{
+          followsNobody()
+            ? 'Follow the ones you like, and their new music shows up here.'
+            : 'New music by the artists you follow shows up here.'
+        }}
+      </p>
+    </div>
+  }
+} @else {
+  <app-page-state [loading]="whatsNew.isLoading()" [error]="whatsNew.error()" (retry)="whatsNew.reload()" />
+}

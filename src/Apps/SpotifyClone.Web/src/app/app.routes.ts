@@ -62,6 +62,12 @@ const pages: Routes = [
     loadComponent: () => import('@features/profile/profile-page').then((m) => m.ProfilePage),
   },
   {
+    path: 'whats-new',
+    title: "What's New - Stopify",
+    canActivate: [authGuard],
+    loadComponent: () => import('@features/whats-new/whats-new-page').then((m) => m.WhatsNewPage),
+  },
+  {
     path: 'settings',
     title: 'Settings - Stopify',
     canActivate: [authGuard],

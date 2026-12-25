@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { injectApiUrl } from '@core/api/api.config';
 import { Page, PageRequest, pageParams, toPage } from '@core/api/pagination';
+import { AlbumSummaryDto } from './catalog.dtos';
 import { FollowedArtistDto, FollowedUserDto, SavedAlbumDto, SavedPlaylistDto } from './library.dtos';
 
 /**
@@ -49,6 +50,11 @@ export class LibraryApi {
 
   unfollowArtist(artistId: string): Observable<void> {
     return this.http.delete<void>(this.url(`/me/following/artists/${encodeURIComponent(artistId)}`));
+  }
+
+  /** What the followed artists have released in the last 90 days, the newest first. */
+  newReleases(page: PageRequest = {}): Observable<Page<AlbumSummaryDto>> {
+    return this.list<AlbumSummaryDto>('/me/following/artists/releases', page);
   }
 
   /** Who somebody follows. Everyone can see that. */

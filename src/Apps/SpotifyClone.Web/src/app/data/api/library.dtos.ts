@@ -1,4 +1,4 @@
-import { AlbumSummaryDto, ArtistSummaryDto, PlaylistSummaryDto } from './catalog.dtos';
+import { AlbumSummaryDto, ArtistSummaryDto, ImageMetadataDto, PlaylistSummaryDto } from './catalog.dtos';
 
 export interface SavedAlbumDto {
   album: AlbumSummaryDto;
@@ -12,5 +12,17 @@ export interface SavedPlaylistDto {
 
 export interface FollowedArtistDto {
   artist: ArtistSummaryDto;
+  followedAtUtc: string;
+}
+
+export interface UserSummaryDto {
+  id: string;
+  displayName: string;
+  avatar: ImageMetadataDto | null;
+}
+
+/** Somebody a user follows, or who follows them. */
+export interface FollowedUserDto {
+  user: UserSummaryDto;
   followedAtUtc: string;
 }

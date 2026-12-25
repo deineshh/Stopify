@@ -1,4 +1,5 @@
 ﻿using SpotifyClone.Library.Domain.Aggregates.FollowedArtists.ValueObjects;
+using SpotifyClone.Library.Domain.Aggregates.FollowedUsers.ValueObjects;
 using SpotifyClone.Library.Domain.Aggregates.SavedAlbums.ValueObjects;
 using SpotifyClone.Library.Domain.Aggregates.SavedPlaylists.ValueObjects;
 using SpotifyClone.Shared.BuildingBlocks.Infrastructure.Persistence.Converters;
@@ -25,6 +26,9 @@ internal static class LibraryEfCoreValueConverters
 
     public static readonly StronglyTypedIdEfCoreConverter<ArtistId, Guid> ArtistIdConverter = new(
         v => ArtistId.From(v));
+
+    public static readonly StronglyTypedIdEfCoreConverter<FollowedUserId, Guid> FollowedUserIdConverter = new(
+        v => FollowedUserId.From(v));
 
     public static readonly StronglyTypedIdEfCoreConverter<UserId, Guid> UserIdConverter = new(
         v => UserId.From(v));

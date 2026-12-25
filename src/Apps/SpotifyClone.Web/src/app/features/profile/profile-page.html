@@ -7,6 +7,8 @@
     [meta]="meta()"
     [playable]="false"
     [showViewAs]="false"
+    [following]="isOwn() ? null : followedUsers.has(data.id)"
+    (follow)="followedUsers.toggle(data)"
     [editable]="isOwn()"
     [editableCover]="isOwn()"
     (edit)="dialogs.edit()"
@@ -33,6 +35,13 @@
       <p class="profile-page__empty">
         {{ isOwn() ? 'Playlists you make public will appear here.' : 'No public playlists yet.' }}
       </p>
+    }
+
+    @if (data.followers.length) {
+      <app-media-shelf [shelf]="{ id: 'followers', title: 'Followers', items: data.followers }" />
+    }
+    @if (data.following.length) {
+      <app-media-shelf [shelf]="{ id: 'following', title: 'Following', items: data.following }" />
     }
   </app-collection-layout>
 } @else {

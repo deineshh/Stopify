@@ -152,6 +152,7 @@ Implemented core features:
 - Playlist CRUD, cover updates, collaborators, and track reorder/add/remove.
 - Current user playlists and current user tracks endpoints.
 - Personal library: saved albums and playlists, and followed artists.
+- Following other users, with followers and following on profiles.
 - Recently played albums and playlists.
 - Playback controls (play, pause, resume, seek, next/previous, shuffle/repeat, queue operations).
 - Media upload/access endpoints for audio and images.
@@ -181,7 +182,7 @@ Main entities/aggregates:
 - Playlists: `playlists`, `playlist_tracks`, `playlist_collaborators`, reference tables.
 - Streaming: `audio_assets`, `image_assets`, `playback_history_entries`, playback entities.
 - Billing: `subscriptions`.
-- Library: `saved_albums`, `saved_playlists`, `followed_artists`.
+- Library: `saved_albums`, `saved_playlists`, `followed_artists`, `followed_users`.
 - Cross-cutting module outbox tables with processed timestamp indexing.
 
 Notable relationships and constraints visible in EF mappings:

@@ -10,9 +10,13 @@ export interface ProfileView {
   name: string;
   role: UserRole;
   avatar: string;
-  /** Their public playlists: the first ones, and how many there are. */
+  /** Of each the first ones, and how many there are. Only public playlists. */
   playlists: readonly MediaCard[];
   playlistCount: number;
+  followers: readonly MediaCard[];
+  followerCount: number;
+  following: readonly MediaCard[];
+  followingCount: number;
 }
 
 /** What the user has listened to the most lately. Only they can see it. */

@@ -77,6 +77,19 @@ describe('LyricsEditor', () => {
     expect(toast).toHaveBeenCalledWith('Lyrics removed.');
   });
 
+  it('looks lyrics up without saving them', () => {
+    const { editor, http, toast } = setup();
+    const results: unknown[] = [];
+    editor.find(song(['u1'])).subscribe((lyrics) => results.push(lyrics));
+    http.expectOne('/api/v1/tracks/t1/lyrics/suggestion').flush({ isSynced: false, provider: 'LRCLIB', lines: [] });
+    editor.find(song(['u1'])).subscribe({ error: (e: ApiError) => results.push(e.status) });
+    http
+      .expectOne('/api/v1/tracks/t1/lyrics/suggestion')
+      .flush({ title: 'Lyrics.ProviderUnavailable' }, { status: 503, statusText: 'Service Unavailable' });
+    expect(results).toEqual([{ synced: false, provider: 'LRCLIB', lines: [] }, 503]);
+    expect(toast).not.toHaveBeenCalled();
+  });
+
   it('passes errors on for the dialog', () => {
     const { editor, http, toast } = setup();
     let error: unknown;

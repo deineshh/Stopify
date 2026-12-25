@@ -1,3 +1,4 @@
+import { HttpTestingController } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Track } from '@data/models/catalog.models';
@@ -118,6 +119,63 @@ describe('EditLyricsDialog', () => {
     expect(button().disabled).toBe(false);
   });
 
+  describe('looking them up', () => {
+    const action = (label: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>('.edit-lyrics__action')].find((el) => el.textContent?.trim() === label);
+    const status = () => $('.edit-lyrics__status')?.textContent;
+    async function find(http: HttpTestingController, answer: object | null, error?: object) {
+      action('Find lyrics')!.click();
+      await settle();
+      expect(action('Looking…')?.disabled).toBe(true);
+      const options = error ?? (answer ? {} : { status: 204, statusText: 'No Content' });
+      http.expectOne('/api/v1/tracks/t1/lyrics/suggestion').flush(answer, options);
+      await settle();
+    }
+    const suggestion = () => ({ ...syncedLyricsDto(), provider: 'LRCLIB' });
+
+    it('shows what was found for the user to check and save', async () => {
+      const { http } = await open(null);
+      await find(http, suggestion());
+      expect(field().value).toContain('[00:10.00] First line');
+      expect(status()).toBe('Found on LRCLIB: 3 lines, synced to the song');
+      // There was nothing to go back to.
+      expect(action('Undo')).toBeUndefined();
+
+      submit();
+      const req = http.expectOne('/api/v1/tracks/t1/lyrics');
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body.lines.length).toBe(4);
+      req.flush(null);
+    });
+
+    it('can put back the text that was there', async () => {
+      const { http } = await open(plainLyricsDto());
+      await find(http, suggestion());
+      action('Undo')!.click();
+      await settle();
+      expect(field().value).toBe('First line\n\nSecond line');
+      expect(status()).toBe('2 lines, not synced');
+      expect(action('Undo')).toBeUndefined();
+
+      // Once it was changed, the found text is the user's own.
+      await find(http, suggestion());
+      await write('Something else');
+      expect(action('Undo')).toBeUndefined();
+      expect(status()).toBe('1 line, not synced');
+    });
+
+    it('says when there are none, and leaves the text alone', async () => {
+      const { http } = await open(plainLyricsDto());
+      await find(http, null);
+      expect(status()).toBe('Nobody has added lyrics of this song yet.');
+      expect(field().value).toBe('First line\n\nSecond line');
+
+      await find(http, { title: 'Lyrics.ProviderUnavailable' }, { status: 503, statusText: 'Service Unavailable' });
+      expect(status()).toBe("Couldn't look up the lyrics right now. Try again later.");
+      expect(action('Find lyrics')?.disabled).toBe(false);
+    });
+  });
+
   it('can load them again after a failure', async () => {
     const { http } = playbackTestBed();
     await TestBed.inject(LyricsDialogs).edit(song);
@@ -127,7 +185,7 @@ describe('EditLyricsDialog', () => {
     expect($('.edit-lyrics__state')?.textContent).toContain("Couldn't load the lyrics.");
     expect(button().disabled).toBe(true);
 
-    $('.edit-lyrics__retry')!.click();
+    $('.edit-lyrics__action')!.click();
     TestBed.tick();
     flushLyrics(http, plainLyricsDto());
     await settle();

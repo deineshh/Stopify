@@ -19,8 +19,19 @@ describe('LyricsApi', () => {
   it("reads a track's lyrics", async () => {
     const result = firstValueFrom(api.lyrics('t1'));
     const lines = [{ text: 'A line', startMs: 1500 }];
-    http.expectOne('/api/v1/tracks/t1/lyrics').flush({ trackId: 't1', isSynced: true, lines });
-    expect(await result).toEqual({ synced: true, lines });
+    http.expectOne('/api/v1/tracks/t1/lyrics').flush({ trackId: 't1', isSynced: true, provider: null, lines });
+    expect(await result).toEqual({ synced: true, provider: null, lines });
+  });
+
+  it('looks them up', async () => {
+    const lines = [{ text: 'A line', startMs: null }];
+    const found = firstValueFrom(api.suggestion('t1'));
+    http.expectOne('/api/v1/tracks/t1/lyrics/suggestion').flush({ isSynced: false, provider: 'LRCLIB', lines });
+    expect(await found).toEqual({ synced: false, provider: 'LRCLIB', lines });
+
+    const nothing = firstValueFrom(api.suggestion('t1'));
+    http.expectOne('/api/v1/tracks/t1/lyrics/suggestion').flush(null, { status: 204, statusText: 'No Content' });
+    expect(await nothing).toBeNull();
   });
 
   it('turns 204 into no lyrics', async () => {

@@ -10,3 +10,9 @@ export interface Lyrics {
   synced: boolean;
   lines: readonly LyricsLine[];
 }
+
+/** The lyrics of a song, as the API knows them. */
+export interface TrackLyrics extends Lyrics {
+  /** The database they were found in; `null` when a person wrote them. */
+  provider: string | null;
+}

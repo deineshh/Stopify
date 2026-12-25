@@ -18,7 +18,8 @@
 }
 
 // So that the last lines can scroll up to where the others are read.
-.lyrics-view__lines.synced {
+.lyrics-view__lines.synced:last-child,
+.lyrics-view__lines.synced + .lyrics-view__note {
   padding-bottom: 30vh;
 }
 

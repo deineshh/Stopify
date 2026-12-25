@@ -23,8 +23,15 @@
       </li>
     }
   </ol>
-  @if (!content.synced) {
-    <p class="lyrics-view__note">These lyrics aren't synced to the song.</p>
+  @if (!content.synced || content.provider) {
+    <p class="lyrics-view__note">
+      @if (!content.synced) {
+        These lyrics aren't synced to the song.
+      }
+      @if (content.provider) {
+        Lyrics from {{ content.provider }}
+      }
+    </p>
   }
 } @else {
   <div class="lyrics-view__state">

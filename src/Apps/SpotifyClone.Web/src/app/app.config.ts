@@ -1,4 +1,4 @@
-import { ApplicationConfig, DOCUMENT, inject, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, DOCUMENT, inject, isDevMode, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import {
   provideRouter,
@@ -7,6 +7,7 @@ import {
   withViewTransitions,
 } from '@angular/router';
 import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
+import { provideServiceWorker } from '@angular/service-worker';
 
 import { routes } from './app.routes';
 import { provideIcons } from '@core/icons/icons.provider';
@@ -25,6 +26,8 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(withFetch(), withInterceptors([connectionInterceptor, authInterceptor])),
     provideClientHydration(withEventReplay()),
+    // Opens the app without a connection. Only the production build has one.
+    provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode() }),
     provideIcons(),
     // Absolute in the browser so server-rendered responses can be reused from the transfer cache
     // (the server maps its own API origin onto this one, see app.config.server.ts).

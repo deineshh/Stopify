@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ApiError } from '@core/api/api-error';
 import { AuthStore } from '@core/auth/auth.store';
 import { ToastService } from '@core/notifications/toast.service';
+import { DownloadStore } from './downloads/download-store';
 import { LyricsEditor } from './lyrics-editor.service';
 import { LyricsService } from './lyrics.service';
 import { Track } from '../models/catalog.models';
@@ -63,6 +64,19 @@ describe('LyricsEditor', () => {
     await settle();
     expect(TestBed.inject(LyricsService).available()).toBe(true);
     expect(toast).toHaveBeenCalledWith('Lyrics saved.');
+  });
+
+  it('changes the copy that was downloaded', () => {
+    const { editor, http } = setup();
+    const update = vi.spyOn(TestBed.inject(DownloadStore), 'updateLyrics').mockResolvedValue();
+    const lines = [{ text: 'A line', startMs: 500 }];
+    editor.save(song(['u1']), lines).subscribe();
+    editor.remove(song(['u1'])).subscribe();
+    http.match('/api/v1/tracks/t1/lyrics').forEach((req) => req.flush(null));
+    expect(update.mock.calls.map(([lyrics]) => [...lyrics])).toEqual([
+      [['t1', { synced: true, lines, provider: null }]],
+      [['t1', null]],
+    ]);
   });
 
   it("removes lyrics without reloading another song's", async () => {

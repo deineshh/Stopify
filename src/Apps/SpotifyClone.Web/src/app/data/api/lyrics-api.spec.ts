@@ -23,6 +23,17 @@ describe('LyricsApi', () => {
     expect(await result).toEqual({ synced: true, provider: null, lines });
   });
 
+  it('reads those of many tracks', async () => {
+    const ids = Array.from({ length: 101 }, (_, i) => `t${i}`);
+    const result = firstValueFrom(api.lyricsOf(ids));
+    const [first, second] = http.match((req) => req.url === '/api/v1/tracks/batch/lyrics');
+    expect(first.request.params.getAll('ids')?.length).toBe(100);
+    expect(second.request.params.getAll('ids')).toEqual(['t100']);
+    first.flush([]);
+    second.flush([{ trackId: 't100', isSynced: false, provider: null, lines: [] }]);
+    expect([...(await result)]).toEqual([['t100', { synced: false, provider: null, lines: [] }]]);
+  });
+
   it('looks them up', async () => {
     const lines = [{ text: 'A line', startMs: null }];
     const found = firstValueFrom(api.suggestion('t1'));

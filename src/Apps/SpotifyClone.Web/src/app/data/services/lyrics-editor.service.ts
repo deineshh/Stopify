@@ -7,6 +7,7 @@ import { ToastService } from '@core/notifications/toast.service';
 import { LyricsApi } from '../api/lyrics-api';
 import { Track } from '../models/catalog.models';
 import { LyricsLine, TrackLyrics } from '../models/lyrics.models';
+import { DownloadStore } from './downloads/download-store';
 import { LyricsService } from './lyrics.service';
 import { PlayerService } from './player.service';
 
@@ -18,6 +19,7 @@ import { PlayerService } from './player.service';
 export class LyricsEditor {
   private readonly api = inject(LyricsApi);
   private readonly auth = inject(AuthStore);
+  private readonly downloads = inject(DownloadStore);
   private readonly lyrics = inject(LyricsService);
   private readonly player = inject(PlayerService);
   private readonly toast = inject(ToastService);
@@ -42,17 +44,19 @@ export class LyricsEditor {
   }
 
   save(track: Track, lines: readonly LyricsLine[]): Observable<void> {
-    return this.api.update(track.id, lines).pipe(this.changed(track, 'Lyrics saved.'));
+    const synced = lines.some((line) => line.startMs !== null);
+    return this.api.update(track.id, lines).pipe(this.changed(track, { synced, lines, provider: null }, 'Lyrics saved.'));
   }
 
   remove(track: Track): Observable<void> {
-    return this.api.delete(track.id).pipe(this.changed(track, 'Lyrics removed.'));
+    return this.api.delete(track.id).pipe(this.changed(track, null, 'Lyrics removed.'));
   }
 
-  private changed(track: Track, message: string): MonoTypeOperatorFunction<void> {
+  private changed(track: Track, lyrics: TrackLyrics | null, message: string): MonoTypeOperatorFunction<void> {
     return (request) =>
       request.pipe(
         tap(() => {
+          void this.downloads.updateLyrics(new Map([[track.id, lyrics]]));
           if (this.player.track()?.id === track.id) {
             this.lyrics.reload();
           }

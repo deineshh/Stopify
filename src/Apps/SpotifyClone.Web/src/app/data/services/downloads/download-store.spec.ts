@@ -49,6 +49,25 @@ describe('DownloadStore', () => {
     expect([...cache.files.keys()]).toEqual([track('t2').source]);
   });
 
+  it('keeps the lyrics of downloaded songs only', async () => {
+    const { store, storage } = await setup();
+    const lyrics = { synced: false, provider: null, lines: [{ text: 'A line', startMs: null }] };
+    await store.saveCollection(album('a1', ['t1', 't2', 't3']));
+    expect(await store.songsWithoutLyrics()).toEqual(['t1', 't2', 't3']);
+
+    await store.updateLyrics(new Map([['t1', lyrics], ['t2', lyrics], ['t9', lyrics]]));
+    expect(await store.lyrics('t1')).toEqual(lyrics);
+    expect(await store.songsWithoutLyrics()).toEqual(['t3']);
+    expect(storage.lyrics.has('t9')).toBe(false);
+
+    // Somebody took them away.
+    await store.updateLyrics(new Map([['t2', null]]));
+    expect(await store.lyrics('t2')).toBeNull();
+
+    await store.removeCollection({ kind: 'album', id: 'a1' });
+    expect(storage.lyrics.size).toBe(0);
+  });
+
   it("deletes someone else's downloads", async () => {
     const { store, storage, cache, add } = await setup();
     await store.setValidUntil(5);

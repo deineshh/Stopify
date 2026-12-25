@@ -1,4 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { NEVER } from 'rxjs';
+import { Connection } from '@core/connection/connection';
+import { DownloadStore } from './downloads/download-store';
 import { LyricsService } from './lyrics.service';
 import { playbackTestBed } from '../../testing/playback.harness';
 import { flushLyrics, isLyricsRequest, plainLyricsDto, syncedLyricsDto } from '../../testing/lyrics.fixtures';
@@ -52,6 +55,73 @@ describe('LyricsService', () => {
     await settle();
     expect(service.failed()).toBe(false);
     expect(service.available()).toBe(true);
+  });
+
+  describe('of a downloaded song', () => {
+    const here = { synced: false, provider: null, lines: [{ text: 'From this device', startMs: null }] };
+
+    /** `online: false`: the app was opened without a connection, and doesn't know its downloads until `open()`. */
+    function download({ online = true } = {}) {
+      const connection = TestBed.inject(Connection);
+      const downloads = TestBed.inject(DownloadStore);
+      const has = vi.spyOn(downloads, 'has').mockReturnValue(online);
+      vi.spyOn(downloads, 'lyrics').mockResolvedValue(here);
+      const update = vi.spyOn(downloads, 'updateLyrics').mockResolvedValue();
+      if (!online) {
+        vi.spyOn(connection, 'online').mockReturnValue(false);
+        vi.spyOn(connection, 'whenOnline').mockReturnValue(NEVER);
+      }
+      const open = () => {
+        has.mockReturnValue(true);
+        downloads.opened.next();
+      };
+      return { update, open };
+    }
+    const next = async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+      TestBed.tick();
+    };
+
+    it('are there right away, and brought up to date', async () => {
+      const { service, http, startPlaying } = await setup();
+      const { update } = download();
+      await startPlaying({ kind: 'album', id: 'a1' }, 't1');
+      await next();
+      expect(service.lyrics()).toEqual(here);
+      expect(service.loading()).toBe(false);
+
+      http.expectOne('/api/v1/tracks/t1/lyrics').flush(syncedLyricsDto());
+      await next();
+      expect(service.lyrics()?.synced).toBe(true);
+      expect(update).toHaveBeenCalledWith(new Map([['t1', service.lyrics()]]));
+    });
+
+    it('stay when the latest ones can not be loaded', async () => {
+      const { service, http, startPlaying } = await setup();
+      download();
+      await startPlaying({ kind: 'album', id: 'a1' }, 't1');
+      await next();
+      http.expectOne('/api/v1/tracks/t1/lyrics').flush(null, { status: 500, statusText: 'Server Error' });
+      await next();
+      expect(service.lyrics()).toEqual(here);
+      expect(service.failed()).toBe(false);
+    });
+
+    it('come without a connection, once the downloads are known', async () => {
+      const { service, http } = await setup(null);
+      const { open } = download({ online: false });
+      service.reload();
+      await next();
+      expect(service.failed()).toBe(true);
+      http.expectNone(isLyricsRequest);
+
+      open();
+      await next();
+      expect(service.lyrics()).toEqual(here);
+      http.expectOne('/api/v1/tracks/t1/lyrics').error(new ProgressEvent('error'));
+      await next();
+      expect(service.lyrics()).toEqual(here);
+    });
   });
 
   it('follows the song line by line', async () => {

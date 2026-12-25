@@ -7,7 +7,7 @@ import { AuthStore } from '@core/auth/auth.store';
 import { Connection } from '@core/connection/connection';
 import { ToastService } from '@core/notifications/toast.service';
 import { DownloadsApi, MAX_DOWNLOAD_TRACK_IDS } from '../../api/downloads-api';
-
+import { LyricsApi } from '../../api/lyrics-api';
 import { DownloadQuality, DownloadRef, DownloadStatus, DownloadedCollection } from '../../models/download.models';
 import { CollectionService } from '../collection.service';
 import { LikedSongs } from '../liked-songs.service';
@@ -34,6 +34,7 @@ export class Downloads {
   private readonly store = inject(DownloadStore);
   private readonly downloader = inject(TrackDownloader);
   private readonly api = inject(DownloadsApi);
+  private readonly lyrics = inject(LyricsApi);
   private readonly pages = inject(CollectionService);
   private readonly lookup = inject(TrackLookup);
   private readonly editor = inject(PlaylistEditor);
@@ -142,6 +143,7 @@ export class Downloads {
       await this.store.saveCollection(collection);
       void this.store.persist();
       this.saveToLibrary(collection);
+      void this.downloadLyrics();
       this.run();
     } catch (error) {
       this.toast.show(
@@ -208,6 +210,17 @@ export class Downloads {
       }
     }
     await this.store.removeUnusedTracks();
+    void this.downloadLyrics();
+  }
+
+  /** For the songs that are here without: the lyrics of a new song can turn up later. */
+  private async downloadLyrics(): Promise<void> {
+    try {
+      const songs = await this.store.songsWithoutLyrics();
+      await this.store.updateLyrics(await firstValueFrom(this.lyrics.lyricsOf(songs)));
+    } catch {
+      // The songs play without them, and the next time the app starts is soon enough.
+    }
   }
 
   private run(): void {

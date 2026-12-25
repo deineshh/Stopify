@@ -25,4 +25,19 @@ public sealed class UserProfileTests
         user.BirthDateUtc.Should().Be(birthDate);
         user.Gender.Should().Be(gender);
     }
+
+    [Fact]
+    public void ListeningActivity_ShouldBePrivate_UntilTheUserSharesIt()
+    {
+        // Arrange
+        var user = UserProfile.Create(UserId.New(), "John Doe", null, Gender.Male);
+        bool sharedAtFirst = user.SharesListeningActivity;
+
+        // Act
+        user.EditPrivacy(sharesListeningActivity: true);
+
+        // Assert
+        sharedAtFirst.Should().BeFalse();
+        user.SharesListeningActivity.Should().BeTrue();
+    }
 }

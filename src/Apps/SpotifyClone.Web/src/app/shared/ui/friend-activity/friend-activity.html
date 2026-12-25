@@ -1,0 +1,76 @@
+@if (friends.hasValue() ? friends.value() : null; as list) {
+  @if (list.length) {
+    <ul class="friend-activity__list">
+      @for (friend of list; track friend.id) {
+        @let album = friend.track.album;
+        <li class="friend-activity__item">
+          <div class="friend-activity__avatar-group">
+            <img class="friend-activity__avatar" [src]="friend.avatar" alt="" />
+            @if (friend.playing) {
+              <span class="friend-activity__dot" aria-hidden="true"></span>
+            }
+            @if (album.id) {
+              <button
+                class="friend-activity__play-btn"
+                type="button"
+                [title]="'Play ' + friend.track.title"
+                (click)="player.play({ kind: 'album', id: album.id, trackId: friend.track.id })"
+              >
+                <fa-icon [icon]="['fas', 'play']" />
+              </button>
+            }
+          </div>
+          <div class="friend-activity__text">
+            <a class="friend-activity__name" [routerLink]="['/user', friend.id]">{{ friend.name }}</a>
+            <p class="friend-activity__track">
+              @if (album.id) {
+                <a [routerLink]="['/album', album.id]">{{ friend.track.title }}</a>
+              } @else {
+                {{ friend.track.title }}
+              }
+              {{ ' • ' + (friend.track.artists | artistNames) }}
+            </p>
+            @if (album.id) {
+              <a class="friend-activity__album" [routerLink]="['/album', album.id]">
+                <fa-icon [icon]="['fas', 'compact-disc']" />
+                <span>{{ album.name }}</span>
+              </a>
+            }
+          </div>
+          @if (friend.playing) {
+            <fa-icon class="friend-activity__playing" title="Listening now" [icon]="['fas', 'volume-high']" />
+          } @else {
+            <span class="friend-activity__time">{{ friend.playedAt | timeAgo: now() }}</span>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="friend-activity__empty">
+      <p class="friend-activity__empty-title">
+        {{ followsNobody() ? 'See what your friends are playing' : "It's quiet here" }}
+      </p>
+      <p class="friend-activity__hint">
+        {{
+          followsNobody()
+            ? 'Search for them and follow them. What they listen to shows up here if they share it.'
+            : "The people you follow haven't played anything lately, or don't share what they listen to."
+        }}
+      </p>
+    </div>
+  }
+} @else if (friends.error()) {
+  <div class="friend-activity__empty" role="alert">
+    <p class="friend-activity__empty-title">Something went wrong</p>
+    <button class="friend-activity__btn" type="button" (click)="friends.reload()">Try again</button>
+  </div>
+}
+
+@if (auth.user(); as user) {
+  @if (!user.sharesListeningActivity) {
+    <p class="friend-activity__hint friend-activity__sharing">
+      Your followers can't see what you listen to.
+      <a class="friend-activity__link" routerLink="/settings">Change it in the settings</a>
+    </p>
+  }
+}

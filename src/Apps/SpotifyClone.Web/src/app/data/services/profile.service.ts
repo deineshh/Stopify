@@ -74,6 +74,11 @@ export class ProfileService {
     return this.change((id) => this.users.rename(id, name));
   }
 
+  /** Whether the people who follow the user see what they listen to. */
+  shareListeningActivity(shares: boolean): Observable<void> {
+    return this.change((id) => this.users.editPrivacy(id, shares));
+  }
+
   /** Fails with a `PhotoUploadError`. */
   changePhoto(file: File): Observable<void> {
     return this.change((id) => this.photos.upload(file, (image) => this.users.linkAvatar(id, image)));

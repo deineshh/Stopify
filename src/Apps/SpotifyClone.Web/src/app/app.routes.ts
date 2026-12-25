@@ -68,6 +68,12 @@ const pages: Routes = [
     loadComponent: () => import('@features/whats-new/whats-new-page').then((m) => m.WhatsNewPage),
   },
   {
+    path: 'friends',
+    title: 'Friend Activity - Stopify',
+    canActivate: [authGuard],
+    loadComponent: () => import('@features/friends/friends-page').then((m) => m.FriendsPage),
+  },
+  {
     path: 'settings',
     title: 'Settings - Stopify',
     canActivate: [authGuard],

@@ -38,6 +38,11 @@ internal sealed class UserProfileEfCoreConfiguration : IEntityTypeConfiguration<
             .HasMaxLength(20)
             .IsRequired();
 
+        builder.Property(x => x.SharesListeningActivity)
+            .HasColumnName("shares_listening_activity")
+            .HasDefaultValue(false)
+            .IsRequired();
+
         builder.OwnsOne(x => x.Avatar, avatarBuilder =>
         {
             avatarBuilder.Property(a => a.ImageId)

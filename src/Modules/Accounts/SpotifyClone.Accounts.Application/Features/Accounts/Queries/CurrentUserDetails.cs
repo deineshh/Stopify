@@ -14,4 +14,5 @@ public sealed record CurrentUserDetails(
     string DisplayName,
     string Gender,
     DateTimeOffset? BirthDateUtc,
-    ImageMetadataDetails? Avatar);
+    ImageMetadataDetails? Avatar,
+    bool SharesListeningActivity);

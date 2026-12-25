@@ -1,4 +1,4 @@
-import { AlbumSummaryDto, ArtistSummaryDto, ImageMetadataDto, PlaylistSummaryDto } from './catalog.dtos';
+import { AlbumSummaryDto, ArtistSummaryDto, ImageMetadataDto, PlaylistSummaryDto, TrackSummaryDto } from './catalog.dtos';
 
 export interface SavedAlbumDto {
   album: AlbumSummaryDto;
@@ -25,4 +25,12 @@ export interface UserSummaryDto {
 export interface FollowedUserDto {
   user: UserSummaryDto;
   followedAtUtc: string;
+}
+
+/** What somebody the user follows plays right now, or has played last. */
+export interface FollowedUserActivityDto {
+  user: UserSummaryDto;
+  track: TrackSummaryDto;
+  playedAtUtc: string;
+  isPlaying: boolean;
 }

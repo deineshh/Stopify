@@ -25,6 +25,13 @@ public interface IPlaybackHistoryEntryReadService
         PaginationParams pagination,
         CancellationToken cancellationToken = default);
 
+    /// <summary>What each of these users has played last since then, the last played first.</summary>
+    Task<IReadOnlyList<UserActivitySummary>> ListLastPlayedAsync(
+        IReadOnlyCollection<UserId> userIds,
+        DateTimeOffset sinceUtc,
+        int limit,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// The tracks with the most plays since <paramref name="recentSinceUtc"/>, then the ones with
     /// the most plays ever. Looks at <paramref name="trackIds"/> only, or at every track without them.

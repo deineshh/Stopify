@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SpotifyClone.Accounts.Application.Features.Accounts.Commands.Delete;
 using SpotifyClone.Accounts.Application.Features.Accounts.Commands.EditPersonalInfo;
+using SpotifyClone.Accounts.Application.Features.Accounts.Commands.EditPrivacy;
 using SpotifyClone.Accounts.Application.Features.Accounts.Commands.EditProfileDetails;
 using SpotifyClone.Accounts.Application.Features.Accounts.Commands.LinkNewAvatar;
 using SpotifyClone.Accounts.Application.Features.Accounts.Commands.UnlinkAvatar;
@@ -12,6 +13,7 @@ using SpotifyClone.Accounts.Application.Features.Accounts.Queries.GetCurrentDeta
 using SpotifyClone.Accounts.Application.Features.Accounts.Queries.GetProfileDetails;
 using SpotifyClone.Accounts.Application.Features.Accounts.Queries.List;
 using SpotifyClone.Api.Contracts.v1.Accounts.Profile.EditPersonalInfo;
+using SpotifyClone.Api.Contracts.v1.Accounts.Profile.EditPrivacy;
 using SpotifyClone.Api.Contracts.v1.Accounts.Profile.EditProfileDetails;
 using SpotifyClone.Api.Contracts.v1.Accounts.Profile.LinkNewAvatar;
 using SpotifyClone.Api.Mappers;
@@ -197,6 +199,37 @@ public sealed class UsersController(IMediator mediator)
             new EditUserProfileDetailsCommand(
                 id,
                 request.DisplayName),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return NoContent();
+    }
+
+    [EndpointSummary("Edit User privacy")]
+    [EndpointDescription("Says what others may see of a User: with a shared listening activity, the people who follow them see what they play. Only the User can change it.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    [HttpPut("{id:guid}/privacy")]
+    public async Task<ActionResult> EditPrivacy(
+        [FromRoute] Guid id,
+        [FromBody] EditUserPrivacyRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Result<EditUserPrivacyCommandResult> result = await Mediator.Send(
+            new EditUserPrivacyCommand(
+                id,
+                request.SharesListeningActivity),
             cancellationToken);
         if (result.IsFailure)
         {

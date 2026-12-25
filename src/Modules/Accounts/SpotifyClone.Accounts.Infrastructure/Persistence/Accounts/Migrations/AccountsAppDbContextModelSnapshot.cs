@@ -49,6 +49,12 @@ partial class AccountsAppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("gender");
 
+                b.Property<bool>("SharesListeningActivity")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("shares_listening_activity");
+
                 b.HasKey("Id");
 
                 b.ToTable("user_profiles", "accounts");

@@ -1,4 +1,5 @@
 import { ApplicationRef } from '@angular/core';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { throwError } from 'rxjs';
@@ -9,6 +10,7 @@ import { Downloads } from '@data/services/downloads/downloads.service';
 import { SettingsPage } from './settings-page';
 import { resetAppearance } from '../../testing/appearance.fixtures';
 import { mockAuthStore } from '../../testing/auth-store.mock';
+import { TEST_USER } from '../../testing/auth.fixtures';
 import { fakeDownloads } from '../../testing/downloads.fakes';
 import { provideTestDefaults } from '../../testing/test-providers';
 
@@ -46,6 +48,36 @@ describe('SettingsPage', () => {
     auth.isPremium.set(true);
     fixture.detectChanges();
     expect(el.textContent).toContain('Premium');
+  });
+
+  it('shares what the user listens to only when they say so', () => {
+    const { fixture, el, auth } = setup();
+    const http = TestBed.inject(HttpTestingController);
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'show');
+    const sharing = [...el.querySelectorAll<HTMLButtonElement>('[role="switch"]')].find((item) =>
+      item.textContent?.includes('Share what I listen to'),
+    )!;
+    const toggle = () => {
+      sharing.click();
+      fixture.detectChanges();
+      return http.expectOne('/api/v1/users/u1/privacy');
+    };
+    expect(sharing.getAttribute('aria-checked')).toBe('false');
+
+    const failing = toggle();
+    expect(failing.request.body).toEqual({ sharesListeningActivity: true });
+    expect(sharing.getAttribute('aria-checked')).toBe('true');
+    expect(sharing.disabled).toBe(true);
+    failing.flush(null, { status: 500, statusText: 'Error' });
+    fixture.detectChanges();
+    expect(sharing.getAttribute('aria-checked')).toBe('false');
+    expect(toast).toHaveBeenLastCalledWith("Couldn't save that. Try again.");
+
+    toggle().flush(null);
+    auth.signIn({ ...TEST_USER, sharesListeningActivity: true });
+    fixture.detectChanges();
+    expect(sharing.getAttribute('aria-checked')).toBe('true');
+    expect(sharing.disabled).toBe(false);
   });
 
   it('changes the skin and the theme', () => {

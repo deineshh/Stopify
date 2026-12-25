@@ -12,6 +12,10 @@ public interface IFollowedUserReadService
         PaginationParams pagination,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<Guid>> ListFollowedIdsAsync(
+        UserId userId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>The users who follow the user, the newest follower first.</summary>
     Task<PagedList<FollowedUserSummary>> ListFollowersAsync(
         UserId userId,

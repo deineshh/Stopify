@@ -7,6 +7,7 @@ import { GlobalHeader } from '../global-header/global-header';
 import { LibrarySidebar } from '../library-sidebar/library-sidebar';
 import { NowPlayingPanel } from '../now-playing-panel/now-playing-panel';
 import { QueuePanel } from '../queue-panel/queue-panel';
+import { FriendsPanel } from '../friends-panel/friends-panel';
 import { LyricsPanel } from '../lyrics-panel/lyrics-panel';
 import { NowPlayingBar } from '../now-playing-bar/now-playing-bar';
 import { MainFooter } from '../main-footer/main-footer';
@@ -32,6 +33,7 @@ import { setUpShell } from '../player-integration/shell';
     LibrarySidebar,
     NowPlayingPanel,
     QueuePanel,
+    FriendsPanel,
     LyricsPanel,
     NowPlayingBar,
     RemoteBar,

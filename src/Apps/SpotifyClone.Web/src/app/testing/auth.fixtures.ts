@@ -13,4 +13,5 @@ export const TEST_USER: CurrentUser = {
   gender: 'male',
   birthDateUtc: null,
   avatar: null,
+  sharesListeningActivity: false,
 };

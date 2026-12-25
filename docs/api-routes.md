@@ -36,6 +36,7 @@ Base URL: `/api/v1`
 | `PATCH` | `/accounts/me/avatar`       | Change avatar image                | `ChangeUserAvatarRequest`      | `ChangeUserAvatarResponse`      |
 | `PATCH` | `/accounts/me/email`        | Change email address               | `ChangeUserEmailRequest`       | `ChangeUserEmailResponse`       |
 | `PATCH` | `/accounts/me/phone`        | Change phone number                | `ChangeUserPhoneNumberRequest` | `ChangeUserPhoneNumberResponse` |
+| `PUT`   | `/users/{id}/privacy`       | Share what one listens to, or not  | `EditUserPrivacyRequest`       | -                               |
 
 ### Users (Public)
 
@@ -282,6 +283,7 @@ _Endpoints for managing the user's personal collection (Saved Albums, Saved Play
 | `GET`    | `/users/{userId}/followers`    | List the followers of a user   | Pagination (Query) | `FollowedUserResponse[]` |
 | `PUT`    | `/me/following/users/{userId}` | Follow a user                  | -                  | -                        |
 | `DELETE` | `/me/following/users/{userId}` | Unfollow a user                | -                  | -                        |
+| `GET`    | `/me/following/users/activity` | What they play right now or played last, if they share it | - | `FollowedUserActivityResponse[]` |
 
 ---
 

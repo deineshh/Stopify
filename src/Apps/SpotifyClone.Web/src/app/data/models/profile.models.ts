@@ -19,6 +19,18 @@ export interface ProfileView {
   followingCount: number;
 }
 
+/** Somebody the user follows, and what they listen to right now or played last. */
+export interface FriendActivity {
+  /** The user's id. */
+  id: string;
+  name: string;
+  avatar: string;
+  track: Track;
+  /** In milliseconds since 1970. */
+  playedAt: number;
+  playing: boolean;
+}
+
 /** What the user has listened to the most lately. Only they can see it. */
 export interface TopItems {
   artists: readonly MediaCard[];

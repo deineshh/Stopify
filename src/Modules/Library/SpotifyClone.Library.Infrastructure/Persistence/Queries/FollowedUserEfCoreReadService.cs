@@ -25,6 +25,15 @@ internal sealed class FollowedUserEfCoreReadService(
             .Select(f => new FollowedUserSummary(f.TargetUserId.Value, f.CreatedAtUtc))
             .ToPagedListAsync(pagination, cancellationToken);
 
+    public async Task<IReadOnlyList<Guid>> ListFollowedIdsAsync(
+        UserId userId,
+        CancellationToken cancellationToken = default)
+        => await _context.FollowedUsers
+            .AsNoTracking()
+            .Where(f => f.UserId == userId)
+            .Select(f => f.TargetUserId.Value)
+            .ToListAsync(cancellationToken);
+
     public async Task<PagedList<FollowedUserSummary>> ListFollowersAsync(
         UserId userId,
         PaginationParams pagination,

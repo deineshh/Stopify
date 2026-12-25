@@ -14,6 +14,9 @@ public sealed class UserProfile : AggregateRoot<UserId, Guid>
     public Gender Gender { get; private set; } = null!;
     public AvatarImage? Avatar { get; private set; }
 
+    /// <summary>The people who follow them see what they listen to. Off until they say so.</summary>
+    public bool SharesListeningActivity { get; private set; }
+
     public static UserProfile Create(
         UserId id, string displayName, DateTimeOffset? birthDate, Gender gender)
     {
@@ -64,6 +67,9 @@ public sealed class UserProfile : AggregateRoot<UserId, Guid>
         Gender = gender;
         BirthDateUtc = birthDateUtc.ToUniversalTime();
     }
+
+    public void EditPrivacy(bool sharesListeningActivity)
+        => SharesListeningActivity = sharesListeningActivity;
 
     public void ProcessRegistration(string email, string confirmationToken)
         => RaiseDomainEvent(new UserRegisteredDomainEvent(

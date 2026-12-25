@@ -19,6 +19,11 @@ public interface IUserReadService
         PaginationParams pagination,
         CancellationToken cancellationToken = default);
 
+    /// <summary>The ones of these users who let others see what they listen to.</summary>
+    Task<IReadOnlyList<UserSummary>> ListSharingActivityAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default);
+
     Task<IEnumerable<UserSummary>> GetAllAsync(
         CancellationToken cancellationToken = default);
 }

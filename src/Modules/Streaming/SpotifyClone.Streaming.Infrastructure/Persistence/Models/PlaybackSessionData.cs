@@ -11,4 +11,5 @@ public sealed record PlaybackSessionData(
     bool IsPlaying,
     bool IsShuffled,
     int RepeatMode,
-    DateTimeOffset UpdatedAtUtc);
+    DateTimeOffset UpdatedAtUtc,
+    int ListenedMs);

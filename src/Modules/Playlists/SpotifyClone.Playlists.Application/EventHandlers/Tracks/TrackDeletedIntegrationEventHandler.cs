@@ -17,13 +17,13 @@ internal sealed class TrackDeletedIntegrationEventHandler(
         TrackDeletedIntegrationEvent notification,
         CancellationToken cancellationToken)
     {
+        // Never made ready, or deleted already: the event can come again when another handler failed.
         if (!await _unit.TrackReferences.ExistsAsync(notification.TrackId, cancellationToken))
         {
-            _logger.LogError(
+            _logger.LogInformation(
                 "Track {TrackId} was not found in the Playlists module.",
                 notification.TrackId);
-            throw new InvalidOperationException(
-                $"Track {notification.TrackId} was not found in the Playlists module.");
+            return;
         }
 
         await _unit.TrackReferences.DeleteAsync(notification.TrackId, cancellationToken);

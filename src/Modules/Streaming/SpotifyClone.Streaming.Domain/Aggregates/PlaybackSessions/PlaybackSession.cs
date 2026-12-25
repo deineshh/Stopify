@@ -13,6 +13,9 @@ namespace SpotifyClone.Streaming.Domain.Aggregates.PlaybackSessions;
 public sealed class PlaybackSession
     : AggregateRoot<PlaybackSessionId, Guid>
 {
+    /// <summary>A track counts as played (in the history, in what's popular) after this much listening.</summary>
+    private const int CountsAsPlayedMs = 30_000;
+
     /// <summary>Players report their position every 10 seconds; one quiet for longer has stopped.</summary>
     private static readonly TimeSpan _maxSilence = TimeSpan.FromSeconds(15);
 
@@ -25,6 +28,10 @@ public sealed class PlaybackSession
     public bool IsShuffled { get; private set; }
     public PlaybackRepeatMode RepeatMode { get; private set; }
     public DateTimeOffset UpdatedAtUtc { get; private set; }
+
+    /// <summary>How long the current track has been listened to since it started.</summary>
+    public int ListenedMs { get; private set; }
+
     public PlaybackQueue Queue { get; private set; } = null!;
 
     public static PlaybackSession Create(
@@ -52,19 +59,12 @@ public sealed class PlaybackSession
         var queue = new PlaybackQueue(PlaybackQueueId.New(), [], [], [], []);
         TrackId firstTrackId = queue.Replace(trackList, startTrackId, isShuffled: false);
 
-        var playbackSession = new PlaybackSession(
+        return new PlaybackSession(
             id, userId, firstTrackId, deviceId, context, 0, true, false,
             PlaybackRepeatMode.Off,
             nowUtc.ToUniversalTime(),
+            listenedMs: 0,
             queue);
-
-        playbackSession.RaiseDomainEvent(new NewPlaybackStartedDomainEvent(
-            playbackSession.UserId,
-            playbackSession.TrackId!,
-            playbackSession.Context,
-            playbackSession.UpdatedAtUtc));
-
-        return playbackSession;
     }
 
     public void StartNewPlayback(
@@ -92,14 +92,15 @@ public sealed class PlaybackSession
                 "Playback Queue must have at least one track.");
         }
 
+        AddListeningTime(nowUtc);
+
         TrackId = Queue.Replace(trackList, startTrackId, IsShuffled);
         DeviceId = deviceId;
         Context = context;
         CurrentPositionMs = positionMs ?? 0;
         IsPlaying = true;
         UpdatedAtUtc = nowUtc.ToUniversalTime();
-
-        RaiseDomainEvent(new NewPlaybackStartedDomainEvent(UserId, TrackId!, Context, UpdatedAtUtc));
+        ListenedMs = 0;
     }
 
     public void Resume(DeviceId deviceId)
@@ -124,6 +125,8 @@ public sealed class PlaybackSession
             return;
         }
 
+        AddListeningTime(DateTimeOffset.UtcNow);
+
         IsPlaying = false;
         UpdatedAtUtc = DateTimeOffset.UtcNow.ToUniversalTime();
     }
@@ -136,11 +139,8 @@ public sealed class PlaybackSession
     {
         ArgumentNullException.ThrowIfNull(deviceId);
 
-        TimeSpan sinceUpdate = nowUtc - UpdatedAtUtc;
-        if (IsPlaying && sinceUpdate > TimeSpan.Zero && sinceUpdate <= _maxSilence)
-        {
-            CurrentPositionMs += (int)sinceUpdate.TotalMilliseconds;
-        }
+        CurrentPositionMs += GetMsPlayedSinceUpdate(nowUtc);
+        AddListeningTime(nowUtc);
 
         DeviceId = deviceId;
         IsPlaying = true;
@@ -154,6 +154,8 @@ public sealed class PlaybackSession
             return;
         }
 
+        AddListeningTime(DateTimeOffset.UtcNow, positionMs);
+
         CurrentPositionMs = positionMs;
         UpdatedAtUtc = DateTimeOffset.UtcNow;
     }
@@ -165,8 +167,16 @@ public sealed class PlaybackSession
             throw new InvalidDeviceDomainException("You can't seek on this device now.");
         }
 
+        AddListeningTime(DateTimeOffset.UtcNow);
+
         CurrentPositionMs = positionMs;
         UpdatedAtUtc = DateTimeOffset.UtcNow;
+
+        // Starting the track over can count again.
+        if (positionMs == 0)
+        {
+            ListenedMs = 0;
+        }
     }
 
     /// <summary>
@@ -238,8 +248,7 @@ public sealed class PlaybackSession
         TrackId? previousTrack = Queue.PopPrevious(TrackId);
         if (previousTrack is null)
         {
-            CurrentPositionMs = 0;
-            UpdatedAtUtc = DateTimeOffset.UtcNow;
+            SeekTo(0, deviceId);
             return false;
         }
 
@@ -290,19 +299,60 @@ public sealed class PlaybackSession
     /// <summary>Stops on the current track (back at its start), e.g. when nothing playable is left.</summary>
     public void Stop()
     {
+        AddListeningTime(DateTimeOffset.UtcNow);
+
         CurrentPositionMs = 0;
         IsPlaying = false;
         UpdatedAtUtc = DateTimeOffset.UtcNow;
+        ListenedMs = 0;
     }
 
     internal void SkipTo(TrackId trackId)
     {
+        AddListeningTime(DateTimeOffset.UtcNow);
+
         TrackId = trackId;
         CurrentPositionMs = 0;
         IsPlaying = true;
         UpdatedAtUtc = DateTimeOffset.UtcNow;
+        ListenedMs = 0;
+    }
 
-        RaiseDomainEvent(new NewPlaybackStartedDomainEvent(UserId, trackId, Context, UpdatedAtUtc));
+    /// <summary>Call it before anything else changes: it's about the track that has been playing until now.</summary>
+    /// <param name="positionMs">
+    /// Where the player says it is. It's believed even after a long silence (a phone with its screen
+    /// off reports less often), but skipping ahead isn't listening.
+    /// </param>
+    private void AddListeningTime(DateTimeOffset nowUtc, int? positionMs = null)
+    {
+        if (TrackId is null || !IsPlaying)
+        {
+            return;
+        }
+
+        int listenedMs = positionMs is null
+            ? GetMsPlayedSinceUpdate(nowUtc)
+            : Math.Clamp(
+                positionMs.Value - CurrentPositionMs,
+                0,
+                Math.Max(0, (int)(nowUtc - UpdatedAtUtc).TotalMilliseconds));
+
+        bool hasCounted = ListenedMs >= CountsAsPlayedMs;
+        ListenedMs += listenedMs;
+
+        if (!hasCounted && ListenedMs >= CountsAsPlayedMs)
+        {
+            RaiseDomainEvent(new TrackPlayedDomainEvent(UserId, TrackId, Context, nowUtc.ToUniversalTime()));
+        }
+    }
+
+    private int GetMsPlayedSinceUpdate(DateTimeOffset nowUtc)
+    {
+        TimeSpan sinceUpdate = nowUtc - UpdatedAtUtc;
+
+        return IsPlaying && sinceUpdate > TimeSpan.Zero && sinceUpdate <= _maxSilence
+            ? (int)sinceUpdate.TotalMilliseconds
+            : 0;
     }
 
     private void TryTransferTo(DeviceId deviceId)
@@ -332,7 +382,8 @@ public sealed class PlaybackSession
             Queue.CurrentTracks.Select(t => t.Value),
             Queue.PreviousTracks.Select(t => t.Value),
             Queue.OriginalTracks.Select(t => t.Value),
-            Queue.QueuedTracks.Select(t => t.Value));
+            Queue.QueuedTracks.Select(t => t.Value),
+            ListenedMs);
 
     public static PlaybackSession FromSnapshot(PlaybackSessionSnapshot snapshot)
         => new PlaybackSession(
@@ -346,6 +397,7 @@ public sealed class PlaybackSession
             snapshot.IsShuffled,
             (PlaybackRepeatMode)snapshot.RepeatMode,
             snapshot.UpdatedAtUtc,
+            snapshot.ListenedMs,
             new PlaybackQueue(
                 PlaybackQueueId.New(),
                 (snapshot.UserQueue ?? []).Select(t => TrackId.From(t)),
@@ -356,7 +408,7 @@ public sealed class PlaybackSession
     private PlaybackSession(
         PlaybackSessionId id, UserId userId, TrackId? trackId, DeviceId deviceId, PlaybackContext context,
         int currentPositionMs, bool isPlaying, bool isShuffled, PlaybackRepeatMode repeatMode,
-        DateTimeOffset updatedAtUtc, PlaybackQueue queue)
+        DateTimeOffset updatedAtUtc, int listenedMs, PlaybackQueue queue)
         : base(id)
     {
         UserId = userId;
@@ -368,6 +420,7 @@ public sealed class PlaybackSession
         IsShuffled = isShuffled;
         RepeatMode = repeatMode;
         UpdatedAtUtc = updatedAtUtc;
+        ListenedMs = listenedMs;
         Queue = queue;
     }
 

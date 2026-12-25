@@ -4,7 +4,7 @@ using SpotifyClone.Playlists.Application.Abstractions;
 using SpotifyClone.Playlists.Domain.Aggregates.Playlists;
 using SpotifyClone.Playlists.Domain.Aggregates.Playlists.Enums;
 using SpotifyClone.Playlists.Domain.Aggregates.Playlists.ValueObjects;
-using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
+
 using SpotifyClone.Shared.IntegrationEvents.Catalog.Tracks;
 using SpotifyClone.Shared.Kernel.IDs;
 
@@ -12,12 +12,11 @@ namespace SpotifyClone.Playlists.Application.EventHandlers.Tracks;
 
 internal sealed class TrackArchivedIntegrationEventHandler(
     IPlaylistsUnitOfWork unit,
-    ICurrentUser currentUser,
     ILogger<TrackArchivedIntegrationEventHandler> logger)
     : INotificationHandler<TrackArchivedIntegrationEvent>
 {
     private readonly IPlaylistsUnitOfWork _unit = unit;
-    private readonly ICurrentUser _currentUser = currentUser;
+
     private readonly ILogger<TrackArchivedIntegrationEventHandler> _logger = logger;
 
     public async Task Handle(
@@ -32,29 +31,40 @@ internal sealed class TrackArchivedIntegrationEventHandler(
             throw new InvalidOperationException(
                 $"Track {notification.Id} was not found in the Playlists module.");
         }
+
         await _unit.TrackReferences.MarkAsArchivedAsync(notification.Id, cancellationToken);
 
-        if (!_currentUser.IsAuthenticated ||
-            !await _unit.UserReferences.ExistsAsync(_currentUser.Id, cancellationToken))
+        if (notification.ArchivedByUserId is Guid userId &&
+            await _unit.UserReferences.ExistsAsync(userId, cancellationToken))
         {
-            _logger.LogError("No authenticated user was found in the Playlists module.");
-            throw new InvalidOperationException("No authenticated user was found in the Playlists module.");
+            await AddToArchivedTracksAsync(
+                TrackId.From(notification.Id), UserId.From(userId), cancellationToken);
         }
 
-        var ownerId = UserId.From(_currentUser.Id);
-        Playlist playlist = await _unit.Playlists.GetArchivedTracksAsync(
-            UserId.From(_currentUser.Id),
-            cancellationToken)
-        ?? Playlist.CreateSystemPlaylist(
-            PlaylistId.New(),
-            ownerId,
-            "Archived Tracks",
-            null,
-            PlaylistType.ArchivedTracks);
-
-        playlist.AddTrack(TrackId.From(notification.Id), ownerId, true);
-
-        await _unit.Playlists.AddAsync(playlist, cancellationToken);
         await _unit.CommitAsync(cancellationToken);
+    }
+
+    private async Task AddToArchivedTracksAsync(
+        TrackId trackId,
+        UserId ownerId,
+        CancellationToken cancellationToken = default)
+    {
+        Playlist? playlist = await _unit.Playlists.GetArchivedTracksAsync(ownerId, cancellationToken);
+        if (playlist is null)
+        {
+            playlist = Playlist.CreateSystemPlaylist(
+                PlaylistId.New(),
+                ownerId,
+                "Archived Tracks",
+                null,
+                PlaylistType.ArchivedTracks);
+
+            await _unit.Playlists.AddAsync(playlist, cancellationToken);
+        }
+
+        if (playlist.Tracks.All(t => t.Id != trackId))
+        {
+            playlist.AddTrack(trackId, ownerId, true);
+        }
     }
 }

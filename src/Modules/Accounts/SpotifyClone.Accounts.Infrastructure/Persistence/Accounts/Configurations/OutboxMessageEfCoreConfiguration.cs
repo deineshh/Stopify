@@ -35,6 +35,13 @@ internal sealed class OutboxMessageEfCoreConfiguration : IEntityTypeConfiguratio
         builder.Property(x => x.Error)
             .HasColumnName("error");
 
+        builder.Property(x => x.FailedAttempts)
+            .HasColumnName("failed_attempts")
+            .IsRequired();
+
+        builder.Property(x => x.RetryOn)
+            .HasColumnName("retry_on");
+
         builder.HasIndex(x => x.ProcessedOn);
     }
 }

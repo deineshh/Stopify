@@ -17,13 +17,13 @@ internal sealed class TrackMarkedAsReadyIntegrationEventHandler(
         TrackMarkedAsReadyIntegrationEvent notification,
         CancellationToken cancellationToken)
     {
+        // The event can come again, when another handler failed.
         if (await _unit.TrackReferences.ExistsAsync(notification.TrackId, cancellationToken))
         {
-            _logger.LogError(
+            _logger.LogInformation(
                 "Track {TrackId} already exists in the Playlists module.",
                 notification.TrackId);
-            throw new InvalidOperationException(
-                $"Track {notification.TrackId} already exists in the Playlists module.");
+            return;
         }
 
         await _unit.TrackReferences.AddAsync(

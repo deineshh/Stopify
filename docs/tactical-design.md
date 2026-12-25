@@ -227,6 +227,7 @@ Additional (maybe will be added in the future):
     - All,
     - Track
 - UpdatedAtUtc: DateTimeOffset
+- ListenedMs: int (a track counts as played after 30 seconds)
 
 ### PlaybackHistoryEntry
 

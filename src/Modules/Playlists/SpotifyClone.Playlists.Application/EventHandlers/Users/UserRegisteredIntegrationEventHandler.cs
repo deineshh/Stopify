@@ -29,13 +29,13 @@ internal sealed class UserRegisteredIntegrationEventHandler(
         UserRegisteredIntegrationEvent notification,
         CancellationToken cancellationToken = default)
     {
+        // The event can come again, when another handler failed.
         if (await _unit.UserReferences.ExistsAsync(notification.UserId, cancellationToken))
         {
-            _logger.LogError(
+            _logger.LogInformation(
                 "User {UserId} already exists in the Playlists module.",
                 notification.UserId);
-            throw new InvalidOperationException(
-                $"User {notification.UserId} already exists in the Playlists module.");
+            return;
         }
 
         await _unit.UserReferences.AddAsync(
@@ -60,9 +60,15 @@ internal sealed class UserRegisteredIntegrationEventHandler(
                 $"User {notification.UserId} was not found in the Playlist module.");
         }
 
+        var userId = UserId.From(notification.UserId);
+        if (await _unit.Playlists.GetLikedTracksAsync(userId, cancellationToken) is not null)
+        {
+            return;
+        }
+
         var playlist = Playlist.CreateSystemPlaylist(
             PlaylistId.New(),
-            UserId.From(notification.UserId),
+            userId,
             "Liked Songs",
             null,
             PlaylistType.LikedTracks);

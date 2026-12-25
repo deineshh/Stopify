@@ -26,11 +26,6 @@ public sealed class ProcessOutboxMessagesJob(
 
         foreach (OutboxMessage message in messages)
         {
-            if (message.Error is not null)
-            {
-                continue;
-            }
-
             try
             {
                 Type? type = IntegrationEventTypeRegistry.GetTypeFromName(message.Type);

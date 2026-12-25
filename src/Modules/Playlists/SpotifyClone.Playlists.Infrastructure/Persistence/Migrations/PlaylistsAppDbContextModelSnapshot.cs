@@ -145,6 +145,10 @@ partial class PlaylistsAppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("text")
                     .HasColumnName("error");
 
+                b.Property<int>("FailedAttempts")
+                    .HasColumnType("integer")
+                    .HasColumnName("failed_attempts");
+
                 b.Property<DateTimeOffset>("OccurredOn")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("occured_on");
@@ -152,6 +156,10 @@ partial class PlaylistsAppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("ProcessedOn")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("processed_on");
+
+                b.Property<DateTimeOffset?>("RetryOn")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("retry_on");
 
                 b.Property<string>("Type")
                     .IsRequired()

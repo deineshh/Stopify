@@ -41,14 +41,15 @@ internal sealed class UserDeletedIntegrationEventHandler(
         UserDeletedIntegrationEvent notification,
         CancellationToken cancellationToken = default)
     {
+        // The event can come again, when another handler failed.
         if (!await _unit.UserReferences.ExistsAsync(notification.Id, cancellationToken))
         {
-            _logger.LogError(
+            _logger.LogInformation(
                 "User reference {Id} was not found in Playlists module.",
                 notification.Id);
-            throw new InvalidOperationException(
-                $"User reference {notification.Id} was not found in Playlists module.");
+            return;
         }
+
         await _unit.UserReferences.DeleteAsync(notification.Id, cancellationToken);
     }
 }

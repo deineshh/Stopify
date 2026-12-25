@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, InjectionToken, PLATFORM_ID, effect, inject, untracked } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Subject } from 'rxjs';
+import { Observable, Subject, defer, filter, fromEvent, map, of, race, take, timer } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
 import { AuthStore } from '@core/auth/auth.store';
 import { DEVICE_ID } from './device-id';
@@ -39,6 +39,11 @@ export const TABS_CHANNEL = new InjectionToken<BroadcastChannel | null>('TABS_CH
       : null,
 });
 
+/** `started`: this tab plays now; `who`: is anyone playing?; `me`: the answer. */
+type TabMessage = 'started' | 'who' | 'me';
+/** Tabs answer at once, unless none of them plays. */
+const TABS_ANSWER_MS = 300;
+
 const HUB_PATH = '/hubs/streaming';
 /** Waits before retrying a failed first connection (automatic reconnect only covers drops later on). */
 const RETRY_DELAYS_MS = [2_000, 10_000, 30_000];
@@ -61,6 +66,8 @@ export class PlaybackSignals {
   readonly start = new Subject<void>();
   /** One of the user's devices came or went, or playback moved. */
   readonly devicesChanged = new Subject<void>();
+  /** Another tab wants to know if one plays: answer with `answerTab` if this one does. */
+  readonly tabAsked = new Subject<void>();
 
   private connection: HubConnectionLike | null = null;
   /** Bumped on every sign-in/out so a slow, outdated connect gives up. */
@@ -81,18 +88,48 @@ export class PlaybackSignals {
         }
       });
     });
-    const onTabPlaying = () => this.stop.next('tab');
-    this.tabs?.addEventListener('message', onTabPlaying);
+    const onTabMessage = ({ data }: MessageEvent<TabMessage>) => {
+      if (data === 'started') {
+        this.stop.next('tab');
+      } else if (data === 'who') {
+        this.tabAsked.next();
+      }
+    };
+    this.tabs?.addEventListener('message', onTabMessage);
     inject(DestroyRef).onDestroy(() => {
       this.generation++;
       this.close();
-      this.tabs?.removeEventListener('message', onTabPlaying);
+      this.tabs?.removeEventListener('message', onTabMessage);
     });
   }
 
   /** This tab plays now: the others stop. */
   announcePlaying(): void {
-    this.tabs?.postMessage('playing');
+    this.tellTabs('started');
+  }
+
+  answerTab(): void {
+    this.tellTabs('me');
+  }
+
+  /** Whether another tab of this browser is playing. */
+  anotherTabPlays(): Observable<boolean> {
+    const tabs = this.tabs;
+    if (!tabs) {
+      return of(false);
+    }
+    const answer = fromEvent<MessageEvent<TabMessage>>(tabs, 'message').pipe(
+      filter(({ data }) => data === 'me'),
+      map(() => true),
+    );
+    return defer(() => {
+      this.tellTabs('who');
+      return race(answer, timer(TABS_ANSWER_MS).pipe(map(() => false))).pipe(take(1));
+    });
+  }
+
+  private tellTabs(message: TabMessage): void {
+    this.tabs?.postMessage(message);
   }
 
   private async connect(generation: number, attempt: number): Promise<void> {

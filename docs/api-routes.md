@@ -190,6 +190,14 @@ A device listens to the SignalR hub `/hubs/streaming`: `ReceiveStartPlayback`, `
 | `DELETE` | `/streaming/likes/tracks/{trackId}` | Unlike a track                            | -                                | `UnlikeTrackResponse`      |
 | `GET`    | `/streaming/likes/tracks`           | List liked tracks                         | `ListLikedTracksRequest` (Query) | `ListLikedTracksResponse`  |
 
+### Downloads
+
+Only for Premium (403 `Download.PremiumRequired` without it). A device downloads the files that a track's playlist lists.
+
+| Method | Endpoint                                             | Description                                                    | Request Body | Response            |
+| :----- | :--------------------------------------------------- | :------------------------------------------------------------- | :----------- | :------------------ |
+| `GET`  | `/me/downloads/tracks?ids={id}&ids={id}&quality={q}` | Get the playlists of up to 100 tracks, `normal` or `high`      | -            | `TrackDownloadList` |
+
 ### Media Assets (Internal/Admin)
 
 | Method | Endpoint                  | Description        | Request Body              | Response                   |

@@ -1,5 +1,5 @@
 import { computed, signal } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { Observable, Subject, of } from 'rxjs';
 import { imageUrl } from '@core/api/media';
 import { AuthStatus, AuthStore } from '@core/auth/auth.store';
 import { CurrentUser } from '@core/auth/auth.models';
@@ -26,8 +26,13 @@ export function mockAuthStore(initial: AuthStatus = 'anonymous', user: CurrentUs
       return of(undefined);
     }),
     logoutEverywhere: vi.fn((): Observable<void> => {
-      mock.clearSession();
+      mock.endSession();
       return of(undefined);
+    }),
+    ended: new Subject<void>(),
+    endSession: vi.fn(() => {
+      mock.clearSession();
+      mock.ended.next();
     }),
     clearSession: vi.fn(() => {
       status.set('anonymous');

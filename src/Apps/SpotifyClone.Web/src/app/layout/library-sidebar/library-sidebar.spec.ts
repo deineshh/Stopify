@@ -216,8 +216,8 @@ describe('LibrarySidebar', () => {
       return [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());
     };
 
-    expect(await labels(shared)).toEqual(['Save to Your Library', 'Add to queue', 'Add to other playlist', 'Copy link']);
-    expect(await labels(own)).toEqual(['Add to queue', 'Add to other playlist', 'Edit details', 'Make public', 'Copy link', 'Delete']);
+    expect(await labels(shared)).toEqual(['Save to Your Library', 'Add to queue', 'Add to other playlist', 'Download', 'Copy link']);
+    expect(await labels(own)).toEqual(['Add to queue', 'Add to other playlist', 'Download', 'Edit details', 'Make public', 'Copy link', 'Delete']);
     clearOverlays();
   });
 

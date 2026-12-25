@@ -194,6 +194,13 @@
   word-break: break-all;
 }
 
+.track-table__track--downloaded {
+  color: var(--color-accent);
+  display: inline;
+  font-size: .8rem;
+  margin-right: 6px;
+}
+
 .track-table__track--info-group {
   display: flex;
   flex-direction: column;

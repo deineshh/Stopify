@@ -98,6 +98,7 @@
 
 .left-sidebar__filter-btns {
   display: flex;
+  flex-wrap: wrap;
   gap: 7.5px;
   margin-top: 14px;
 }
@@ -297,6 +298,13 @@
 .left-sidebar__main-item--description {
   color: var(--color-text-muted);
   font-size: .95rem;
+}
+
+.left-sidebar__main-item--downloaded {
+  color: var(--color-accent);
+  display: inline;
+  font-size: .85rem;
+  margin-right: 5px;
 }
 
 .left-sidebar__main-item--pin-icon fa-icon {

@@ -38,7 +38,7 @@ describe('LogoutEverywhere', () => {
     const { everywhere, auth, navigate } = setup();
     everywhere.watch();
     TestBed.inject(PlaybackSignals).loggedOut.next();
-    expect(auth.clearSession).toHaveBeenCalled();
+    expect(auth.endSession).toHaveBeenCalled();
     expect(auth.logoutEverywhere).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('/');
   });

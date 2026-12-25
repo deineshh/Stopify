@@ -204,6 +204,7 @@ html[data-skin='appel'] {
     }
 
     .playlist-page__main-section--shuffle-btn.shuffling {
+      color: var(--color-on-accent);
       box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-on-accent) 60%, transparent);
     }
 
@@ -234,9 +235,14 @@ html[data-skin='appel'] {
       margin-right: auto;
     }
 
+    .playlist-page__main-section--download-btn.done,
     .playlist-page__main-section--save-btn.saved {
       background-color: transparent;
       color: var(--color-accent);
+    }
+
+    .playlist-page__main-section--download-btn.done {
+      background-color: color-mix(in srgb, var(--color-accent) 16%, transparent);
     }
 
     .playlist-page__main-section--view-as-btn {
@@ -424,11 +430,6 @@ html[data-skin='appel'] {
 
       .playlist-page__main-section {
         margin: 20px 16px 0;
-      }
-
-      // Save, Invite and More stay (Invite is how owners add collaborators on phones too).
-      .playlist-page__main-section--download-btn {
-        display: none;
       }
 
       .playlist-page__main-section--shuffle-btn {

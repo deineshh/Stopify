@@ -20,6 +20,7 @@ import { Track } from '@data/models/catalog.models';
 import { PlaybackContextRef, PlaybackTarget } from '@data/models/player.models';
 import { PlayerService } from '@data/services/player.service';
 import { CdkContextMenuTrigger, CdkMenuTrigger } from '@angular/cdk/menu';
+import { DownloadStore } from '@data/services/downloads/download-store';
 import { LikedSongs } from '@data/services/liked-songs.service';
 import { TrackMenu, TrackMenuMove, TrackMenuPlaylist } from '../menus/track-menu';
 import { RowTapDirective } from '../../directives/row-tap.directive';
@@ -83,6 +84,7 @@ export class TrackTable {
 
   protected readonly player = inject(PlayerService);
   protected readonly likedSongs = inject(LikedSongs);
+  protected readonly downloads = inject(DownloadStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 

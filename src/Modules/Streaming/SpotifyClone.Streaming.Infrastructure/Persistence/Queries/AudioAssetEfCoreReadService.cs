@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SpotifyClone.Shared.Kernel.IDs;
 using SpotifyClone.Streaming.Application.Abstractions.Data;
+using SpotifyClone.Streaming.Domain.Aggregates.AudioAssets.Enums;
 using SpotifyClone.Streaming.Domain.Aggregates.AudioAssets.ValueObjects;
 using SpotifyClone.Streaming.Infrastructure.Persistence.Database;
 
@@ -20,4 +21,14 @@ internal sealed class AudioAssetEfCoreReadService(
         .Where(a => a.TrackId == trackId)
         .Select(a => a.Id)
         .SingleOrDefaultAsync(cancellationToken);
+
+    public async Task<IReadOnlyDictionary<TrackId, AudioAssetId>> ListUploadedByTrackIdsAsync(
+        IReadOnlyCollection<TrackId> trackIds,
+        CancellationToken cancellationToken = default)
+        => await _context.AudioAssets
+        .AsNoTracking()
+        .Where(a => a.TrackId != null && trackIds.Contains(a.TrackId))
+        .Where(a => a.Status == AudioAssetStatus.Uploaded)
+        .Select(a => new { TrackId = a.TrackId!, a.Id })
+        .ToDictionaryAsync(a => a.TrackId, a => a.Id, cancellationToken);
 }

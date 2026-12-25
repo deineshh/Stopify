@@ -130,12 +130,12 @@
           </span>
         </button>
       }
-      @if (showDownload()) {
-        <button class="playlist-page__main-section--download-btn playlist-page__main-section--btn" type="button" title="Download">
-          <span class="playlist-page__main-section--download-icon">
-            <fa-icon [icon]="['fas', 'arrow-down']" />
-          </span>
-        </button>
+      @if (download(); as ref) {
+        <button
+          class="playlist-page__main-section--download-btn playlist-page__main-section--btn"
+          [appDownloadButton]="ref"
+          [name]="name"
+        ></button>
       }
       @if (showInvite()) {
         <button

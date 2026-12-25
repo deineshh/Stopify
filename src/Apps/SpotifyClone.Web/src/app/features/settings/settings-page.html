@@ -72,6 +72,35 @@
   <app-autoplay-toggle class="settings-page__toggle" />
 </section>
 
+@if (store.supported && (auth.isPremium() || store.songCount())) {
+  <section class="settings-page__section" aria-labelledby="settings-downloads">
+    <h2 id="settings-downloads" class="settings-page__heading">Downloads</h2>
+    <div class="settings-page__row">
+      <div class="settings-page__text">
+        <span id="settings-quality" class="settings-page__label">Quality</span>
+        <span class="settings-page__hint">
+          High takes about 1.5 MB per minute, Normal 1 MB. For songs you download from now on.
+        </span>
+      </div>
+      <div class="settings-page__choices" role="group" aria-labelledby="settings-quality">
+        <button appFilterChip [active]="downloads.quality() === 'high'" (click)="downloads.quality.set('high')">High</button>
+        <button appFilterChip [active]="downloads.quality() === 'normal'" (click)="downloads.quality.set('normal')">Normal</button>
+      </div>
+    </div>
+    <div class="settings-page__row">
+      <div class="settings-page__text">
+        <span class="settings-page__label">On this device</span>
+        <span class="settings-page__hint">
+          {{ store.songCount() }} {{ store.songCount() === 1 ? 'song' : 'songs' }}, {{ store.bytes() | fileSize }}
+        </span>
+      </div>
+      <button class="settings-page__btn" type="button" aria-haspopup="dialog" [disabled]="!store.collections().length" (click)="removeDownloads()">
+        Remove all
+      </button>
+    </div>
+  </section>
+}
+
 @if (installApp.available()) {
   <section class="settings-page__section" aria-labelledby="settings-app">
     <h2 id="settings-app" class="settings-page__heading">App</h2>

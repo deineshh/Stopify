@@ -6,6 +6,7 @@ import { imageUrl } from '@core/api/media';
 import { CatalogApi } from '../api/catalog-api';
 import { PlaylistSummaryDto } from '../api/catalog.dtos';
 import { LIBRARY_SORTS, LIKED_SONGS_COVER, LibraryFilter, LibraryItem, LibrarySort } from '../models/library.models';
+import { DownloadStore } from './downloads/download-store';
 import { FollowedArtists } from './followed-artists.service';
 import { LastPlayed } from './last-played.service';
 import { LikedSongs } from './liked-songs.service';
@@ -31,6 +32,7 @@ export class LibraryService {
   private readonly savedPlaylists = inject(SavedPlaylists);
   private readonly followedArtists = inject(FollowedArtists);
   private readonly savedAlbums = inject(SavedAlbums);
+  private readonly downloads = inject(DownloadStore);
   private readonly entries = [this.savedPlaylists, this.followedArtists, this.savedAlbums];
 
   /**
@@ -122,7 +124,7 @@ export class LibraryService {
     const query = this.query().trim().toLowerCase();
     return this.sorted().filter(
       (item) =>
-        (filter === null || item.kind === filterToKind[filter]) &&
+        (filter === null || this.matches(item, filter)) &&
         (query === '' || item.title.toLowerCase().includes(query)),
     );
   });
@@ -156,6 +158,10 @@ export class LibraryService {
         entries.reload();
       }
     }
+  }
+
+  private matches({ kind, id }: LibraryItem, filter: LibraryFilter): boolean {
+    return filter === 'downloaded' ? kind !== 'artist' && !!this.downloads.find({ kind, id }) : kind === filterToKind[filter];
   }
 
   /** The last time the user played it, or added it if that was later. */
@@ -196,7 +202,7 @@ function storeSort(sort: LibrarySort): void {
   }
 }
 
-const filterToKind: Record<LibraryFilter, LibraryItem['kind']> = {
+const filterToKind: Record<Exclude<LibraryFilter, 'downloaded'>, LibraryItem['kind']> = {
   playlists: 'playlist',
   artists: 'artist',
   albums: 'album',

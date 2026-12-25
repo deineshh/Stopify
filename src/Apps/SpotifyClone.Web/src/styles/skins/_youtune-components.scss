@@ -187,7 +187,11 @@ html[data-skin='youtune'] {
       order: 3;
     }
 
-    .playlist-page__main-section--download-btn,
+    .playlist-page__main-section--download-btn.done {
+      background-color: var(--color-text);
+      color: var(--color-text-inverse);
+    }
+
     .playlist-page__main-section--view-as-btn {
       display: none;
     }

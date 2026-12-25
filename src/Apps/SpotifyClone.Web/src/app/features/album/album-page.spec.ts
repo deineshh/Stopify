@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { AlbumPage } from './album-page';
 import { mockAuthStore } from '../../testing/auth-store.mock';
-import { albumDto } from '../../testing/catalog.fixtures';
+import { albumDto, trackDto } from '../../testing/catalog.fixtures';
 import { flushAnyLibrary, flushLibraryEntries } from '../../testing/library.fixtures';
 import { provideTestDefaults } from '../../testing/test-providers';
 
@@ -28,7 +28,7 @@ describe('AlbumPage', () => {
       type: 'extended_play',
       cover: null,
       mainArtists: [{ id: 'desh', name: 'DESH', status: 'active', ownerId: null, avatar: null }],
-      tracks: [{ id: 't1', title: 'PANNONIA', containsExplicitContent: false, status: 'p', duration: '00:02:27', position: 1 }],
+      tracks: [{ ...trackDto('t1', 'a1', { title: 'PANNONIA' }), position: 1 }],
     });
     http.expectOne((req) => req.url === '/api/v1/albums').flush([]);
     await fixture.whenStable();

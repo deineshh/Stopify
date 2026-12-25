@@ -115,7 +115,9 @@ describe('catalog mappers', () => {
     });
   });
 
-  it('orders album tracks by position and gives them the album artists', () => {
+  it('orders album tracks by position, with their own artists', () => {
+    const guest = { ...desh, id: 'guest', name: 'Guest', ownerId: 'u2' };
+    const albumTrack = { containsExplicitContent: false, status: 'p', duration: '00:03:00', featuredArtists: [] };
     const album: AlbumDetailsDto = {
       id: 'al1',
       title: 'BAKPAKK',
@@ -125,14 +127,15 @@ describe('catalog mappers', () => {
       cover: null,
       mainArtists: [{ ...desh, ownerId: 'u1' }],
       tracks: [
-        { id: 'b', title: 'Two', containsExplicitContent: false, status: 'p', duration: '00:03:00', position: 2 },
-        { id: 'a', title: 'One', containsExplicitContent: false, status: 'p', duration: '00:02:00', position: 1 },
+        { ...albumTrack, id: 'b', title: 'Two', position: 2, mainArtists: [{ ...desh, ownerId: 'u1' }] },
+        { ...albumTrack, id: 'a', title: 'One', position: 1, mainArtists: [guest], featuredArtists: [desh] },
       ],
     };
     const tracks = albumTracks(album);
     expect(tracks.map((t) => t.title)).toEqual(['One', 'Two']);
-    expect(tracks[0].artists).toEqual([{ id: 'desh', name: 'DESH' }]);
-    expect(tracks[0].ownerIds).toEqual(['u1']);
+    expect(tracks.map((t) => t.artists.map((artist) => artist.name))).toEqual([['Guest', 'DESH'], ['DESH']]);
+    expect(tracks.map((t) => t.ownerIds)).toEqual([['u2'], ['u1']]);
+    expect(tracks[0].album).toEqual({ id: 'al1', name: 'BAKPAKK' });
   });
 
   it('maps search documents', () => {

@@ -3,6 +3,7 @@ import { EntityRef, Genre, GenreKind, MediaCard, MediaKind, Track } from '../mod
 import {
   AlbumDetailsDto,
   AlbumSummaryDto,
+  AlbumTrackSummaryDto,
   ArtistSummaryDto,
   CompactDocument,
   GenreSummaryDto,
@@ -131,8 +132,10 @@ interface AlbumContext {
   coverImageId?: string | null;
 }
 
-/** Track from `/tracks` or `/tracks/{id}`; album title and cover come from the album, if known. */
-export function trackToViewModel(track: TrackDetailsDto | TrackSummaryDto, album?: AlbumContext): Track {
+type TrackDto = TrackDetailsDto | TrackSummaryDto | (AlbumTrackSummaryDto & { albumId?: never });
+
+/** Track from `/tracks`, `/tracks/{id}` or an album; album title and cover come from the album, if known. */
+export function trackToViewModel(track: TrackDto, album?: AlbumContext): Track {
   return {
     id: track.id,
     title: track.title,
@@ -149,22 +152,10 @@ export function trackToViewModel(track: TrackDetailsDto | TrackSummaryDto, album
   };
 }
 
-/** Tracks listed inside an album (they carry no artists of their own). */
-export function albumTracks(album: AlbumDetailsDto): Track[] {
-  const artists = album.mainArtists.map(toRef);
-  const ownerIds = album.mainArtists.map((artist) => artist.ownerId);
-  return [...album.tracks]
-    .sort((a, b) => a.position - b.position)
-    .map((track) => ({
-      id: track.id,
-      title: track.title,
-      artists,
-      album: { id: album.id, name: album.title },
-      cover: imageUrl(album.cover?.imageId),
-      durationSeconds: timeSpanToSeconds(track.duration),
-      explicit: track.containsExplicitContent,
-      ownerIds,
-    }));
+/** An album's tracks in their order. */
+export function albumTracks({ id, title, cover, tracks }: AlbumDetailsDto): Track[] {
+  const album = { id, title, coverImageId: cover?.imageId };
+  return [...tracks].sort((a, b) => a.position - b.position).map((track) => trackToViewModel(track, album));
 }
 
 // ---------------------------------------------------------------- search

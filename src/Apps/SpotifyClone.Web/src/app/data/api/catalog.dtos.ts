@@ -49,6 +49,8 @@ export interface AlbumTrackSummaryDto {
   /** .NET TimeSpan, e.g. "00:04:49". */
   duration: string | null;
   position: number;
+  mainArtists: ArtistSummaryDto[];
+  featuredArtists: ArtistSummaryDto[];
 }
 
 export interface AlbumDetailsDto {

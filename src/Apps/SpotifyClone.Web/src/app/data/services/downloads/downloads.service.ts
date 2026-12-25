@@ -14,7 +14,6 @@ import { LikedSongs } from '../liked-songs.service';
 import { PlaylistEditor } from '../playlist-editor.service';
 import { SavedAlbums } from '../saved-albums.service';
 import { SavedPlaylists } from '../saved-playlists.service';
-import { TrackLookup } from '../track-lookup.service';
 import { DownloadStore } from './download-store';
 import { SongUnavailableError, TrackDownloader } from './track-downloader';
 
@@ -36,7 +35,6 @@ export class Downloads {
   private readonly api = inject(DownloadsApi);
   private readonly lyrics = inject(LyricsApi);
   private readonly pages = inject(CollectionService);
-  private readonly lookup = inject(TrackLookup);
   private readonly editor = inject(PlaylistEditor);
   private readonly likedSongs = inject(LikedSongs);
   private readonly savedAlbums = inject(SavedAlbums);
@@ -332,11 +330,7 @@ export class Downloads {
       return { kind, id, addedAt, view, likedSongs: this.likedSongs.isLikedSongs(id) };
     }
     const album = await firstValueFrom(this.pages.getAlbum(id));
-    // An album doesn't say who sings which song, but the player shows that.
-    const songs = await firstValueFrom(this.lookup.tracksByIds(album.tracks.map((track) => track.id)));
-    const songsById = new Map(songs.map((song) => [song.id, song]));
-    const tracks = album.tracks.map((track) => songsById.get(track.id) ?? track);
-    return { kind, id, addedAt, view: { ...album, tracks, moreBy: null } };
+    return { kind, id, addedAt, view: { ...album, moreBy: null } };
   }
 
   private saveToLibrary({ kind, id, view }: DownloadedCollection): void {

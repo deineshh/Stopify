@@ -18,9 +18,10 @@ export type MediaKind = 'album' | 'single' | 'ep' | 'playlist' | 'artist' | 'pro
 export interface MediaCard {
   id: string;
   kind: MediaKind;
-  /** Mixes ("Made For") have no title, only a description. */
+  /** Mixes ("Made For") have no title, only a description: their name is on the cover. */
   title?: string;
   cover: string;
+  coverLabel?: CoverLabel;
   shape: CoverShape;
   /** Values followed by a bullet, e.g. the release year. */
   meta?: readonly string[];
@@ -28,6 +29,13 @@ export interface MediaCard {
   text?: readonly string[];
   /** Linked artists, rendered as a comma separated list. */
   authors?: readonly EntityRef[];
+}
+
+/** A name shown on a cover. */
+export interface CoverLabel {
+  text: string;
+  /** Behind the text, dark enough for white letters. */
+  color: string;
 }
 
 /** A titled, single-row group of cards ("Jump back in", "Fans also like", ...). */

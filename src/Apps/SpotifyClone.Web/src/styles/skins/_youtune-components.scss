@@ -21,6 +21,10 @@ html[data-skin='youtune'] {
       border-radius: 50%;
     }
 
+    app-cover-label {
+      border-radius: 4px;
+    }
+
     .track-item__title-anchor {
       font-size: 1rem;
       font-weight: 500;

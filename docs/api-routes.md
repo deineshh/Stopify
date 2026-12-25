@@ -167,7 +167,7 @@ Base URL: `/api/v1`
 | `POST`  | `/streaming/playback/end`      | End playback session     | `EndPlaybackRequest`            | `EndPlaybackResponse`            |
 | `PATCH` | `/streaming/playback/position` | Update playback progress | `UpdatePlaybackPositionRequest` | `UpdatePlaybackPositionResponse` |
 | `GET`   | `/streaming/playback/session`  | Get current session info | -                               | `GetPlaybackSessionResponse`     |
-| `POST`  | `/me/playback/play`            | Play an `album`, `playlist`, `artist`, `genre`, `mood`, `radio` (songs similar to a track) or `search` | `StartPlaybackRequest` | `StartPlaybackResponse` |
+| `POST`  | `/me/playback/play`            | Play an `album`, `playlist`, `artist`, `genre`, `mood`, `radio` (songs similar to a track), `mix` (made for the user) or `search` | `StartPlaybackRequest` | `StartPlaybackResponse` |
 | `GET`   | `/me/playback/devices`         | List the user's devices that are online | - | `DeviceSummary[]` |
 | `PUT`   | `/me/playback/device`          | Go on playing on another device (or this one) | `TransferPlaybackRequest` | `TransferPlaybackResponse` |
 | `POST`  | `/me/playback/next`            | Play the next track, or jump ahead to one in the queue | `SkipToNextTrackRequest` | `SkipToTrackResponse` |
@@ -203,6 +203,16 @@ _Endpoints responsible for the "Home" page and content discovery._
 | `GET`  | `/browse/categories`                        | List all categories (Mood, Party, Rock) | -            | `GetCategoriesResponse`        |
 | `GET`  | `/browse/categories/{categoryId}`           | Get single category details             | -            | `GetCategoryResponse`          |
 | `GET`  | `/browse/categories/{categoryId}/playlists` | Get playlists for a specific category   | -            | `GetCategoryPlaylistsResponse` |
+
+### Made for the user
+
+Part of the Streaming module: it knows what the user listens to. New ones every day.
+
+| Method | Endpoint                               | Description                                              | Request Body | Response         |
+| :----- | :------------------------------------- | :------------------------------------------------------- | :----------- | :--------------- |
+| `GET`  | `/me/mixes`                            | List daily mixes, songs on repeat and songs to discover  | -            | `MixResponse[]`  |
+| `GET`  | `/me/mixes/{id}`                       | Get a mix with its songs                                 | -            | `GetMixResponse` |
+| `GET`  | `/me/recommendations/albums?limit={n}` | List albums the user might like                          | -            | `AlbumSummary[]` |
 
 ### Recommendations
 

@@ -29,4 +29,11 @@ public interface IPlaybackHistoryEntryReadService
         DateTimeOffset recentSinceUtc,
         int limit,
         CancellationToken cancellationToken = default);
+
+    /// <summary>The tracks a user has played, in the same order, with their own plays only.</summary>
+    Task<IReadOnlyList<TrackPlaysSummary>> ListMostPlayedTracksByUserAsync(
+        UserId userId,
+        DateTimeOffset recentSinceUtc,
+        int limit,
+        CancellationToken cancellationToken = default);
 }

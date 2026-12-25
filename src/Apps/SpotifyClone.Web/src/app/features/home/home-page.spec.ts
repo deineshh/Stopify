@@ -4,6 +4,8 @@ import { HomePage } from './home-page';
 import { provideTestDefaults } from '../../testing/test-providers';
 import { resetAppearance } from '../../testing/appearance.fixtures';
 import { mockAuthStore } from '../../testing/auth-store.mock';
+import { TEST_USER } from '../../testing/auth.fixtures';
+import { mixDto } from '../../testing/catalog.fixtures';
 import { flushAnyLibrary, flushLikedSongsLookup } from '../../testing/library.fixtures';
 import { AppearanceStore } from '@core/appearance/appearance.store';
 
@@ -65,13 +67,20 @@ describe('HomePage', () => {
   });
 
   /** Signs in and answers what Home asks for a user: their history, playlists, Liked Songs and playback session. */
-  async function signIn({ http, auth, render }: ReturnType<typeof setup>, history: object[], likedSongs: object | null = null) {
+  async function signIn(
+    { http, auth, render }: ReturnType<typeof setup>,
+    history: object[],
+    likedSongs: object | null = null,
+    mixes: object[] = [],
+  ) {
     auth.mock.signIn();
     // Not whenStable(): an unanswered request keeps the app unstable.
     TestBed.tick();
     http.match('/api/v1/me/playback').forEach((req) => req.flush(null));
     flushLikedSongsLookup(http, likedSongs);
     http.expectOne((r) => r.url === '/api/v1/me/playback/history').flush(history);
+    http.expectOne('/api/v1/me/mixes').flush(mixes);
+    http.match((r) => r.url === '/api/v1/me/recommendations/albums').forEach((req) => req.flush([album('a5')]));
     http.expectOne((r) => r.url === '/api/v1/me/playlists').flush([playlist('p1')]);
     if (likedSongs) {
       // Knowing the playlist loads its songs, which starts Your Library.
@@ -117,6 +126,25 @@ describe('HomePage', () => {
     TestBed.inject(AppearanceStore).setSkin('youtune');
     page.fixture.detectChanges();
     expect(titles()[0]).toBe('Listen again');
+  });
+
+  it('shows the mixes made for the user first, and albums they might like', async () => {
+    const page = setup();
+    flushFeed(page.http);
+    await page.render();
+    await signIn(page, [played({ album: album('a9') })], null, [mixDto('m1'), mixDto('m2', 'OnRepeat')]);
+
+    const titles = () => [...page.el.querySelectorAll('.track-group__header-group--title-text')].map((title) => title.textContent?.trim());
+    expect(titles()).toEqual([TEST_USER.displayName, 'Recently played', 'Albums you might like', 'New releases']);
+    expect(page.el.querySelector('.track-group__header-group--title-top-text')?.textContent).toBe('Made for');
+    const labels = () => [...page.el.querySelectorAll('app-cover-label')].map((label) => label.textContent);
+    expect(labels()).toEqual(['Daily Mix 1', 'On Repeat']);
+    expect(page.el.querySelector('.track-item__card-link')?.getAttribute('href')).toBe('/mix/m1');
+
+    TestBed.inject(AppearanceStore).setSkin('youtune');
+    page.fixture.detectChanges();
+    expect(titles()[0]).toBe('Mixed for you');
+    expect(labels()).toEqual(['My Mix 1', 'Replay Mix']);
   });
 
   it('gives Liked Songs its own cover', async () => {

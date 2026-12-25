@@ -51,7 +51,7 @@ const SHORTCUT_COUNT = 8;
 const GENRE_TRACKS = 50;
 
 /**
- * Home, browse and search. The API has no recommendations endpoint yet, so the home feed is
+ * Home (what's made for the user is in `MixesService`), browse and search. The home feed is
  * composed from the list endpoints; each shelf fails (and disappears) on its own.
  */
 @Injectable({ providedIn: 'root' })

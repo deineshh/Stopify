@@ -50,8 +50,23 @@ describe('MediaCard', () => {
     expect(el.querySelector('.track-item__cover')?.classList).toContain('circle');
     // Without a title the card still opens the mix, through a link of its own.
     const link = el.querySelector('a.track-item__card-link');
-    expect(link?.getAttribute('href')).toBe('/playlist/mix-1');
+    expect(link?.getAttribute('href')).toBe('/mix/mix-1');
     expect(link?.getAttribute('aria-label')).toBe('Repsaj, Kordhell and more');
+  });
+
+  it('shows the name of a mix on its cover', () => {
+    const el = render({
+      id: 'mix-1',
+      kind: 'mix',
+      cover: '/cover.jpg',
+      coverLabel: { text: 'Daily Mix 1', color: '#123456' },
+      shape: 'rounded',
+      text: ['Repsaj, Kordhell and more'],
+    });
+
+    expect(el.querySelector('app-cover-label')?.textContent).toBe('Daily Mix 1');
+    expect(el.querySelector('a.track-item__card-link')?.getAttribute('aria-label')).toBe('Daily Mix 1');
+    expect(el.querySelector('.track-item__play-btn')?.getAttribute('aria-label')).toBe('Play Daily Mix 1');
   });
 
   it('marks profiles, which have no page yet, as not clickable', () => {

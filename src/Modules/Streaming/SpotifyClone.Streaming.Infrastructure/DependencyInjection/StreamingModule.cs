@@ -69,6 +69,7 @@ public static class StreamingModule
         services.AddScoped<IAudioAssetReadService, AudioAssetEfCoreReadService>();
         services.AddScoped<IPlaybackSessionReadService, PlaybackSessionRedisReadService>();
         services.AddScoped<IPlaybackHistoryEntryReadService, PlaybackHistoryEntryEfCoreReadService>();
+        services.AddScoped<IUserMixStore, UserMixRedisStore>();
         services.AddScoped<IDomainExceptionMapper, StreamingDomainExceptionMapper>();
 
         services.AddScoped<ICatalogModuleStreamingClient, CatalogModuleStreamingClient>();

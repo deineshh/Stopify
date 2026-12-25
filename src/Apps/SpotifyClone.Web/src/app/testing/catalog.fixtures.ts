@@ -29,6 +29,14 @@ export const albumDto = (id: string, title = `Album ${id}`) => ({
   tracks: [],
 });
 
+export const mixDto = (id: string, type: 'Daily' | 'OnRepeat' | 'Discover' = 'Daily', number = 1) => ({
+  id,
+  type,
+  number,
+  artists: [artistDto('desh', 'DESH')],
+  cover: { imageId: `cover-${id}`, width: 1, height: 1, fileType: 'webp', sizeInBytes: 1 },
+});
+
 export const streamDto = (trackId: string | null) => ({
   hlsUrl: trackId ? `/audio/${trackId}/media_0.m3u8` : null,
   dashUrl: null,

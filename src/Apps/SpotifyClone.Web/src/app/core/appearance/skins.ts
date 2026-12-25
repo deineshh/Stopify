@@ -33,6 +33,10 @@ export interface SkinDefinition {
   readonly queueTitle?: string;
   /** What the skin calls Home's shelf of recent plays ("Listen again" in YouTube Music). Default: "Recently played". */
   readonly recentlyPlayedTitle?: string;
+  /** What the skin calls Home's shelf of mixes made for the user. Default: "Made for" with their name under it. */
+  readonly mixesTitle?: string;
+  /** What the skin calls those mixes; the daily ones get a number. Default: "Daily Mix 1", "On Repeat", "Discover Mix". */
+  readonly mixNames?: { readonly daily: string; readonly onRepeat: string; readonly discover: string };
   /** The menu item that plays songs similar to one ("Start radio" in YouTube Music). Default: "Go to song radio". */
   readonly radioLabel?: string;
   /** The follow button on artist pages ("Subscribe" in YouTube Music). Default: "Follow" and "Following". */
@@ -58,6 +62,8 @@ export const SKINS: readonly SkinDefinition[] = [
     stylesheet: 'skin-youtune.css',
     phoneTopBar: true,
     recentlyPlayedTitle: 'Listen again',
+    mixesTitle: 'Mixed for you',
+    mixNames: { daily: 'My Mix', onRepeat: 'Replay Mix', discover: 'Discover Mix' },
     radioLabel: 'Start radio',
     followLabels: { follow: 'Subscribe', following: 'Subscribed' },
   },
@@ -73,6 +79,8 @@ export const SKINS: readonly SkinDefinition[] = [
     phoneTopBar: true,
     queueTitle: 'Playing Next',
     recentlyPlayedTitle: 'Recently Played',
+    mixesTitle: 'Made for You',
+    mixNames: { daily: 'Your Mix', onRepeat: 'Heavy Rotation Mix', discover: 'New Music Mix' },
     radioLabel: 'Create Station',
   },
 ];

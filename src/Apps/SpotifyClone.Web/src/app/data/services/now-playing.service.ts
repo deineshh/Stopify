@@ -2,11 +2,14 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Observable, map, of, switchMap } from 'rxjs';
 import { imageUrl } from '@core/api/media';
+import { AppearanceStore } from '@core/appearance/appearance.store';
 import { LayoutStore } from '@core/layout/layout.store';
 import { CatalogApi } from '../api/catalog-api';
 import { PlaybackApi } from '../api/playback-api';
 import { EntityRef } from '../models/catalog.models';
+import { Mix, mixName } from '../models/mix.models';
 import { PlaybackContextRef } from '../models/player.models';
+import { MixesService } from './mixes.service';
 import { PlayerService } from './player.service';
 import { TrackLookup } from './track-lookup.service';
 
@@ -25,7 +28,7 @@ export interface ArtistSpotlight {
 
 /**
  * What the right-hand panels show about the current song: what it plays from (an album, a
- * playlist, an artist, a genre, a mood, a radio or a search), its first artist and the queue.
+ * playlist, an artist, a genre, a mood, a radio, a mix or a search), its first artist and the queue.
  * Each part loads on its own; the queue only while a panel is on screen.
  */
 @Injectable({ providedIn: 'root' })
@@ -34,13 +37,20 @@ export class NowPlayingService {
   private readonly catalog = inject(CatalogApi);
   private readonly playback = inject(PlaybackApi);
   private readonly lookup = inject(TrackLookup);
+  private readonly mixes = inject(MixesService);
   private readonly layout = inject(LayoutStore);
+  private readonly appearance = inject(AppearanceStore);
 
   private readonly contextResource = rxResource({
     params: () => this.player.context() ?? undefined,
     stream: ({ params }) => this.loadContext(params),
   });
-  readonly context = computed(() => (this.contextResource.hasValue() ? this.contextResource.value() : null));
+  readonly context = computed<PlayingContext | null>(() => {
+    const context = this.contextResource.hasValue() ? this.contextResource.value() : null;
+    return context && 'mix' in context
+      ? { name: mixName(context.mix, this.appearance.skin()), link: ['/mix', context.mix.id] }
+      : context;
+  });
 
   private readonly artistResource = rxResource({
     params: () => this.player.track()?.artists[0]?.id,
@@ -95,7 +105,8 @@ export class NowPlayingService {
     };
   }
 
-  private loadContext(context: PlaybackContextRef): Observable<PlayingContext> {
+  /** A mix is named by the skin, so it's left as it is. */
+  private loadContext(context: PlaybackContextRef): Observable<PlayingContext | { mix: Pick<Mix, 'id' | 'type' | 'number'> }> {
     switch (context.kind) {
       case 'album':
         return this.catalog.album(context.id).pipe(map(({ id, title }) => ({ name: title, link: ['/album', id] })));
@@ -112,6 +123,8 @@ export class NowPlayingService {
         return this.lookup
           .track(context.id)
           .pipe(map(({ title, album }) => ({ name: `${title} Radio`, link: album.id ? ['/album', album.id] : null })));
+      case 'mix':
+        return this.mixes.getMixInfo(context.id).pipe(map((mix) => ({ mix })));
       case 'search':
         return of(
           context.query

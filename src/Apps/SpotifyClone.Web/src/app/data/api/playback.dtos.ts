@@ -1,7 +1,7 @@
-import { AlbumSummaryDto, ArtistSummaryDto, PlaylistSummaryDto, TrackSummaryDto } from './catalog.dtos';
+import { AlbumSummaryDto, ArtistSummaryDto, ImageMetadataDto, PlaylistSummaryDto, TrackSummaryDto } from './catalog.dtos';
 
 /** Contexts the API can build a queue from. A radio's id is the song it's made from. */
-export type PlaybackContextType = 'album' | 'playlist' | 'artist' | 'genre' | 'mood' | 'radio' | 'search';
+export type PlaybackContextType = 'album' | 'playlist' | 'artist' | 'genre' | 'mood' | 'radio' | 'mix' | 'search';
 
 export interface StartPlaybackRequestDto {
   deviceId: string;
@@ -50,6 +50,21 @@ export interface PlaybackSessionDto {
 export interface PlaybackQueueDto {
   currentTrack: TrackSummaryDto | null;
   tracksInQueue: TrackSummaryDto[];
+}
+
+export interface MixDto {
+  /** Stays the same when the songs change. */
+  id: string;
+  type: 'Daily' | 'OnRepeat' | 'Discover';
+  /** Counts the mixes of the same type, from 1. */
+  number: number;
+  /** Some of the artists in it. */
+  artists: ArtistSummaryDto[];
+  cover: ImageMetadataDto | null;
+}
+
+export interface MixDetailsDto extends Pick<MixDto, 'id' | 'type' | 'number'> {
+  tracks: TrackSummaryDto[];
 }
 
 /** An album, a playlist or an artist the user played from, as `contextType` says; the other ones are null. */

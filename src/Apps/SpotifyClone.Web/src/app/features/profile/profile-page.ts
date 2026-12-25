@@ -1,21 +1,40 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { CdkMenu, CdkMenuItem } from '@angular/cdk/menu';
+import { CdkMenu, CdkMenuItem, CdkMenuItemRadio, CdkMenuTrigger } from '@angular/cdk/menu';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { PLACEHOLDER_AVATAR } from '@core/api/media';
 import { AuthStore } from '@core/auth/auth.store';
 import { apiResource } from '@core/connection/api-resource';
+import { ToastService } from '@core/notifications/toast.service';
 import { LinkSharing } from '@core/share/link-sharing';
+import { USER_ROLES, UserRole } from '@data/models/profile.models';
 import { ProfileService } from '@data/services/profile.service';
 import { CollectionLayout, CollectionMetaItem } from '@shared/ui/collection-layout/collection-layout';
 import { ProfileDialogs } from '@shared/ui/dialogs/profile-dialogs';
 import { MediaShelf } from '@shared/ui/media-shelf/media-shelf';
+import { SubmenuTrigger } from '@shared/ui/menus/submenu-trigger';
 import { PageState } from '@shared/ui/page-state/page-state';
 import { TrackTable } from '@shared/ui/track-table/track-table';
 
-/** A user and their public playlists. On their own page they also see what they've played the most. */
+const ROLE_LABELS: Record<UserRole, string> = { listener: 'Listener', creator: 'Creator', admin: 'Admin' };
+
+/**
+ * A user and their public playlists. On their own page they also see what they've played the most;
+ * on everyone else's, admins choose what the user may do.
+ */
 @Component({
   selector: 'app-profile-page',
-  imports: [CdkMenu, CdkMenuItem, FaIconComponent, CollectionLayout, MediaShelf, PageState, TrackTable],
+  imports: [
+    CdkMenu,
+    CdkMenuItem,
+    CdkMenuItemRadio,
+    CdkMenuTrigger,
+    FaIconComponent,
+    CollectionLayout,
+    MediaShelf,
+    PageState,
+    SubmenuTrigger,
+    TrackTable,
+  ],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +46,7 @@ export class ProfilePage {
 
   private readonly profiles = inject(ProfileService);
   private readonly auth = inject(AuthStore);
+  private readonly toast = inject(ToastService);
   protected readonly dialogs = inject(ProfileDialogs);
   protected readonly links = inject(LinkSharing);
 
@@ -36,6 +56,12 @@ export class ProfilePage {
   });
 
   protected readonly isOwn = computed(() => this.auth.user()?.id === this.id());
+
+  protected readonly roles = USER_ROLES;
+  protected readonly roleLabels = ROLE_LABELS;
+  protected readonly role = computed(() => (this.profile.hasValue() ? this.profile.value().role : null));
+  protected readonly canChangeRole = computed(() => this.auth.user()?.role === 'admin' && !this.isOwn());
+
   private readonly top = apiResource({
     params: () => (this.isOwn() ? this.id() : undefined),
     stream: () => this.profiles.getTopItems(),
@@ -58,4 +84,18 @@ export class ProfilePage {
     const count = this.profile.hasValue() ? this.profile.value().playlistCount : 0;
     return count ? [{ text: `${count} public ${count === 1 ? 'playlist' : 'playlists'}` }] : [];
   });
+
+  protected changeRole(role: UserRole): void {
+    if (role === this.role()) {
+      return;
+    }
+    const name = this.name();
+    this.profiles.changeRole(this.id(), role).subscribe({
+      next: () => {
+        this.profile.update((profile) => profile && { ...profile, role });
+        this.toast.show(`${name} is ${role === 'admin' ? 'an' : 'a'} ${role} now.`);
+      },
+      error: () => this.toast.show(`Couldn't change the role of ${name}. Try again.`),
+    });
+  }
 }

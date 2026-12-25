@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { injectApiUrl } from '@core/api/api.config';
+import { UserRole } from '../models/profile.models';
 import { ImageMetadataDto } from './catalog.dtos';
 import { UploadedImage, toImageLink } from './media-api';
 
@@ -9,7 +10,7 @@ import { UploadedImage, toImageLink } from './media-api';
 export interface UserProfileDto {
   id: string;
   displayName: string;
-  role: string;
+  role: UserRole;
   avatar: ImageMetadataDto | null;
 }
 
@@ -37,5 +38,10 @@ export class UsersApi {
 
   removeAvatar(id: string): Observable<void> {
     return this.http.delete<void>(this.url(`/users/${encodeURIComponent(id)}/avatar`));
+  }
+
+  /** Admins only, and not their own. */
+  changeRole(id: string, role: UserRole): Observable<void> {
+    return this.http.put<void>(this.url(`/admin/users/${encodeURIComponent(id)}/role`), { role });
   }
 }

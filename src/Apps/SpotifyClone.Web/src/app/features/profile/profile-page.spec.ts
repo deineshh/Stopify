@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ProfilePage } from './profile-page';
+import { ToastService } from '@core/notifications/toast.service';
 import { ProfileDialogs } from '@shared/ui/dialogs/profile-dialogs';
 import { mockAuthStore } from '../../testing/auth-store.mock';
 import { TEST_USER } from '../../testing/auth.fixtures';
@@ -55,7 +56,7 @@ describe('ProfilePage', () => {
     await settle();
     const el = fixture.nativeElement as HTMLElement;
     const text = (selector: string) => [...el.querySelectorAll(selector)].map((item) => item.textContent?.trim());
-    return { fixture, el, auth: auth.mock, text, settle };
+    return { fixture, http, el, auth: auth.mock, text, settle };
   }
 
   const menu = () => [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());
@@ -99,6 +100,39 @@ describe('ProfilePage', () => {
     fixture.detectChanges();
     expect(text('h1')).toEqual(['Aqua']);
     expect(el.querySelector('.playlist-page__info-section--cover')?.getAttribute('src')).toBe('/images/me/image.webp');
+  });
+
+  it("lets admins change someone's role", async () => {
+    const { el, auth, http, settle } = await setup('u2');
+    auth.signIn({ ...TEST_USER, role: 'admin' });
+    const toast = vi.spyOn(TestBed.inject(ToastService), 'show');
+    const item = (label: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container .menu__item')].find((i) => i.textContent?.trim() === label)!;
+    const choose = async (label: string) => {
+      more(el).click();
+      await settle();
+      item('Role').click();
+      await settle();
+      const checked = document.querySelector('[role="menuitemradio"][aria-checked="true"]')?.textContent?.trim();
+      item(label).click();
+      await settle();
+      return checked;
+    };
+
+    expect(await choose('Creator')).toBe('Listener');
+    const req = http.expectOne('/api/v1/admin/users/u2/role');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ role: 'creator' });
+    req.flush(null);
+    expect(toast).toHaveBeenLastCalledWith('Anna is a creator now.');
+
+    // The same one again changes nothing.
+    expect(await choose('Creator')).toBe('Creator');
+    http.expectNone('/api/v1/admin/users/u2/role');
+
+    await choose('Admin');
+    http.expectOne('/api/v1/admin/users/u2/role').flush(null, { status: 500, statusText: 'Error' });
+    expect(toast).toHaveBeenLastCalledWith("Couldn't change the role of Anna. Try again.");
   });
 
   it('says so when there is no such user', async () => {

@@ -10,7 +10,7 @@ import { artistToCard, playlistToCard } from '../api/catalog.mappers';
 import { PlaybackApi } from '../api/playback-api';
 import { UsersApi } from '../api/users-api';
 import { MediaCard, Track } from '../models/catalog.models';
-import { ProfileView, TopItems } from '../models/profile.models';
+import { ProfileView, TopItems, UserRole } from '../models/profile.models';
 import { PhotoUploads } from './photo-uploads.service';
 import { TrackLookup } from './track-lookup.service';
 
@@ -42,6 +42,7 @@ export class ProfileService {
       map(({ user, playlists }) => ({
         id: user.id,
         name: user.displayName,
+        role: user.role,
         avatar: imageUrl(user.avatar?.imageId, PLACEHOLDER_AVATAR),
         playlists: playlists.items.map(playlistToCard),
         playlistCount: playlists.totalCount,
@@ -74,6 +75,11 @@ export class ProfileService {
 
   removePhoto(): Observable<void> {
     return this.change((id) => this.users.removeAvatar(id));
+  }
+
+  /** What another user may do. Only for admins. */
+  changeRole(userId: string, role: UserRole): Observable<void> {
+    return this.users.changeRole(userId, role);
   }
 
   private change(run: (userId: string) => Observable<void>): Observable<void> {

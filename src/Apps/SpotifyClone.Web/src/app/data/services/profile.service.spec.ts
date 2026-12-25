@@ -27,6 +27,7 @@ describe('ProfileService', () => {
     expect(await result).toEqual({
       id: 'u2',
       name: 'Anna',
+      role: 'listener',
       avatar: '/assets/images/person.svg',
       playlists: [],
       playlistCount: 0,

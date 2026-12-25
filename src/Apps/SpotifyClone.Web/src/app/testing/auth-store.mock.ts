@@ -33,6 +33,7 @@ export function mockAuthStore(initial: AuthStatus = 'anonymous', user: CurrentUs
       status.set('anonymous');
       currentUser.set(null);
     }),
+    refresh: vi.fn((): Observable<string> => of('token')),
     reloadUser: vi.fn(() => of(currentUser())),
     signIn(next: CurrentUser = TEST_USER) {
       currentUser.set(next);

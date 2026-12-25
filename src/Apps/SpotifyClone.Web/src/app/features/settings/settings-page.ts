@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { finalize, switchMap, tap } from 'rxjs';
 import { ApiError } from '@core/api/api-error';
 import { PLACEHOLDER_AVATAR } from '@core/api/media';
@@ -16,7 +16,7 @@ import { FilterChip } from '@shared/ui/filter-chip/filter-chip';
 /** The account, and how the app looks and plays on this device. */
 @Component({
   selector: 'app-settings-page',
-  imports: [AutoplayToggle, FilterChip],
+  imports: [RouterLink, AutoplayToggle, FilterChip],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

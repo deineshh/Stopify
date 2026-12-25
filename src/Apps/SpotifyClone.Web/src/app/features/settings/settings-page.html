@@ -16,6 +16,7 @@
         <span class="settings-page__label">Your plan</span>
         <span class="settings-page__hint">{{ auth.isPremium() ? 'Premium' : 'Free' }}</span>
       </div>
+      <a class="settings-page__btn" routerLink="/premium">{{ auth.isPremium() ? 'Manage' : 'Get Premium' }}</a>
     </div>
     <div class="settings-page__row">
       <div class="settings-page__text">

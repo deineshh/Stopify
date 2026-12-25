@@ -1,0 +1,30 @@
+<section class="premium-page__hero">
+  <h1 class="premium-page__title">Premium</h1>
+  <ul class="premium-page__benefits">
+    @for (benefit of benefits; track benefit) {
+      <li class="premium-page__benefit">
+        <fa-icon class="premium-page__check" [icon]="['fas', 'check']" />
+        <span>{{ benefit }}</span>
+      </li>
+    }
+  </ul>
+
+  @if (auth.isPremium()) {
+    <p class="premium-page__status" role="status">You have Premium.</p>
+    @if (subscription.hasValue() ? subscription.value() : null; as details) {
+      @if (details.currentPeriodEnd; as end) {
+        <p class="premium-page__note">
+          {{ details.willCancelAtPeriodEnd ? 'It ends on' : 'It renews on' }} {{ end | date: 'longDate' }}.
+        </p>
+      }
+      @if (details.status === 'active' && !details.willCancelAtPeriodEnd) {
+        <button class="premium-page__link" type="button" [disabled]="busy()" (click)="cancel()">Cancel Premium</button>
+      }
+    }
+  } @else {
+    <button class="premium-page__btn" type="button" [disabled]="busy()" (click)="subscribe()">
+      {{ busy() ? 'One moment…' : 'Try it free for 30 days' }}
+    </button>
+    <p class="premium-page__note">After that you pay every month. You see the price before you pay, and you can cancel anytime.</p>
+  }
+</section>

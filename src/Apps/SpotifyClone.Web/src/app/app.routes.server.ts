@@ -7,6 +7,7 @@ export const serverRoutes: ServerRoute[] = [
   // Signed-in only: the session exists in the browser, so render there.
   { path: 'collection', renderMode: RenderMode.Client },
   { path: 'settings', renderMode: RenderMode.Client },
+  { path: 'premium/success', renderMode: RenderMode.Client },
   { path: 'upload', renderMode: RenderMode.Client },
   { path: 'uploads', renderMode: RenderMode.Client },
   { path: 'uploads/:id', renderMode: RenderMode.Client },

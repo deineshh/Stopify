@@ -56,7 +56,9 @@ describe('PlaybackSignals', () => {
     signals.control.subscribe(others);
     connection.emit('ReceivePlaybackChanged');
     connection.emit('ReceivePlaybackControl', { action: 'pause' });
-    expect(others.mock.calls).toEqual([['start'], ['devices'], ['playback'], [{ action: 'pause' }]]);
+    signals.loggedOut.subscribe(() => others('logout'));
+    connection.emit('ReceiveLogout');
+    expect(others.mock.calls).toEqual([['start'], ['devices'], ['playback'], [{ action: 'pause' }], ['logout']]);
   });
 
   it('knows whether it is online, also when the connection is lost for a while', async () => {

@@ -1,5 +1,6 @@
 import { computed, signal } from '@angular/core';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
+import { imageUrl } from '@core/api/media';
 import { AuthStatus, AuthStore } from '@core/auth/auth.store';
 import { CurrentUser } from '@core/auth/auth.models';
 import { TEST_USER } from './auth.fixtures';
@@ -13,12 +14,26 @@ export function mockAuthStore(initial: AuthStatus = 'anonymous', user: CurrentUs
     user: currentUser,
     isAuthenticated: computed(() => status() === 'authenticated'),
     initial: computed(() => currentUser()?.displayName.charAt(0).toUpperCase() ?? '?'),
+    avatar: computed(() => {
+      const imageId = currentUser()?.avatar?.imageId;
+      return imageId ? imageUrl(imageId) : null;
+    }),
+    isPremium: signal(false),
     restoreSession: vi.fn(() => of(status())),
     logout: vi.fn(() => {
       status.set('anonymous');
       currentUser.set(null);
       return of(undefined);
     }),
+    logoutEverywhere: vi.fn((): Observable<void> => {
+      mock.clearSession();
+      return of(undefined);
+    }),
+    clearSession: vi.fn(() => {
+      status.set('anonymous');
+      currentUser.set(null);
+    }),
+    reloadUser: vi.fn(() => of(currentUser())),
     signIn(next: CurrentUser = TEST_USER) {
       currentUser.set(next);
       status.set('authenticated');

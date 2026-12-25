@@ -69,10 +69,10 @@ describe('MediaCard', () => {
     expect(el.querySelector('.track-item__play-btn')?.getAttribute('aria-label')).toBe('Play Daily Mix 1');
   });
 
-  it('marks profiles, which have no page yet, as not clickable', () => {
+  it('opens profiles, which have nothing to play', () => {
     const el = render({ id: 'user-1', kind: 'profile', title: 'Dénes', cover: '/me.jpg', shape: 'circle' });
 
-    expect(el.classList).toContain('track-item--static');
-    expect(el.querySelector('a.track-item__title-anchor')?.hasAttribute('href')).toBe(false);
+    expect(el.querySelector('a.track-item__title-anchor')?.getAttribute('href')).toBe('/user/user-1');
+    expect(el.querySelector('.track-item__play-btn')).toBeNull();
   });
 });

@@ -30,6 +30,11 @@ public interface IStreamingNotificationClient
         DeviceId? exceptDeviceId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>The user has logged out of all their devices.</summary>
+    Task SendLogoutSignalAsync(
+        UserId userId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>One of the user's devices came or went, plays now or got louder.</summary>
     Task SendDevicesChangedSignalAsync(
         UserId userId,

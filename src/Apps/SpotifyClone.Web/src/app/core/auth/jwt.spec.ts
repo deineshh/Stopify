@@ -1,4 +1,4 @@
-import { jwtExpiry } from './jwt';
+import { jwtExpiry, jwtIsPremium } from './jwt';
 
 const encode = (value: object) =>
   btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -13,5 +13,13 @@ describe('jwtExpiry', () => {
     expect(jwtExpiry('not-a-jwt')).toBeNull();
     expect(jwtExpiry('a.%%%.c')).toBeNull();
     expect(jwtExpiry(`${encode({})}.${encode({ sub: 'u1' })}.x`)).toBeNull();
+  });
+});
+
+describe('jwtIsPremium', () => {
+  it('reads the subscription level', () => {
+    expect(jwtIsPremium(`x.${encode({ subscription_level: 'premium' })}.x`)).toBe(true);
+    expect(jwtIsPremium(`x.${encode({ sub: 'u1' })}.x`)).toBe(false);
+    expect(jwtIsPremium('not-a-jwt')).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import { AppearanceStore } from '@core/appearance/appearance.store';
 import { InstallApp } from '@core/install/install-app';
 import { provideTestDefaults } from '../../../testing/test-providers';
 import { mockAuthStore } from '../../../testing/auth-store.mock';
+import { TEST_USER } from '../../../testing/auth.fixtures';
 
 describe('UserMenu', () => {
   // The appearance is saved per device: start every test on the default skin.
@@ -32,8 +33,16 @@ describe('UserMenu', () => {
     trigger.click();
     fixture.detectChanges();
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    // Account, Profile, Skin, Theme, Log out.
+    // Profile, Settings, Skin, Theme, Log out.
     expect(el.querySelectorAll('[role="menuitem"]').length).toBe(5);
+    expect([...el.querySelectorAll('a[role="menuitem"]')].map((a) => a.getAttribute('href'))).toEqual(['/user/u1', '/settings']);
+  });
+
+  it("shows the user's photo when they have one", () => {
+    const { fixture, trigger, auth } = setup();
+    auth.signIn({ ...TEST_USER, avatar: { imageId: 'me', width: 300, height: 300 } });
+    fixture.detectChanges();
+    expect(trigger.querySelector('img')?.getAttribute('src')).toBe('/images/me/image.webp');
   });
 
   it('installs the app where the browser can', () => {

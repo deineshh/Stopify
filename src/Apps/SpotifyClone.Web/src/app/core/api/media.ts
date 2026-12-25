@@ -1,5 +1,7 @@
 /** Shown when an entity has no artwork yet. */
 export const PLACEHOLDER_COVER = '/assets/images/song.jpg';
+/** Shown for people without a photo. */
+export const PLACEHOLDER_AVATAR = '/assets/images/person.svg';
 
 /**
  * Public URL of an uploaded image. The Streaming module stores every image as

@@ -3,7 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
 import { PlaylistDialogs } from './playlist-dialogs';
-import { CoverUploadError, PlaylistEditor } from '@data/services/playlist-editor.service';
+import { PhotoUploadError } from '@data/services/photo-uploads.service';
+import { PlaylistEditor } from '@data/services/playlist-editor.service';
 import { ApiError } from '@core/api/api-error';
 import { of, throwError } from 'rxjs';
 import { provideTestDefaults } from '../../../testing/test-providers';
@@ -49,9 +50,9 @@ describe('PlaylistDialogs', () => {
       await settle();
 
       expect($('[role="dialog"]')?.getAttribute('aria-labelledby')).toBe('edit-playlist-title');
-      expect($<HTMLInputElement>('.edit-playlist__input[name="name"]')?.value).toBe('Road trip');
+      expect($<HTMLInputElement>('.dialog__input[name="name"]')?.value).toBe('Road trip');
       expect($<HTMLTextAreaElement>('textarea[name="description"]')?.value).toBe('Long drives');
-      expect($('.edit-playlist__cover-img')?.getAttribute('src')).toBe('/images/c/image.webp');
+      expect($('.photo-field__img')?.getAttribute('src')).toBe('/images/c/image.webp');
     });
 
     it('requires a name', async () => {
@@ -59,7 +60,7 @@ describe('PlaylistDialogs', () => {
       dialogs.editDetails(roadTrip);
       await settle();
 
-      type('.edit-playlist__input[name="name"]', '   ');
+      type('.dialog__input[name="name"]', '   ');
       await settle();
       expect($<HTMLButtonElement>('.dialog__btn--primary')?.disabled).toBe(true);
       expect($('#edit-playlist-name-hint')?.textContent).toContain('Playlist name is required.');
@@ -70,7 +71,7 @@ describe('PlaylistDialogs', () => {
       dialogs.editDetails(roadTrip);
       await settle();
 
-      type('.edit-playlist__input[name="name"]', '  Night drive ');
+      type('.dialog__input[name="name"]', '  Night drive ');
       type('textarea[name="description"]', '   ');
       await settle();
       $('form.edit-playlist')!.dispatchEvent(new Event('submit', { cancelable: true }));
@@ -97,7 +98,7 @@ describe('PlaylistDialogs', () => {
       const { dialogs, http } = await setup();
       dialogs.editDetails(roadTrip);
       await settle();
-      type('.edit-playlist__input[name="name"]', 'Mine now');
+      type('.dialog__input[name="name"]', 'Mine now');
       await settle();
       $('form.edit-playlist')!.dispatchEvent(new Event('submit', { cancelable: true }));
       http.expectOne('/api/v1/playlists/p1').flush({ title: 'Playlist.NotOwned' }, { status: 403, statusText: 'Forbidden' });
@@ -124,7 +125,7 @@ describe('PlaylistDialogs', () => {
       const { dialogs } = await setup();
       dialogs.editDetails(roadTrip);
       await settle();
-      expect($('.edit-playlist__cover')?.textContent).toContain('Choose photo');
+      expect($('.photo-field__photo')?.textContent).toContain('Choose photo');
 
       choose(photo('application/pdf'));
       await settle();
@@ -137,7 +138,7 @@ describe('PlaylistDialogs', () => {
       choose(photo());
       await settle();
       expect($('.dialog__error')).toBeNull();
-      expect($('.edit-playlist__cover-img')?.getAttribute('src')).toBe('blob:preview');
+      expect($('.photo-field__img')?.getAttribute('src')).toBe('blob:preview');
     });
 
     it('uploads the photo on Save, then the details', async () => {
@@ -148,7 +149,7 @@ describe('PlaylistDialogs', () => {
       await settle();
       const file = photo();
       choose(file);
-      type('.edit-playlist__input[name="name"]', 'Night drive');
+      type('.dialog__input[name="name"]', 'Night drive');
       await settle();
       $('form.edit-playlist')!.dispatchEvent(new Event('submit', { cancelable: true }));
 
@@ -166,12 +167,12 @@ describe('PlaylistDialogs', () => {
       const { dialogs, http } = await setup();
       const editor = TestBed.inject(PlaylistEditor);
       vi.spyOn(editor, 'changeCover').mockReturnValue(
-        throwError(() => new CoverUploadError('processing', new ApiError(404, 'NotFound', 'Not found'))),
+        throwError(() => new PhotoUploadError('processing', new ApiError(404, 'NotFound', 'Not found'))),
       );
       dialogs.editDetails(roadTrip);
       await settle();
       choose(photo());
-      type('.edit-playlist__input[name="name"]', 'Night drive');
+      type('.dialog__input[name="name"]', 'Night drive');
       await settle();
       $('form.edit-playlist')!.dispatchEvent(new Event('submit', { cancelable: true }));
       await settle();
@@ -184,7 +185,7 @@ describe('PlaylistDialogs', () => {
 
   describe('Edit details: removing the photo', () => {
     const withPhoto = { ...roadTrip, hasCustomCover: true };
-    const removeButton = () => $<HTMLButtonElement>('.edit-playlist__remove-photo');
+    const removeButton = () => $<HTMLButtonElement>('.photo-field__remove');
     const submit = () => $('form.edit-playlist')!.dispatchEvent(new Event('submit', { cancelable: true }));
 
     beforeEach(() => {
@@ -205,9 +206,9 @@ describe('PlaylistDialogs', () => {
       await settle();
       removeButton()!.click();
       await settle();
-      expect($('.edit-playlist__cover-img')).toBeNull();
+      expect($('.photo-field__img')).toBeNull();
       expect(removeButton()).toBeNull();
-      expect(document.activeElement).toBe($('.edit-playlist__cover'));
+      expect(document.activeElement).toBe($('.photo-field__photo'));
 
       submit();
       const req = http.expectOne('/api/v1/playlists/p1/cover');
@@ -218,16 +219,16 @@ describe('PlaylistDialogs', () => {
       flushLibrary(http);
     });
 
-    it("explains that the API can't remove photos yet", async () => {
+    it('explains why it could not remove the photo and stays open', async () => {
       const { dialogs, http } = await setup();
       dialogs.editDetails(withPhoto);
       await settle();
       removeButton()!.click();
       await settle();
       submit();
-      http.expectOne('/api/v1/playlists/p1/cover').flush(null, { status: 405, statusText: 'Method Not Allowed' });
+      http.expectOne('/api/v1/playlists/p1/cover').flush({ title: 'Playlist.NotOwned' }, { status: 403, statusText: 'Forbidden' });
       await settle();
-      expect($('.dialog__error')?.textContent).toContain("Removing photos isn't available yet.");
+      expect($('.dialog__error')?.textContent).toContain('Only the owner can change the cover.');
       expect($('.edit-playlist')).toBeTruthy();
     });
 
@@ -241,7 +242,7 @@ describe('PlaylistDialogs', () => {
       await settle();
       removeButton()!.click();
       await settle();
-      expect($('.edit-playlist__cover-img')?.getAttribute('src')).toBe('/images/c/image.webp');
+      expect($('.photo-field__img')?.getAttribute('src')).toBe('/images/c/image.webp');
       expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
       submit();
       await settle();

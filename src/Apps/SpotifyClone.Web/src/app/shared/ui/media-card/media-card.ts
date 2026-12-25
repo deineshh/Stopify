@@ -14,12 +14,7 @@ import { PlayButton } from '../play-button/play-button';
   templateUrl: './media-card.html',
   styleUrl: './media-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: {
-    class: 'track-item play-btn-parent',
-    role: 'listitem',
-    // Profiles have no page yet, so nothing to open.
-    '[class.track-item--static]': '!link()',
-  },
+  host: { class: 'track-item play-btn-parent', role: 'listitem' },
 })
 export class MediaCard {
   readonly item = input.required<MediaCardModel>();
@@ -66,7 +61,7 @@ export function cardTarget(card: MediaCardModel): PlaybackTarget | null {
   }
 }
 
-export function cardLink(card: MediaCardModel): string[] | null {
+export function cardLink(card: MediaCardModel): string[] {
   switch (card.kind) {
     case 'album':
     case 'single':
@@ -79,6 +74,6 @@ export function cardLink(card: MediaCardModel): string[] | null {
     case 'mix':
       return ['/mix', card.id];
     case 'profile':
-      return null; // no profile page yet
+      return ['/user', card.id];
   }
 }

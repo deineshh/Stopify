@@ -1,0 +1,116 @@
+@use 'breakpoints' as bp;
+
+:host {
+  box-sizing: border-box;
+  display: block;
+  margin: 0 auto;
+  max-width: 860px;
+  padding: 32px 24px;
+}
+
+.settings-page__title {
+  font-size: 2rem;
+  font-weight: bold;
+}
+
+.settings-page__section {
+  margin-top: 36px;
+}
+
+.settings-page__heading {
+  font-size: 1.15rem;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.settings-page__row {
+  align-items: center;
+  display: flex;
+  gap: 16px;
+  min-height: 40px;
+  padding: 10px 0;
+}
+
+.settings-page__avatar {
+  border-radius: 100%;
+  flex: none;
+  height: 56px;
+  object-fit: cover;
+  width: 56px;
+}
+
+.settings-page__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.settings-page__label {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.settings-page__hint {
+  color: var(--color-text-muted);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+
+.settings-page__email {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-page__btn {
+  border: 1px solid var(--color-control-border);
+  border-radius: 999px;
+  box-sizing: border-box;
+  cursor: pointer;
+  flex: none;
+  font-size: .875rem;
+  font-weight: bold;
+  padding: 7px 16px;
+  text-align: center;
+}
+
+.settings-page__btn:hover:not(:disabled),
+.settings-page__btn:focus-visible {
+  border-color: var(--color-text);
+}
+
+.settings-page__btn:disabled {
+  cursor: default;
+  opacity: .5;
+}
+
+.settings-page__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+// Its own padding is for the queue: here it lines up with the other rows.
+.settings-page__toggle {
+  margin: 0 -8px;
+}
+
+@include bp.mobile {
+  :host {
+    padding: 20px 16px;
+  }
+
+  .settings-page__choices {
+    justify-content: flex-start;
+  }
+
+  // The skins don't fit next to their label.
+  .settings-page__row:has(.settings-page__choices) {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+}

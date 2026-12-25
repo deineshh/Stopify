@@ -13,7 +13,9 @@ import {
 } from 'rxjs';
 import { AuthApi } from './auth-api';
 import { CurrentUser, RegisterRequest, RegisterResponse, TokenResponse } from './auth.models';
+import { jwtIsPremium } from './jwt';
 import { toApiError } from '../api/api-error';
+import { imageUrl } from '../api/media';
 
 /** `unknown` until the refresh cookie has been tried (always `unknown` on the server). */
 export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
@@ -38,6 +40,7 @@ export class AuthStore {
 
   private readonly _status = signal<AuthStatus>('unknown');
   private readonly _user = signal<CurrentUser | null>(null);
+  private readonly _isPremium = signal(false);
   private accessTokenValue: string | null = null;
   private expiresAt: number | null = null;
 
@@ -48,9 +51,16 @@ export class AuthStore {
   readonly status = this._status.asReadonly();
   readonly user = this._user.asReadonly();
   readonly isAuthenticated = computed(() => this._status() === 'authenticated');
+  /** Follows the access token, so a new subscription shows with the next one. */
+  readonly isPremium = this._isPremium.asReadonly();
 
   /** First letter of the display name, for avatar placeholders. */
   readonly initial = computed(() => this._user()?.displayName.trim().charAt(0).toUpperCase() || '?');
+  /** Their photo; null when they have none. */
+  readonly avatar = computed(() => {
+    const imageId = this._user()?.avatar?.imageId;
+    return imageId ? imageUrl(imageId) : null;
+  });
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.cancelRefreshTimer());
@@ -142,12 +152,25 @@ export class AuthStore {
     );
   }
 
+  /**
+   * Ends every session of the user, on all their devices. Unlike `logout` it fails when the
+   * server can't be reached: the others would still be logged in.
+   */
+  logoutEverywhere(): Observable<void> {
+    return this.api.logoutEverywhere().pipe(
+      tap(() => this.clearSession()),
+      map(() => undefined),
+      catchError((error) => throwError(() => toApiError(error))),
+    );
+  }
+
   /** Forgets the session locally (used when a refresh fails). */
   clearSession(): void {
     this.cancelRefreshTimer();
     this.accessTokenValue = null;
     this.expiresAt = null;
     this._user.set(null);
+    this._isPremium.set(false);
     this.restore$ = null;
     if (this.isBrowser) {
       this._status.set('anonymous');
@@ -156,6 +179,7 @@ export class AuthStore {
 
   private startSession(tokens: TokenResponse): Observable<string> {
     this.accessTokenValue = tokens.accessToken;
+    this._isPremium.set(jwtIsPremium(tokens.accessToken));
     this.expiresAt = Date.parse(tokens.expiresAt);
     this.scheduleRefresh();
 

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+  <!-- Stands in for the photo of someone who has none, drawn for Stopify. -->
+  <rect width="300" height="300" fill="#535353"/>
+  <circle cx="150" cy="116" r="46" fill="#b3b3b3"/>
+  <path d="M58 262 C58 208 98 182 150 182 C202 182 242 208 242 262 Z" fill="#b3b3b3"/>
+</svg>

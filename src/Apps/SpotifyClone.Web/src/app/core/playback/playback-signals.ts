@@ -98,6 +98,8 @@ export class PlaybackSignals {
   readonly playbackChanged = new Subject<void>();
   /** One of the user's devices came or went, or got louder, or playback moved. */
   readonly devicesChanged = new Subject<void>();
+  /** The user has logged out everywhere, here or on another device. */
+  readonly loggedOut = new Subject<void>();
   /** This browser is one of the user's devices now. */
   readonly online = signal(false);
   /** Another tab wants to know if one plays: answer with `answerTab` if this one does. */
@@ -177,6 +179,7 @@ export class PlaybackSignals {
       connection.on('ReceivePlaybackControl', (control) => this.control.next(control as PlaybackControl));
       connection.on('ReceivePlaybackChanged', () => this.playbackChanged.next());
       connection.on('ReceiveDevicesChanged', () => this.devicesChanged.next());
+      connection.on('ReceiveLogout', () => this.loggedOut.next());
       connection.onreconnecting(() => this.online.set(false));
       connection.onreconnected(() => this.online.set(true));
       this.connection = connection;

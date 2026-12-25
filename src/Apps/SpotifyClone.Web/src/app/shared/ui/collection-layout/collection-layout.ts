@@ -32,8 +32,8 @@ export interface CollectionMetaItem {
 const HEADER_FADE_DISTANCE = 300;
 
 /**
- * Frame shared by playlist, album, artist, genre and mix pages: sticky mini header, hero (cover, title,
- * meta line) and the action bar. Page-specific content (track list, shelves, about) is projected
+ * Frame shared by playlist, album, artist, genre, mix and profile pages: sticky mini header, hero
+ * (cover, title, meta line) and the action bar. Page-specific content (track list, shelves, about) is projected
  * below the action bar. Buttons are rendered here — set `following` / `saved` to `null` to hide them.
  * The page changes them (`follow`, `save`), so a button only shows what really happened.
  */
@@ -66,6 +66,8 @@ export class CollectionLayout {
   /** Shows "Choose photo" on hover (the owner's own playlists). */
   readonly editableCover = input(false, { transform: booleanAttribute });
 
+  /** Shows the big play buttons and Shuffle (not on profiles: there's nothing to play). */
+  readonly playable = input(true, { transform: booleanAttribute });
   /** What the big play buttons start (and show as playing). */
   readonly target = input<PlaybackTarget | null>(null);
   /** `null` hides the Follow button. */

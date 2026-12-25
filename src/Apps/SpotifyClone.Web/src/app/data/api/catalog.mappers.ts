@@ -1,4 +1,4 @@
-import { imageUrl, timeSpanToSeconds } from '@core/api/media';
+import { PLACEHOLDER_AVATAR, imageUrl, timeSpanToSeconds } from '@core/api/media';
 import { EntityRef, Genre, GenreKind, MediaCard, MediaKind, Track } from '../models/catalog.models';
 import {
   AlbumDetailsDto,
@@ -211,7 +211,7 @@ export function searchToViewModels(results: SearchResultsDto) {
       id: user.id,
       kind: 'profile',
       title: user.name,
-      cover: imageUrl(user.avatarImageId),
+      cover: imageUrl(user.avatarImageId, PLACEHOLDER_AVATAR),
       shape: 'circle',
       text: ['Profile'],
     })),

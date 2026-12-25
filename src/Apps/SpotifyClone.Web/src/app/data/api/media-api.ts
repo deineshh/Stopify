@@ -13,6 +13,17 @@ export interface UploadedImage {
   sizeInBytes: number;
 }
 
+/** What the API's link endpoints take. */
+export function toImageLink({ imageId, width, height, fileType, sizeInBytes }: UploadedImage) {
+  return {
+    imageId,
+    imageWidth: width,
+    imageHeight: height,
+    imageFileType: fileType,
+    imageSizeInBytes: sizeInBytes,
+  };
+}
+
 /** How long to wait for the API to convert an upload (it converts in the background). */
 const PROCESSING_ATTEMPTS = 30;
 const PROCESSING_INTERVAL_MS = 1000;

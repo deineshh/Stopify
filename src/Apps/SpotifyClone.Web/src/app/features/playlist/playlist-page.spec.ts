@@ -80,7 +80,7 @@ describe('PlaylistPage', () => {
     expect(title?.textContent?.trim()).toBe('Road trip');
     title!.click();
     await settle();
-    expect(document.querySelector<HTMLInputElement>('.edit-playlist__input[name="name"]')?.value).toBe('Road trip');
+    expect(document.querySelector<HTMLInputElement>('.dialog__input[name="name"]')?.value).toBe('Road trip');
   });
 
   it('gives the owner a playlist menu on "…"', async () => {
@@ -95,6 +95,7 @@ describe('PlaylistPage', () => {
     const { el } = await setup('someone-else');
     expect(el.querySelector('.playlist-page__info-section--title-btn')).toBeNull();
     expect(el.querySelector('.playlist-page__info-section--title')?.textContent?.trim()).toBe('Road trip');
+    expect(el.querySelector('.playlist-page__info-section--author-anchor')?.getAttribute('href')).toBe('/user/someone-else');
     el.querySelector<HTMLButtonElement>('.playlist-page__main-section--more-options-btn')!.click();
     await settle();
     const labels = [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());

@@ -1,12 +1,14 @@
 @let name = title();
 <header class="playlist-page__header" [style.opacity]="headerOpacity()" [attr.aria-hidden]="headerOpacity() < 1">
-  <button
-    appPlayButton
-    class="playlist-page__header--play-btn"
-    [target]="target()"
-    [attr.aria-label]="'Play ' + name"
-    [attr.tabindex]="headerOpacity() < 1 ? -1 : 0"
-  ></button>
+  @if (playable()) {
+    <button
+      appPlayButton
+      class="playlist-page__header--play-btn"
+      [target]="target()"
+      [attr.aria-label]="'Play ' + name"
+      [attr.tabindex]="headerOpacity() < 1 ? -1 : 0"
+    ></button>
+  }
   <span class="playlist-page__header--title">{{ name }}</span>
 </header>
 
@@ -81,27 +83,29 @@
 
   <section class="playlist-page__main-section">
     <div class="playlist-page__main-section--btns-group">
-      <button
-        appPlayButton
-        class="playlist-page__main-section--play-btn"
-        [target]="target()"
-        [title]="'Play ' + name"
-      >
-        <span class="playlist-page__btn-label" aria-hidden="true">Play</span>
-      </button>
-      <button
-        class="playlist-page__main-section--shuffle-btn playlist-page__main-section--btn"
-        type="button"
-        [class.shuffling]="player.shuffle()"
-        [title]="(player.shuffle() ? 'Disable' : 'Enable') + ' Shuffle for ' + name"
-        [attr.aria-pressed]="player.shuffle()"
-        (click)="player.toggleShuffle()"
-      >
-        <span class="playlist-page__main-section--shuffle-icon">
-          <fa-icon [icon]="['fas', 'shuffle']" />
-        </span>
-        <span class="playlist-page__btn-label" aria-hidden="true">Shuffle</span>
-      </button>
+      @if (playable()) {
+        <button
+          appPlayButton
+          class="playlist-page__main-section--play-btn"
+          [target]="target()"
+          [title]="'Play ' + name"
+        >
+          <span class="playlist-page__btn-label" aria-hidden="true">Play</span>
+        </button>
+        <button
+          class="playlist-page__main-section--shuffle-btn playlist-page__main-section--btn"
+          type="button"
+          [class.shuffling]="player.shuffle()"
+          [title]="(player.shuffle() ? 'Disable' : 'Enable') + ' Shuffle for ' + name"
+          [attr.aria-pressed]="player.shuffle()"
+          (click)="player.toggleShuffle()"
+        >
+          <span class="playlist-page__main-section--shuffle-icon">
+            <fa-icon [icon]="['fas', 'shuffle']" />
+          </span>
+          <span class="playlist-page__btn-label" aria-hidden="true">Shuffle</span>
+        </button>
+      }
       @if (following() !== null) {
         <button
           class="playlist-page__main-section--follow-btn playlist-page__main-section--btn"

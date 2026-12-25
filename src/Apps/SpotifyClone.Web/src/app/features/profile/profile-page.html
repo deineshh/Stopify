@@ -1,0 +1,56 @@
+@if (profile.hasValue() ? profile.value() : null; as data) {
+  <app-collection-layout
+    coverShape="circle"
+    eyebrow="Profile"
+    [title]="name()"
+    [cover]="avatar()"
+    [meta]="meta()"
+    [playable]="false"
+    [showDownload]="false"
+    [showViewAs]="false"
+    [editable]="isOwn()"
+    [editableCover]="isOwn()"
+    (edit)="dialogs.edit()"
+    [moreMenu]="menu"
+  >
+    @if (topItems(); as top) {
+      @if (top.artists.length) {
+        <app-media-shelf
+          [shelf]="{ id: 'top-artists', title: 'Top artists this month', eyebrow: 'Only visible to you', items: top.artists }"
+        />
+      }
+      @if (top.tracks.length) {
+        <section class="profile-page__tracks" aria-labelledby="top-tracks-eyebrow top-tracks-title">
+          <p id="top-tracks-eyebrow" class="profile-page__eyebrow">Only visible to you</p>
+          <h2 id="top-tracks-title" class="profile-page__title">Top songs this month</h2>
+          <app-track-table [tracks]="top.tracks" [showHeader]="false" [showDateAdded]="false" />
+        </section>
+      }
+    }
+
+    @if (data.playlists.length) {
+      <app-media-shelf [shelf]="{ id: 'public-playlists', title: 'Public playlists', items: data.playlists }" />
+    } @else {
+      <p class="profile-page__empty">
+        {{ isOwn() ? 'Playlists you make public will appear here.' : 'No public playlists yet.' }}
+      </p>
+    }
+  </app-collection-layout>
+} @else {
+  <app-page-state thing="profile" shape="circle" [loading]="profile.isLoading()" [error]="profile.error()" (retry)="profile.reload()" />
+}
+
+<ng-template #menu>
+  <div class="menu" cdkMenu [attr.aria-label]="'Options for ' + name()">
+    @if (isOwn()) {
+      <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="dialogs.edit()">
+        <fa-icon class="menu__icon" [icon]="['fas', 'pen']" />
+        <span class="menu__label">Edit profile</span>
+      </button>
+    }
+    <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="links.copy(['/user', id()])">
+      <fa-icon class="menu__icon" [icon]="['fas', 'link']" />
+      <span class="menu__label">Copy link</span>
+    </button>
+  </div>
+</ng-template>

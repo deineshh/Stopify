@@ -14,6 +14,7 @@ using SpotifyClone.Accounts.Application.Features.Auth.Commands.Login.Otp.Verify;
 using SpotifyClone.Accounts.Application.Features.Auth.Commands.Login.Password;
 using SpotifyClone.Accounts.Application.Features.Auth.Commands.Login.RefreshToken;
 using SpotifyClone.Accounts.Application.Features.Auth.Commands.Logout;
+using SpotifyClone.Accounts.Application.Features.Auth.Commands.LogoutEverywhere;
 using SpotifyClone.Accounts.Application.Features.Auth.Commands.RegisterUser;
 using SpotifyClone.Accounts.Application.Features.Auth.Commands.ResetPassword.Confirm;
 using SpotifyClone.Accounts.Application.Features.Auth.Commands.ResetPassword.Request;
@@ -28,6 +29,7 @@ using SpotifyClone.Api.Mappers;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Configuration;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
+using SpotifyClone.Streaming.Application.Features.Playback.Commands.LogOutDevices;
 
 namespace SpotifyClone.Api.Controllers.Accounts;
 
@@ -211,6 +213,46 @@ public sealed class AuthController(IMediator mediator, IHostEnvironment hostEnvi
         {
             ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
                 result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        Response.Cookies.Delete("refreshToken", _cookieOptions);
+
+        return Ok();
+    }
+
+    [HttpPost("logout/everywhere")]
+    [EndpointSummary("Logout User everywhere")]
+    [EndpointDescription("Logouts the current user on all their devices, this one too. The ones that are online notice at once, the others when they come back.")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    public async Task<IActionResult> LogoutEverywhere(
+        CancellationToken cancellationToken = default)
+    {
+        Result result = await Mediator.Send(
+            new LogoutEverywhereCommand(),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        Result<LogOutDevicesCommandResult> devicesResult = await Mediator.Send(
+            new LogOutDevicesCommand(),
+            cancellationToken);
+        if (devicesResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                devicesResult,
                 HttpContext);
 
             return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };

@@ -73,7 +73,10 @@ export class PlaybackSession {
           if (!online) {
             return EMPTY;
           }
-          return local ? this.handOver(local) : from(this.plays.send());
+          return (local ? this.handOver(local) : from(this.plays.send())).pipe(
+            // The browser's storage failed: there's nothing to do about it.
+            catchError(() => EMPTY),
+          );
         }),
         takeUntilDestroyed(),
       )

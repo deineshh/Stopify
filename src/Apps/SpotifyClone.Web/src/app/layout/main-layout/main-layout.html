@@ -54,6 +54,9 @@
 </div>
 
 <app-now-playing-bar />
+@if (!viewport.isMobile()) {
+  <app-remote-bar />
+}
 @if (layout.fullScreenPlayer()) {
   <!-- Loaded the first time it opens: most sessions never use it. -->
   @defer (on immediate) {

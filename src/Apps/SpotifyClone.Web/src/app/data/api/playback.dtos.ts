@@ -30,6 +30,8 @@ export interface DeviceDto {
   type: 'computer' | 'smartphone' | 'tablet';
   /** The playback session is there. */
   isActive: boolean;
+  /** 0–100; null when it can't be changed from a player (iPhones). */
+  volume: number | null;
 }
 
 export interface PlaybackSessionDto {
@@ -39,7 +41,10 @@ export interface PlaybackSessionDto {
   deviceId: string;
   contextType: string;
   contextExternalId: string | null;
+  /** Where the song was when the session changed last. */
   currentPositionMs: number;
+  /** How long ago that was: while it plays, the song is this much further by now. */
+  msSinceUpdate: number;
   isPlaying: boolean;
   isShuffled: boolean;
   /** `Off`, `All` or `Track`. */

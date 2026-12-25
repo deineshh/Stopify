@@ -621,14 +621,13 @@ describe('PlayerService', () => {
     await settle();
     engine.currentTime.set(33);
 
-    const phone = { id: 'phone', name: 'Safari on iOS', type: 'smartphone', isActive: false } as const;
+    const phone = { id: 'phone', name: 'Safari on iOS', type: 'smartphone', isActive: false, volume: null } as const;
     player.moveTo(phone);
     const sync = http.expectOne('/api/v1/me/playback/sync');
     expect(sync.request.body.positionMs).toBe(33_000);
     sync.flush(null);
     expectTransfer(http, 'phone').flush(stream('t1', 33_000));
     expect(player.isPlaying()).toBe(false);
-    expect(TestBed.inject(ToastService).current()?.text).toBe('Playing on Safari on iOS.');
 
     player.moveTo(phone);
     expectTransfer(http, 'phone').flush({ title: 'Playback.DeviceNotConnected' }, { status: 400, statusText: 'Bad Request' });

@@ -76,6 +76,28 @@ public sealed class ConnectedDeviceRegistryTests
     }
 
     [Fact]
+    public void SetVolume_Should_SayWhetherAnythingChanged()
+    {
+        // Arrange
+        _registry.Add(_userId, "tab-1", _computer);
+        _registry.Add(_userId, "tab-2", _computer);
+        _registry.Add(_userId, "phone", _phone);
+
+        // Act
+        bool[] changed =
+        [
+            _registry.SetVolume(_userId, DeviceId.From(_computer.Id), 40),
+            _registry.SetVolume(_userId, DeviceId.From(_computer.Id), 40),
+            _registry.SetVolume(_userId, DeviceId.New(), 40),
+        ];
+        _registry.Remove(_userId, "tab-1");
+
+        // Assert
+        changed.Should().Equal(true, false, false);
+        _registry.GetAllByUserId(_userId).Should().Equal(_computer with { Volume = 40 }, _phone);
+    }
+
+    [Fact]
     public void Registry_Should_LoseNothing_When_DevicesComeAndGoAtOnce()
     {
         // Act

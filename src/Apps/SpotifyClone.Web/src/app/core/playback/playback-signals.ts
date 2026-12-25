@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, InjectionToken, PLATFORM_ID, effect, inject, untracked } from '@angular/core';
+import { DestroyRef, Injectable, InjectionToken, PLATFORM_ID, effect, inject, signal, untracked } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Observable, Subject, defer, filter, fromEvent, map, of, race, take, timer } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
@@ -10,6 +10,9 @@ import { DEVICE_INFO, DeviceInfo } from './device-info';
 export interface HubConnectionLike {
   /** Server-sent arguments arrive untyped; handlers narrow them themselves. */
   on(method: string, handler: (...args: unknown[]) => void): void;
+  /** The connection was lost; it's trying to get it back. */
+  onreconnecting(handler: () => void): void;
+  onreconnected(handler: () => void): void;
   start(): Promise<void>;
   stop(): Promise<void>;
 }
@@ -23,7 +26,11 @@ export const HUB_CONNECTION_FACTORY = new InjectionToken<HubConnectionFactory>('
     const signalR = await import('@microsoft/signalr');
     return new signalR.HubConnectionBuilder()
       .withUrl(url, { accessTokenFactory: accessToken })
-      .withAutomaticReconnect()
+      // Never gives up: a phone can be asleep for hours.
+      .withAutomaticReconnect({
+        nextRetryDelayInMilliseconds: ({ previousRetryCount }) =>
+          RECONNECT_DELAYS_MS[Math.min(previousRetryCount, RECONNECT_DELAYS_MS.length - 1)],
+      })
       // The hub is optional (see PlaybackSignals): failures are retried quietly instead of logged.
       .configureLogging(signalR.LogLevel.None)
       .build();
@@ -39,6 +46,25 @@ export const TABS_CHANNEL = new InjectionToken<BroadcastChannel | null>('TABS_CH
       : null,
 });
 
+/** What one of the user's devices tells the one that's playing to do. */
+export interface PlaybackControl {
+  action: 'play' | 'resume' | 'pause' | 'next' | 'previous' | 'seek' | 'shuffle' | 'repeat' | 'volume';
+  /** Seek: the position in milliseconds. Volume: 0–100. */
+  value?: number | null;
+  /** Next: a song further down the queue, instead of the next one. */
+  trackId?: string | null;
+  /** Play: what to play. */
+  target?: PlaybackControlTarget | null;
+}
+
+/** The same as what a device sends to start playing something itself. */
+export interface PlaybackControlTarget {
+  contextType: string;
+  contextExternalId: string | null;
+  startTrackId: string | null;
+  trackIds?: readonly string[] | null;
+}
+
 /** `started`: this tab plays now; `who`: is anyone playing?; `me`: the answer. */
 type TabMessage = 'started' | 'who' | 'me';
 /** Tabs answer at once, unless none of them plays. */
@@ -47,11 +73,13 @@ const TABS_ANSWER_MS = 300;
 const HUB_PATH = '/hubs/streaming';
 /** Waits before retrying a failed first connection (automatic reconnect only covers drops later on). */
 const RETRY_DELAYS_MS = [2_000, 10_000, 30_000];
+/** Waits before each try to get a lost connection back; the last one repeats. */
+const RECONNECT_DELAYS_MS = [0, 2_000, 10_000, 30_000];
 
 /**
  * Listens to the Streaming hub while signed in, which also makes this browser a device that
- * playback can move to. Playback still works without the connection; it only means this tab and
- * the user's other devices don't hear about each other.
+ * playback can move to and that the others can control. Playback still works without the
+ * connection; it only means this tab and the user's other devices don't hear about each other.
  */
 @Injectable({ providedIn: 'root' })
 export class PlaybackSignals {
@@ -64,8 +92,14 @@ export class PlaybackSignals {
   readonly stop = new Subject<'device' | 'tab'>();
   /** Playback was moved here from another device. */
   readonly start = new Subject<void>();
-  /** One of the user's devices came or went, or playback moved. */
+  /** Another device controls this one. Every tab hears it; the one that has the song does it. */
+  readonly control = new Subject<PlaybackControl>();
+  /** Another device plays something else (or differently) now, or the queue was changed there. */
+  readonly playbackChanged = new Subject<void>();
+  /** One of the user's devices came or went, or got louder, or playback moved. */
   readonly devicesChanged = new Subject<void>();
+  /** This browser is one of the user's devices now. */
+  readonly online = signal(false);
   /** Another tab wants to know if one plays: answer with `answerTab` if this one does. */
   readonly tabAsked = new Subject<void>();
 
@@ -140,9 +174,14 @@ export class PlaybackSignals {
       }
       connection.on('ReceiveStopPlayback', () => this.stop.next('device'));
       connection.on('ReceiveStartPlayback', () => this.start.next());
+      connection.on('ReceivePlaybackControl', (control) => this.control.next(control as PlaybackControl));
+      connection.on('ReceivePlaybackChanged', () => this.playbackChanged.next());
       connection.on('ReceiveDevicesChanged', () => this.devicesChanged.next());
+      connection.onreconnecting(() => this.online.set(false));
+      connection.onreconnected(() => this.online.set(true));
       this.connection = connection;
       await connection.start();
+      this.online.set(generation === this.generation);
     } catch {
       if (generation === this.generation && attempt < RETRY_DELAYS_MS.length) {
         this.connection = null;
@@ -155,6 +194,7 @@ export class PlaybackSignals {
     clearTimeout(this.retryTimer);
     const connection = this.connection;
     this.connection = null;
+    this.online.set(false);
     void connection?.stop().catch(() => undefined);
   }
 }

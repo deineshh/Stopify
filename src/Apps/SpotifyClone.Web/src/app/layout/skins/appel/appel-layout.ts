@@ -11,6 +11,7 @@ import { MobileNav, MobileNavTab } from '@layout/mobile-nav/mobile-nav';
 import { NowPlayingBar } from '@layout/now-playing-bar/now-playing-bar';
 import { LyricsPanel } from '@layout/lyrics-panel/lyrics-panel';
 import { QueuePanel } from '@layout/queue-panel/queue-panel';
+import { RemoteBar } from '@layout/remote-bar/remote-bar';
 import { setUpShell } from '@layout/player-integration/shell';
 import { AppelLogo } from './appel-logo';
 import { AppelPlayer } from './appel-player';
@@ -36,6 +37,7 @@ import { AppelSidebar } from './appel-sidebar';
     NowPlayingBar,
     LyricsPanel,
     QueuePanel,
+    RemoteBar,
     AppelLogo,
     AppelPlayer,
     AppelSidebar,

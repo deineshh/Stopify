@@ -353,6 +353,31 @@
   flex: 1;
 }
 
+.full-screen-player__device-btn {
+  gap: 8px;
+  min-width: 0;
+}
+
+.full-screen-player__device {
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.full-screen-player__remote-volume {
+  align-items: center;
+  color: var(--color-text-muted);
+  display: flex;
+  gap: 12px;
+
+  app-range-slider {
+    align-items: center;
+    display: flex;
+    flex: 1;
+  }
+}
+
 // ---------------------------------------------------------------- phones: the expanded player
 
 @include bp.mobile {

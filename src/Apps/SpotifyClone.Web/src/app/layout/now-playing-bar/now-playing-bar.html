@@ -42,6 +42,10 @@
           }
         }
       </p>
+      @if (player.remoteDevice(); as device) {
+        <!-- Mini player (phones only): instead of the artists. The desktop has the remote bar. -->
+        <p class="now-playing-bar__device">Playing on {{ device.name }}</p>
+      }
     </div>
     @let liked = likedSongs.isLiked(track.id);
     <button
@@ -205,6 +209,7 @@
       type="button"
       [title]="player.muted() ? 'Unmute' : 'Mute'"
       [attr.aria-pressed]="player.muted()"
+      [disabled]="!player.canSetVolume()"
       (click)="player.toggleMute()"
     >
       <span class="now-playing-bar__mute-icon now-playing-bar__btns-section--icon">
@@ -215,6 +220,7 @@
       <app-range-slider
         label="Change volume"
         [value]="player.effectiveVolume()"
+        [disabled]="!player.canSetVolume()"
         (valueChange)="player.setVolume($event)"
       />
     </div>

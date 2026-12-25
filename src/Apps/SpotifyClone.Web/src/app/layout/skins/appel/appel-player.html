@@ -109,12 +109,15 @@
   >
     <fa-icon [icon]="['fas', 'list-ul']" />
   </button>
+  <button appDevicePicker class="ap-player__btn ap-player__btn--small">
+    <fa-icon [icon]="['fas', 'computer']" />
+  </button>
   <div class="ap-player__volume">
-    <button class="ap-player__btn ap-player__btn--small" type="button" [title]="player.effectiveVolume() === 0 ? 'Unmute' : 'Mute'" (click)="player.toggleMute()">
+    <button class="ap-player__btn ap-player__btn--small" type="button" [title]="player.effectiveVolume() === 0 ? 'Unmute' : 'Mute'" [disabled]="!player.canSetVolume()" (click)="player.toggleMute()">
       <fa-icon [icon]="['fas', volumeIcon()]" />
     </button>
     <div class="ap-player__volume-slider">
-      <app-range-slider label="Change volume" [value]="player.effectiveVolume()" (valueChange)="player.setVolume($event)" />
+      <app-range-slider label="Change volume" [value]="player.effectiveVolume()" [disabled]="!player.canSetVolume()" (valueChange)="player.setVolume($event)" />
     </div>
   </div>
 </div>

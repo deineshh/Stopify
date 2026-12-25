@@ -23,6 +23,7 @@
   <app-mobile-nav [tabs]="tabs" />
 } @else {
   <app-youtune-player-bar [expanded]="playerPage()" (toggleExpanded)="playerPage.set(!playerPage())" />
+  <app-remote-bar />
 }
 
 @if (layout.fullScreenPlayer()) {

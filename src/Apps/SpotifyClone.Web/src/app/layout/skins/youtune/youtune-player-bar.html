@@ -71,12 +71,15 @@
 </div>
 
 <div class="yt-bar__options">
+  <button appDevicePicker class="yt-bar__btn">
+    <fa-icon [icon]="['fas', 'computer']" />
+  </button>
   <div class="yt-bar__volume">
-    <button class="yt-bar__btn" type="button" [title]="player.effectiveVolume() === 0 ? 'Unmute' : 'Mute'" (click)="player.toggleMute()">
+    <button class="yt-bar__btn" type="button" [title]="player.effectiveVolume() === 0 ? 'Unmute' : 'Mute'" [disabled]="!player.canSetVolume()" (click)="player.toggleMute()">
       <fa-icon [icon]="['fas', volumeIcon()]" />
     </button>
     <div class="yt-bar__volume-slider">
-      <app-range-slider label="Change volume" [value]="player.effectiveVolume()" (valueChange)="player.setVolume($event)" />
+      <app-range-slider label="Change volume" [value]="player.effectiveVolume()" [disabled]="!player.canSetVolume()" (valueChange)="player.setVolume($event)" />
     </div>
   </div>
   <button

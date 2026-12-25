@@ -31,6 +31,17 @@ html[data-skin='appel'] {
     }
   }
 
+  // A small pill above the player.
+  .remote-bar__btn {
+    border-radius: 999px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+    font-size: 0.75rem;
+    justify-content: center;
+    margin: 0;
+    padding: 4px 14px;
+    width: 100%;
+  }
+
   // ------------------------------------------------------------ Home
 
   // A large "Home" title and shelves; no filter chips or shortcut tiles (Apple Music's Home).

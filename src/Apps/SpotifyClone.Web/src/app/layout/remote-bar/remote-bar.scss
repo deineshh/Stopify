@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+
+.remote-bar__btn {
+  align-items: center;
+  background-color: var(--color-accent);
+  border-radius: 4px;
+  box-sizing: border-box;
+  color: var(--color-on-accent);
+  display: flex;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  gap: 8px;
+  justify-content: flex-end;
+  margin: 0 8px 8px;
+  padding: 4px 16px;
+  width: calc(100% - 16px);
+}
+
+.remote-bar__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

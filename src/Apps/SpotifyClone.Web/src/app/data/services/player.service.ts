@@ -1,17 +1,30 @@
 import { DestroyRef, Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
-import { EMPTY, Observable, Subscription, catchError, interval, map, of, switchMap, tap, throwError } from 'rxjs';
+import {
+  EMPTY,
+  Observable,
+  Subject,
+  Subscription,
+  catchError,
+  debounceTime,
+  interval,
+  map,
+  of,
+  switchMap,
+  tap,
+  throwError,
+} from 'rxjs';
 import { toApiError } from '@core/api/api-error';
 import { AuthStore } from '@core/auth/auth.store';
 import { ToastService } from '@core/notifications/toast.service';
 import { AudioEngine } from '@core/playback/audio-engine';
 import { DEVICE_ID } from '@core/playback/device-id';
-import { PlaybackSignals } from '@core/playback/playback-signals';
+import { PlaybackControl, PlaybackControlTarget, PlaybackSignals } from '@core/playback/playback-signals';
 import { CatalogApi } from '../api/catalog-api';
 import { MixesApi } from '../api/mixes-api';
 import { PlaybackApi } from '../api/playback-api';
-import { DeviceDto, PlaybackSessionDto, PlaybackStreamDto } from '../api/playback.dtos';
+import { DeviceDto, PlaybackSessionDto, PlaybackStreamDto, StartPlaybackRequestDto } from '../api/playback.dtos';
 import { Track } from '../models/catalog.models';
 import {
   COLLECTION_KINDS,
@@ -20,12 +33,15 @@ import {
   PlaybackTarget,
   RepeatMode,
 } from '../models/player.models';
+import { RemotePlayback } from './remote-playback.service';
 import { TrackLookup } from './track-lookup.service';
 
 /** How often progress is reported while playing, so another device can pick up where this one was. */
 const SYNC_INTERVAL_MS = 10_000;
 /** "Previous" restarts the song instead once it has played this long (like Spotify). */
 const RESTART_THRESHOLD_SECONDS = 3;
+/** The other devices hear about the volume once the slider rests. */
+const VOLUME_REPORT_DELAY_MS = 300;
 /** As many as the API queues when an artist, a genre or a mood is played. */
 const MAX_TOP_TRACKS = 100;
 const VOLUME_KEY = 'stopify.volume';
@@ -36,6 +52,9 @@ const NO_STREAM: PlaybackStreamDto = { hlsUrl: null, dashUrl: null, startPositio
  * The player. The playback session (current track, queue, shuffle, repeat, active device) lives
  * on the server; this service sends every control there and plays the HLS stream it hands back
  * through `AudioEngine`. Guests are sent to log in when they press play.
+ *
+ * While another of the user's devices plays, it shows what's playing there and the controls work
+ * on that device (`RemotePlayback`).
  */
 @Injectable({ providedIn: 'root' })
 export class PlayerService {
@@ -49,13 +68,16 @@ export class PlayerService {
   private readonly toast = inject(ToastService);
   private readonly deviceId = inject(DEVICE_ID);
   private readonly signals = inject(PlaybackSignals);
+  private readonly remote = inject(RemotePlayback);
 
   /** The current song; null until something has been played (or a session restored). */
   readonly track = signal<Track | null>(null);
   readonly context = signal<PlaybackContextRef | null>(null, { equal: isSameContext });
 
-  readonly isPlaying = this.engine.playing.asReadonly();
-  readonly isBuffering = this.engine.buffering.asReadonly();
+  /** The device it plays on and that the controls work on, if it's another one. */
+  readonly remoteDevice = this.remote.device.asReadonly();
+  readonly isPlaying = computed(() => (this.remoteDevice() ? this.remote.isPlaying() : this.engine.playing()));
+  readonly isBuffering = computed(() => !this.remoteDevice() && this.engine.buffering());
   /** Shuffle as the user set it: the session's, or a choice for the next play when there is none yet. */
   readonly shuffle = signal(false);
   /** The session's shuffle on the server; null while there's no session (a new one starts unshuffled). */
@@ -68,8 +90,15 @@ export class PlayerService {
 
   /** 0–100. */
   readonly volume = signal(readStoredVolume());
-  readonly muted = signal(false);
-  readonly effectiveVolume = computed(() => (this.muted() ? 0 : this.volume()));
+  private readonly mutedHere = signal(false);
+  private readonly volumeHere = computed(() => (this.mutedHere() ? 0 : this.volume()));
+  /** The other device's while one plays. */
+  readonly effectiveVolume = computed(() => (this.remoteDevice() ? (this.remote.volume() ?? 100) : this.volumeHere()));
+  readonly muted = computed(() => (this.remoteDevice() ? this.effectiveVolume() === 0 : this.mutedHere()));
+  /** An iPhone that's controlled from here only changes it with its buttons. */
+  readonly canSetVolume = computed(() => !this.remoteDevice() || this.remote.volume() !== null);
+  /** What the other device goes back to when it's unmuted. */
+  private remoteVolumeBefore = 50;
 
   /** Where a restored session stopped, until its stream is loaded. */
   private readonly restoredPosition = signal(0);
@@ -77,15 +106,22 @@ export class PlayerService {
   private sessionPosition = 0;
   /** Another device or tab plays the session now; this one's song and position are old. */
   private movedAway = false;
+  /** This tab has played the session. */
+  private started = false;
   /** Slider position (0–100) while the user drags it. */
   private readonly scrubbing = signal<number | null>(null);
 
   /** The stream's length, rounded: AAC encoding makes it a few ms shorter than the catalog's (2:26.98 → 2:27). */
-  readonly durationSeconds = computed(() => Math.round(this.engine.duration()) || this.track()?.durationSeconds || 0);
+  readonly durationSeconds = computed(
+    () => (this.remoteDevice() ? 0 : Math.round(this.engine.duration())) || this.track()?.durationSeconds || 0,
+  );
   readonly positionSeconds = computed(() => {
     const scrub = this.scrubbing();
     if (scrub !== null) {
       return (scrub / 100) * this.durationSeconds();
+    }
+    if (this.remoteDevice()) {
+      return Math.min(this.remote.positionSeconds(), this.durationSeconds() || Infinity);
     }
     return this.engine.hasSource() ? this.engine.currentTime() : this.restoredPosition();
   });
@@ -99,8 +135,14 @@ export class PlayerService {
 
   constructor() {
     effect(() => {
-      this.engine.setVolume(this.effectiveVolume() / 100);
+      this.engine.setVolume(this.volumeHere() / 100);
       store(VOLUME_KEY, String(this.volume()));
+    });
+    const volumeReports = new Subject<number>();
+    effect(() => {
+      if (this.signals.online() && untracked(() => this.engine.canSetVolume())) {
+        volumeReports.next(this.volumeHere());
+      }
     });
     effect(() => store(AUTOPLAY_KEY, String(this.autoplay())));
 
@@ -111,7 +153,7 @@ export class PlayerService {
     });
 
     effect(() => {
-      if (this.isPlaying()) {
+      if (this.engine.playing()) {
         untracked(() => this.signals.announcePlaying());
       }
     });
@@ -127,14 +169,24 @@ export class PlayerService {
       this.signals.stop.subscribe((by) => this.onMovedAway(by)),
       this.signals.start.subscribe(() => this.playHere()),
       this.signals.tabAsked.subscribe(() => {
-        if (this.isPlaying()) {
+        if (this.engine.playing()) {
           this.signals.answerTab();
         }
       }),
+      this.signals.control.subscribe((control) => this.onControl(control)),
+      this.signals.playbackChanged.subscribe(() => this.queueRevision.update((revision) => revision + 1)),
+      this.remote.changed.subscribe((session) => this.showRemote(session)),
+      this.remote.ended.subscribe((position) => this.onRemoteEnded(position)),
+      volumeReports
+        .pipe(
+          debounceTime(VOLUME_REPORT_DELAY_MS),
+          switchMap((volume) => this.api.reportVolume(this.deviceId, volume).pipe(catchError(() => EMPTY))),
+        )
+        .subscribe(),
     ];
     const browser = isPlatformBrowser(inject(PLATFORM_ID));
     const sync = (browser ? interval(SYNC_INTERVAL_MS) : EMPTY).subscribe(() => {
-      if (this.isPlaying()) {
+      if (this.engine.playing()) {
         this.api.sync(this.deviceId, this.engine.currentTime() * 1000).subscribe({ error: () => undefined });
       }
     });
@@ -181,6 +233,10 @@ export class PlayerService {
       void this.router.navigate(['/login'], { queryParams: { redirect: this.router.url } });
       return;
     }
+    if (this.remoteDevice()) {
+      this.remote.send({ action: 'play', target: toRequest(target) });
+      return;
+    }
     this.run(
       this.withStart(target).pipe(
         switchMap((start) => this.start(start)),
@@ -197,7 +253,9 @@ export class PlayerService {
     if (!track) {
       return;
     }
-    if (this.isPlaying()) {
+    if (this.remoteDevice()) {
+      this.remote.togglePlay();
+    } else if (this.isPlaying()) {
       this.engine.pause();
       // Pause doesn't carry a position, so record it first.
       this.api
@@ -220,14 +278,13 @@ export class PlayerService {
       this.playHere();
       return;
     }
-    const position = this.isPlaying()
+    const position = this.engine.playing()
       ? this.api.sync(this.deviceId, this.engine.currentTime() * 1000).pipe(catchError(() => of(null)))
       : of(null);
     position.pipe(switchMap(() => this.api.transfer(this.deviceId, device.id))).subscribe({
       next: () => {
         this.movedAway = true;
         this.engine.pause();
-        this.toast.show(`Playing on ${device.name}.`);
       },
       error: (error: unknown) => this.toast.show(transferErrorMessage(error)),
     });
@@ -236,7 +293,7 @@ export class PlayerService {
   /** Plays songs similar to `track` after it. If it's playing already, it just goes on. */
   startRadio(track: Track): void {
     const radio = { kind: 'radio', id: track.id, trackId: track.id } as const;
-    if (this.track()?.id !== track.id || !this.engine.hasSource()) {
+    if (this.remoteDevice() || this.track()?.id !== track.id || !this.engine.hasSource()) {
       this.play(radio);
       return;
     }
@@ -257,18 +314,28 @@ export class PlayerService {
   }
 
   next(): void {
-    if (this.track()) {
+    if (this.remoteDevice()) {
+      this.remote.send({ action: 'next' });
+    } else if (this.track()) {
       this.run(this.onThisDevice(() => this.api.next(this.deviceId)), { whenEmpty: () => this.playSimilar() });
     }
   }
 
   /** Jumps ahead to a song in the queue; the ones before it are skipped. */
-  skipTo(track: Track): void {
-    this.run(this.onThisDevice(() => this.api.next(this.deviceId, track.id)));
+  skipTo({ id }: Pick<Track, 'id'>): void {
+    if (this.remoteDevice()) {
+      this.remote.send({ action: 'next', trackId: id });
+      return;
+    }
+    this.run(this.onThisDevice(() => this.api.next(this.deviceId, id)));
   }
 
   previous(): void {
     if (!this.track()) {
+      return;
+    }
+    if (this.remoteDevice()) {
+      this.remote.send({ action: 'previous' });
       return;
     }
     if (this.positionSeconds() > RESTART_THRESHOLD_SECONDS || !this.engine.hasSource()) {
@@ -298,6 +365,10 @@ export class PlayerService {
       this.shuffle.update((on) => !on);
       return;
     }
+    if (this.remoteDevice()) {
+      this.remote.send({ action: 'shuffle' });
+      return;
+    }
     this.onThisDevice(() => this.api.toggleShuffle(this.deviceId)).subscribe({
       next: (on) => {
         this.serverShuffle = on;
@@ -308,7 +379,9 @@ export class PlayerService {
   }
 
   cycleRepeat(): void {
-    if (this.track()) {
+    if (this.remoteDevice()) {
+      this.remote.send({ action: 'repeat' });
+    } else if (this.track()) {
       this.onThisDevice(() => this.api.toggleRepeat(this.deviceId)).subscribe({
         next: (mode) => this.repeat.set(toRepeatMode(mode)),
         error: () => this.toast.show("Couldn't change repeat."),
@@ -389,17 +462,103 @@ export class PlayerService {
   }
 
   toggleMute(): void {
-    this.muted.update((muted) => !muted);
+    if (!this.remoteDevice()) {
+      this.mutedHere.update((muted) => !muted);
+    } else if (this.muted()) {
+      this.setVolume(this.remoteVolumeBefore);
+    } else {
+      this.remoteVolumeBefore = this.effectiveVolume();
+      this.setVolume(0);
+    }
   }
 
   setVolume(percent: number): void {
-    this.volume.set(percent);
-    this.muted.set(percent === 0);
+    if (!this.remoteDevice()) {
+      this.volume.set(percent);
+      this.mutedHere.set(percent === 0);
+    } else if (this.canSetVolume()) {
+      this.remote.setVolume(percent);
+    }
+  }
+
+  // ---------------------------------------------------------------- another device
+
+  /** Another device controls this one: does the same as when it's used directly. */
+  private onControl({ action, value, trackId, target }: PlaybackControl): void {
+    // Another tab has the session.
+    if (!this.started || this.movedAway) {
+      return;
+    }
+    switch (action) {
+      case 'play':
+        this.playFor(target);
+        break;
+      case 'resume':
+        this.resume();
+        break;
+      case 'pause':
+        this.pause();
+        break;
+      case 'next':
+        if (trackId) {
+          this.skipTo({ id: trackId });
+        } else {
+          this.next();
+        }
+        break;
+      case 'previous':
+        this.previous();
+        break;
+      case 'seek':
+        this.seekTo((value ?? 0) / 1000);
+        break;
+      case 'shuffle':
+        this.toggleShuffle();
+        break;
+      case 'repeat':
+        this.cycleRepeat();
+        break;
+      case 'volume':
+        this.setVolume(value ?? 0);
+        break;
+    }
+  }
+
+  private playFor(request: PlaybackControlTarget | null | undefined): void {
+    const target = request ? toTarget(request) : null;
+    const track = this.track();
+    if (target?.kind === 'radio' && track && target.trackId === track.id) {
+      // The song goes on.
+      this.startRadio(track);
+    } else if (target) {
+      this.play(target);
+    }
+  }
+
+  private showRemote(session: PlaybackSessionDto): void {
+    this.engine.stop();
+    this.movedAway = true;
+    if (session.trackId) {
+      this.applySettings(session, session.trackId);
+      this.showTrack(session.trackId);
+    }
+  }
+
+  /** Like a restored session: pressing play goes on with it here. */
+  private onRemoteEnded(position: number): void {
+    this.movedAway = false;
+    this.started = false;
+    this.sessionPosition = position;
+    this.restoredPosition.set(position);
   }
 
   // ---------------------------------------------------------------- internals
 
   private seekTo(seconds: number): void {
+    if (this.remoteDevice()) {
+      this.remote.seek(seconds);
+      return;
+    }
     if (!this.engine.hasSource()) {
       this.restoredPosition.set(seconds);
       return;
@@ -471,7 +630,7 @@ export class PlayerService {
    */
   private onMovedAway(by: 'device' | 'tab'): void {
     this.movedAway = !!this.track();
-    if (!this.isPlaying()) {
+    if (!this.engine.playing()) {
       return;
     }
     this.engine.pause();
@@ -514,12 +673,18 @@ export class PlayerService {
   }
 
   private startStream(trackId: string, url: string, startSeconds: number, autoplay = true): void {
+    this.remote.leave();
     this.movedAway = false;
+    this.started = true;
     this.restoredPosition.set(0);
+    this.showTrack(trackId);
+    void this.engine.load(url, startSeconds, autoplay);
+  }
+
+  private showTrack(trackId: string): void {
     if (this.track()?.id !== trackId) {
       this.lookup.track(trackId).subscribe((track) => this.track.set(track));
     }
-    void this.engine.load(url, startSeconds, autoplay);
   }
 
   /**
@@ -563,14 +728,7 @@ export class PlayerService {
   }
 
   private start(target: PlaybackTarget): Observable<PlaybackStreamDto> {
-    return this.api.play({
-      deviceId: this.deviceId,
-      contextType: target.kind,
-      startTrackId: target.trackId ?? null,
-      ...(target.kind === 'search'
-        ? { contextExternalId: null, trackIds: target.trackIds }
-        : { contextExternalId: target.id }),
-    });
+    return this.api.play({ deviceId: this.deviceId, ...toRequest(target) });
   }
 
   /**
@@ -664,6 +822,10 @@ export class PlayerService {
       this.context.set(contextExternalId ? { kind, id: contextExternalId } : null);
       return;
     }
+    const current = this.context();
+    if (kind === 'search' && current?.kind === 'search' && current.trackIds.includes(trackId)) {
+      return;
+    }
     this.context.set(null);
     if (kind === 'search') {
       // The session doesn't say what the search found, but what's left of it is in the queue.
@@ -693,7 +855,28 @@ export class PlayerService {
     this.repeat.set('off');
     this.restoredPosition.set(0);
     this.movedAway = false;
+    this.started = false;
   }
+}
+
+/** What to send to play it; `toTarget` is the way back. */
+function toRequest(target: PlaybackTarget): Omit<StartPlaybackRequestDto, 'deviceId'> {
+  return {
+    contextType: target.kind,
+    startTrackId: target.trackId ?? null,
+    ...(target.kind === 'search'
+      ? { contextExternalId: null, trackIds: target.trackIds }
+      : { contextExternalId: target.id }),
+  };
+}
+
+function toTarget({ contextType, contextExternalId, startTrackId, trackIds }: PlaybackControlTarget): PlaybackTarget | null {
+  if (contextType === 'search') {
+    return startTrackId ? { kind: 'search', trackIds: trackIds ?? [startTrackId], trackId: startTrackId } : null;
+  }
+  return isCollectionKind(contextType) && contextExternalId
+    ? { kind: contextType, id: contextExternalId, trackId: startTrackId ?? undefined }
+    : null;
 }
 
 function isCollectionKind(kind: string): kind is CollectionKind {

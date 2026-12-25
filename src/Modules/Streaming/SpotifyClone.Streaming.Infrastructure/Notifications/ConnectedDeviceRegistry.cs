@@ -50,6 +50,24 @@ public sealed class ConnectedDeviceRegistry : IConnectedDeviceRegistry
         }
     }
 
+    public bool SetVolume(UserId userId, DeviceId deviceId, int volume)
+    {
+        if (GetAllByUserId(userId).FirstOrDefault(d => d.Id == deviceId.Value) is not { } device ||
+            device.Volume == volume)
+        {
+            return false;
+        }
+
+        _connections.AddOrUpdate(
+            userId,
+            [],
+            (_, connections) => connections.ConvertAll(c => c.Device.Id == deviceId.Value
+                ? c with { Device = c.Device with { Volume = volume } }
+                : c));
+
+        return true;
+    }
+
     private ImmutableList<DeviceConnection> GetConnections(UserId userId)
         => _connections.GetValueOrDefault(userId, []);
 

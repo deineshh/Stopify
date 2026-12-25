@@ -59,12 +59,15 @@ public sealed class PlaybackSession
         var queue = new PlaybackQueue(PlaybackQueueId.New(), [], [], [], []);
         TrackId firstTrackId = queue.Replace(trackList, startTrackId, isShuffled: false);
 
-        return new PlaybackSession(
+        var session = new PlaybackSession(
             id, userId, firstTrackId, deviceId, context, 0, true, false,
             PlaybackRepeatMode.Off,
             nowUtc.ToUniversalTime(),
             listenedMs: 0,
             queue);
+        session.MarkAsChanged();
+
+        return session;
     }
 
     public void StartNewPlayback(
@@ -101,6 +104,7 @@ public sealed class PlaybackSession
         IsPlaying = true;
         UpdatedAtUtc = nowUtc.ToUniversalTime();
         ListenedMs = 0;
+        MarkAsChanged();
     }
 
     public void Resume(DeviceId deviceId)
@@ -114,6 +118,7 @@ public sealed class PlaybackSession
 
         IsPlaying = true;
         UpdatedAtUtc = DateTimeOffset.UtcNow.ToUniversalTime();
+        MarkAsChanged();
     }
 
     public void Pause(DeviceId deviceId)
@@ -129,6 +134,7 @@ public sealed class PlaybackSession
 
         IsPlaying = false;
         UpdatedAtUtc = DateTimeOffset.UtcNow.ToUniversalTime();
+        MarkAsChanged();
     }
 
     /// <summary>
@@ -145,6 +151,7 @@ public sealed class PlaybackSession
         DeviceId = deviceId;
         IsPlaying = true;
         UpdatedAtUtc = nowUtc.ToUniversalTime();
+        MarkAsChanged();
     }
 
     public void SyncPosition(int positionMs, DeviceId deviceId)
@@ -171,6 +178,7 @@ public sealed class PlaybackSession
 
         CurrentPositionMs = positionMs;
         UpdatedAtUtc = DateTimeOffset.UtcNow;
+        MarkAsChanged();
 
         // Starting the track over can count again.
         if (positionMs == 0)
@@ -278,6 +286,7 @@ public sealed class PlaybackSession
         }
 
         IsShuffled = !IsShuffled;
+        MarkAsChanged();
     }
 
     public void ToggleRepeatMode(DeviceId deviceId)
@@ -288,13 +297,25 @@ public sealed class PlaybackSession
         }
 
         RepeatMode = RepeatMode.Next();
+        MarkAsChanged();
     }
 
     public void AddTrackToQueue(TrackId trackId)
-        => Queue.Enqueue(trackId);
+    {
+        Queue.Enqueue(trackId);
+        RaiseDomainEvent(new PlaybackQueueChangedDomainEvent(UserId));
+    }
 
     public bool RemoveTrackFromQueue(TrackId trackId)
-        => Queue.Delete(trackId);
+    {
+        if (!Queue.Delete(trackId))
+        {
+            return false;
+        }
+
+        RaiseDomainEvent(new PlaybackQueueChangedDomainEvent(UserId));
+        return true;
+    }
 
     /// <summary>Stops on the current track (back at its start), e.g. when nothing playable is left.</summary>
     public void Stop()
@@ -305,6 +326,7 @@ public sealed class PlaybackSession
         IsPlaying = false;
         UpdatedAtUtc = DateTimeOffset.UtcNow;
         ListenedMs = 0;
+        MarkAsChanged();
     }
 
     internal void SkipTo(TrackId trackId)
@@ -316,6 +338,7 @@ public sealed class PlaybackSession
         IsPlaying = true;
         UpdatedAtUtc = DateTimeOffset.UtcNow;
         ListenedMs = 0;
+        MarkAsChanged();
     }
 
     /// <summary>Call it before anything else changes: it's about the track that has been playing until now.</summary>
@@ -364,6 +387,16 @@ public sealed class PlaybackSession
 
         DeviceId = deviceId;
         UpdatedAtUtc = DateTimeOffset.UtcNow.ToUniversalTime();
+        MarkAsChanged();
+    }
+
+    /// <summary>The user's other devices show what plays, so they get to know. Once is enough.</summary>
+    private void MarkAsChanged()
+    {
+        if (!DomainEvents.OfType<PlaybackChangedDomainEvent>().Any())
+        {
+            RaiseDomainEvent(new PlaybackChangedDomainEvent(UserId, DeviceId));
+        }
     }
 
     public PlaybackSessionSnapshot ToSnapshot()

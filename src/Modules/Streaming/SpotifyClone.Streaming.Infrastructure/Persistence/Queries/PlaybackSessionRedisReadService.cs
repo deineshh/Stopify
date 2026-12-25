@@ -57,7 +57,8 @@ internal sealed class PlaybackSessionRedisReadService
             snapshot.IsPlaying,
             snapshot.IsShuffled,
             ((PlaybackRepeatMode)snapshot.RepeatMode).ToString(),
-            snapshot.UpdatedAtUtc);
+            snapshot.UpdatedAtUtc,
+            Math.Max(0, (int)(DateTimeOffset.UtcNow - snapshot.UpdatedAtUtc).TotalMilliseconds));
     }
 
     public async Task<IEnumerable<Guid>> GetQueue(

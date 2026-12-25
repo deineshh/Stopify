@@ -117,6 +117,11 @@ export class AudioEngine {
     this.audio?.pause();
   }
 
+  /** Seconds. `currentTime` only follows about four times a second. */
+  position(): number {
+    return this.audio && this.hasSource() ? this.audio.currentTime : this.currentTime();
+  }
+
   seek(seconds: number): void {
     if (this.audio && this.hasSource()) {
       this.audio.currentTime = seconds;

@@ -1,0 +1,80 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lyrics-sync__lines {
+  background-color: var(--color-raised);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: min(44vh, 400px);
+  list-style: none;
+  overflow-y: auto;
+  // So that the first and the last line can be in the middle too.
+  padding-block: min(20vh, 180px);
+}
+
+.lyrics-sync__line {
+  color: var(--color-text-muted);
+  display: flex;
+  gap: 12px;
+  padding: 0 16px;
+}
+
+.lyrics-sync__line.next {
+  color: var(--color-text);
+  font-size: 1.125rem;
+  font-weight: bold;
+}
+
+.lyrics-sync__time {
+  color: var(--color-text-muted);
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: normal;
+  line-height: 1.5rem;
+  text-align: end;
+  width: 2.5em;
+}
+
+.lyrics-sync__text {
+  line-height: 1.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lyrics-sync__below {
+  align-items: baseline;
+  color: var(--color-text-muted);
+  display: flex;
+  font-size: 0.8125rem;
+  justify-content: space-between;
+  margin-top: -8px;
+}
+
+.lyrics-sync__action {
+  color: var(--color-text);
+  font-weight: bold;
+  text-decoration: underline;
+}
+
+.lyrics-sync__action:disabled {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+// It's pressed again and again, so it doesn't move and isn't zoomed into.
+.lyrics-sync__main {
+  min-width: 200px;
+  text-align: center;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.lyrics-sync__main.dialog__btn:hover {
+  transform: none;
+}

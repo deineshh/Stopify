@@ -22,6 +22,7 @@ export class FakeAudioEngine {
   });
   readonly play = vi.fn(async () => this.playing.set(this.hasSource()));
   readonly pause = vi.fn(() => this.playing.set(false));
+  readonly position = () => this.currentTime();
   readonly seek = vi.fn((seconds: number) => this.currentTime.set(seconds));
   readonly canSetVolume = vi.fn(() => true);
   readonly setVolume = vi.fn((volume: number) => (this.volume = volume));

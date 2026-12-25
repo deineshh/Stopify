@@ -452,6 +452,11 @@ export class PlayerService {
     });
   }
 
+  /** Where the song is right now, in seconds: `positionSeconds` can be a quarter of a second behind. */
+  currentPosition(): number {
+    return this.remoteDevice() || !this.engine.hasSource() ? this.positionSeconds() : this.engine.position();
+  }
+
   /** Media keys and shortcuts: seek by an offset (seconds, may be negative), within the song. */
   seekBy(deltaSeconds: number): void {
     if (!this.track()) {

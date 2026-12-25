@@ -33,6 +33,10 @@ partial class PlaylistsAppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("track_id");
 
+                b.Property<DateTimeOffset>("AddedAtUtc")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("added_at_utc");
+
                 b.Property<Guid>("CreatorId")
                     .HasColumnType("uuid")
                     .HasColumnName("creator_id");

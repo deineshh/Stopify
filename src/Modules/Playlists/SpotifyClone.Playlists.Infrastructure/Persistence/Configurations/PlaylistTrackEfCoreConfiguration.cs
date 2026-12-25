@@ -36,5 +36,9 @@ internal sealed class PlaylistTrackEfCoreConfiguration : IEntityTypeConfiguratio
             .IsUnique();
 
         builder.HasIndex(nameof(PlaylistTrack.Id), nameof(PlaylistTrack.PlaylistId)).IsUnique();
+
+        builder.Property(x => x.AddedAtUtc)
+            .HasColumnName("added_at_utc")
+            .IsRequired();
     }
 }

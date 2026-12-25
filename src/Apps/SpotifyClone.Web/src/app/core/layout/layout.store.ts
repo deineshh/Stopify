@@ -2,7 +2,7 @@ import { Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } 
 import { isPlatformBrowser } from '@angular/common';
 import { ViewportService } from './viewport.service';
 
-export type RightPanel = 'now-playing' | 'queue' | 'lyrics';
+export type RightPanel = 'now-playing' | 'queue' | 'lyrics' | 'friends';
 
 export const LIBRARY_WIDTH = {
   collapsed: 72,

@@ -27,7 +27,7 @@
   @if (layout.isRightPanelVisible()) {
     <section
       class="right-sidebar__group main-section sidebar-group"
-      aria-label="Now Playing panel"
+      [attr.aria-label]="layout.rightPanel() === 'friends' ? 'Friend Activity panel' : 'Now Playing panel'"
       [style.width.px]="layout.rightPanelWidth()"
     >
       <app-resize-handle
@@ -43,6 +43,9 @@
           }
           @case ('queue') {
             <app-queue-panel />
+          }
+          @case ('friends') {
+            <app-friends-panel />
           }
           @case ('lyrics') {
             <!-- Stopify shows lyrics in the main view; this one was opened in another skin. -->

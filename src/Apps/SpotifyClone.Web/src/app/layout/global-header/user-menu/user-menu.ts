@@ -15,7 +15,10 @@ import { InstallApp } from '@core/install/install-app';
 import { SkinId } from '@core/appearance/skins';
 import { WhatsNew } from '@data/services/whats-new.service';
 
-/** Avatar button with the account menu (Profile, What's New, Settings, Install app, Skin, Theme, Log out). */
+/**
+ * Avatar button with the account menu (Profile, What's New, Friend Activity, Settings, Install app,
+ * Skin, Theme, Log out).
+ */
 @Component({
   selector: 'app-user-menu',
   imports: [RouterLink, FaIconComponent],

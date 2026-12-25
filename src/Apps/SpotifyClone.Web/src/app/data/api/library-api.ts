@@ -4,7 +4,13 @@ import { Observable, map } from 'rxjs';
 import { injectApiUrl } from '@core/api/api.config';
 import { Page, PageRequest, pageParams, toPage } from '@core/api/pagination';
 import { AlbumSummaryDto } from './catalog.dtos';
-import { FollowedArtistDto, FollowedUserDto, SavedAlbumDto, SavedPlaylistDto } from './library.dtos';
+import {
+  FollowedArtistDto,
+  FollowedUserActivityDto,
+  FollowedUserDto,
+  SavedAlbumDto,
+  SavedPlaylistDto,
+} from './library.dtos';
 
 /**
  * Typed client for the Library module (`/me/albums`, `/me/playlists/saved`, `/me/following`).
@@ -64,6 +70,11 @@ export class LibraryApi {
 
   followers(userId: string, page: PageRequest = {}): Observable<Page<FollowedUserDto>> {
     return this.list<FollowedUserDto>(`/users/${encodeURIComponent(userId)}/followers`, page);
+  }
+
+  /** Only of those who share it, who is listening first. */
+  followedUsersActivity(): Observable<FollowedUserActivityDto[]> {
+    return this.http.get<FollowedUserActivityDto[]>(this.url('/me/following/users/activity'));
   }
 
   followUser(userId: string): Observable<void> {

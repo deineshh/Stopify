@@ -93,4 +93,6 @@ export interface CurrentUser {
   gender: GenderValue;
   birthDateUtc: string | null;
   avatar: ImageMetadata | null;
+  /** The people who follow them see what they listen to. */
+  sharesListeningActivity: boolean;
 }

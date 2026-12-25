@@ -33,11 +33,12 @@ describe('UserMenu', () => {
     trigger.click();
     fixture.detectChanges();
     expect(trigger.getAttribute('aria-expanded')).toBe('true');
-    // Profile, What's New, Settings, Skin, Theme, Log out.
-    expect(el.querySelectorAll('[role="menuitem"]').length).toBe(6);
+    // Profile, What's New, Friend Activity, Settings, Skin, Theme, Log out.
+    expect(el.querySelectorAll('[role="menuitem"]').length).toBe(7);
     expect([...el.querySelectorAll('a[role="menuitem"]')].map((a) => a.getAttribute('href'))).toEqual([
       '/user/u1',
       '/whats-new',
+      '/friends',
       '/settings',
     ]);
   });

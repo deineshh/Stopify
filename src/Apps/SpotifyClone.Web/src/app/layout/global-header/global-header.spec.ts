@@ -1,6 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { LayoutStore } from '@core/layout/layout.store';
 import { GlobalHeader } from './global-header';
 import { provideTestDefaults } from '../../testing/test-providers';
 import { mockAuthStore } from '../../testing/auth-store.mock';
@@ -46,6 +47,20 @@ describe('GlobalHeader', () => {
     expect(el.querySelector('.global-header__guest-group')).toBeNull();
     expect(el.querySelector('app-user-menu')).toBeTruthy();
     expect(el.querySelector('.global-header__content-feed-btn')?.getAttribute('href')).toBe('/whats-new');
+  });
+
+  it('opens and closes Friend Activity', () => {
+    TestBed.configureTestingModule({ providers: [...provideTestDefaults(), mockAuthStore('authenticated').provider] });
+    const fixture = TestBed.createComponent(GlobalHeader);
+    fixture.detectChanges();
+    const friends = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.global-header__friend-activity-btn')!;
+    const layout = TestBed.inject(LayoutStore);
+    friends.click();
+    fixture.detectChanges();
+    expect(layout.rightPanel()).toBe('friends');
+    expect(friends.getAttribute('aria-pressed')).toBe('true');
+    friends.click();
+    expect(layout.rightPanel()).toBeNull();
   });
 
   it("marks the bell when there's new music", async () => {

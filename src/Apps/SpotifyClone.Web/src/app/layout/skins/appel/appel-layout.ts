@@ -55,10 +55,10 @@ export class AppelLayout {
   protected readonly layout = inject(LayoutStore);
   protected readonly viewport = inject(ViewportService);
 
-  /** What the drawer shows. Stopify's Now Playing view isn't part of this skin. */
+  /** What the drawer shows. Stopify's Now Playing and Friend Activity views aren't part of this skin. */
   protected readonly drawer = computed(() => {
     const panel = this.layout.rightPanel();
-    return panel === 'now-playing' || this.viewport.isMobile() ? null : panel;
+    return (panel === 'queue' || panel === 'lyrics') && !this.viewport.isMobile() ? panel : null;
   });
 
   protected readonly tabs: readonly MobileNavTab[] = [

@@ -31,6 +31,11 @@ export class UsersApi {
     return this.http.put<void>(this.url(`/users/${encodeURIComponent(id)}/profile`), { displayName });
   }
 
+  /** With a shared activity, the people who follow the user see what they listen to. */
+  editPrivacy(id: string, sharesListeningActivity: boolean): Observable<void> {
+    return this.http.put<void>(this.url(`/users/${encodeURIComponent(id)}/privacy`), { sharesListeningActivity });
+  }
+
   /** Makes an uploaded image the user's photo (see `MediaApi`). */
   linkAvatar(id: string, image: UploadedImage): Observable<void> {
     return this.http.put<void>(this.url(`/users/${encodeURIComponent(id)}/avatar`), toImageLink(image));

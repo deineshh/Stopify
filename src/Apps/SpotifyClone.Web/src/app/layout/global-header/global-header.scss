@@ -183,6 +183,10 @@
   transform: scale(1.05);
 }
 
+.global-header__right-group--btn.active {
+  color: var(--color-accent);
+}
+
 // There's music the user hasn't seen yet.
 .global-header__content-feed-btn {
   position: relative;

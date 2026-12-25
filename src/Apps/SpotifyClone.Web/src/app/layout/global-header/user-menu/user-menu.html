@@ -27,6 +27,7 @@
         <span class="user-menu__value">{{ count }} new</span>
       }
     </a>
+    <a class="user-menu__item" role="menuitem" routerLink="/friends" (click)="close()">Friend Activity</a>
     <a class="user-menu__item" role="menuitem" routerLink="/settings" (click)="close()">Settings</a>
     @if (installApp.available()) {
       <button class="user-menu__item" role="menuitem" type="button" (click)="install()">Install app</button>

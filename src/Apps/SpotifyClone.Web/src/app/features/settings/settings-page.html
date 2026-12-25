@@ -43,6 +43,20 @@
   </section>
 }
 
+@if (auth.user()) {
+  <section class="settings-page__section" aria-labelledby="settings-privacy">
+    <h2 id="settings-privacy" class="settings-page__heading">Privacy</h2>
+    <app-switch-row
+      class="settings-page__toggle"
+      label="Share what I listen to"
+      hint="People who follow you see the song you're playing, or the one you played last."
+      [checked]="sharing()"
+      [disabled]="savingSharing()"
+      (toggled)="toggleSharing()"
+    />
+  </section>
+}
+
 <section class="settings-page__section" aria-labelledby="settings-appearance">
   <h2 id="settings-appearance" class="settings-page__heading">Appearance</h2>
   <p class="settings-page__hint">Every device has its own.</p>

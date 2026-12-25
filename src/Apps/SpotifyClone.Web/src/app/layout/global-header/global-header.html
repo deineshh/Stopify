@@ -87,6 +87,9 @@
           class="global-header__friend-activity-btn global-header__right-group--btn"
           type="button"
           title="Friend Activity"
+          [class.active]="layout.rightPanel() === 'friends'"
+          [attr.aria-pressed]="layout.rightPanel() === 'friends'"
+          (click)="layout.toggleRightPanel('friends')"
         >
           <fa-icon [icon]="['fas', 'user-group']" />
         </button>

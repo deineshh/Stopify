@@ -49,7 +49,8 @@ services:
       Jwt__Issuer: spotifyclone
       Jwt__Audience: spotifyclone
       Application__ApiUrl: http://api:8080
-      Application__FrontendUrl: http://web:4200
+      # Where Google and Stripe send the browser back to, so not a name that only Docker knows.
+      Application__FrontendUrl: http://localhost:4200
       Minio__Endpoint: minio
       Minio__Port: 9000
       Minio__StorageUrl: http://minio:9000

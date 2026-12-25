@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { Dialog } from '@angular/cdk/dialog';
-import { filter, switchMap } from 'rxjs';
+import { switchMap } from 'rxjs';
 import { PlaylistRef } from '@data/models/playlist.models';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
 import type { CollaboratorsDialogData } from './collaborators-dialog';
-import { ConfirmDialog, ConfirmDialogData } from './confirm-dialog';
+import { ConfirmDialogs } from './confirm-dialogs';
 import { EditPlaylistDialog } from './edit-playlist-dialog';
 
 const DIALOG_LOOK = { backdropClass: 'dialog-backdrop', panelClass: 'dialog-panel' } as const;
@@ -14,6 +14,7 @@ const DIALOG_LOOK = { backdropClass: 'dialog-backdrop', panelClass: 'dialog-pane
 export class PlaylistDialogs {
   private readonly dialog = inject(Dialog);
   private readonly editor = inject(PlaylistEditor);
+  private readonly confirm = inject(ConfirmDialogs);
 
   editDetails(playlist: PlaylistRef): void {
     this.dialog.open<boolean, PlaylistRef>(EditPlaylistDialog, {
@@ -37,21 +38,13 @@ export class PlaylistDialogs {
   }
 
   confirmDelete(playlist: PlaylistRef): void {
-    this.dialog
-      .open<boolean, ConfirmDialogData>(ConfirmDialog, {
-        ...DIALOG_LOOK,
-        role: 'alertdialog',
-        ariaLabelledBy: 'confirm-dialog-title',
-        data: {
-          title: 'Delete from Your Library?',
-          message: `This will delete ${playlist.name} from Your Library.`,
-          confirmLabel: 'Delete',
-        },
+    this.confirm
+      .ask({
+        title: 'Delete from Your Library?',
+        message: `This will delete ${playlist.name} from Your Library.`,
+        confirmLabel: 'Delete',
       })
-      .closed.pipe(
-        filter(Boolean),
-        switchMap(() => this.editor.delete(playlist)),
-      )
+      .pipe(switchMap(() => this.editor.delete(playlist)))
       .subscribe();
   }
 }

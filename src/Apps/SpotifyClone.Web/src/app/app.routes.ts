@@ -68,6 +68,19 @@ const pages: Routes = [
     loadComponent: () => import('@features/settings/settings-page').then((m) => m.SettingsPage),
   },
   {
+    path: 'premium',
+    title: 'Premium - Stopify',
+    loadComponent: () => import('@features/premium/premium-page').then((m) => m.PremiumPage),
+  },
+  {
+    // Stripe sends people back to these two (StripePaymentProviderService).
+    path: 'premium/success',
+    title: 'Premium - Stopify',
+    canActivate: [authGuard],
+    loadComponent: () => import('@features/premium/premium-success-page').then((m) => m.PremiumSuccessPage),
+  },
+  { path: 'premium/cancel', redirectTo: 'premium' },
+  {
     path: 'collection',
     title: 'Your Library - Stopify',
     canActivate: [authGuard],

@@ -23,13 +23,19 @@ internal sealed class TrackLyricsEfCoreReadService(
             .AsNoTracking()
             .SingleOrDefaultAsync(l => l.Id == trackId, cancellationToken);
 
-        return lyrics is null
-            ? null
-            : new TrackLyricsDetails(
-                lyrics.Id.Value,
-                lyrics.IsSynced,
-                lyrics.Provider,
-                lyrics.Lines.Select(l => new LyricsLineDetails(l.Text, l.StartMs)).ToList());
+        return lyrics is null ? null : ToDetails(lyrics);
+    }
+
+    public async Task<IReadOnlyList<TrackLyricsDetails>> GetAllByTracksAsync(
+        IReadOnlyCollection<TrackId> trackIds,
+        CancellationToken cancellationToken = default)
+    {
+        List<TrackLyrics> lyrics = await _context.Lyrics
+            .AsNoTracking()
+            .Where(l => trackIds.Contains(l.Id))
+            .ToListAsync(cancellationToken);
+
+        return [.. lyrics.Select(ToDetails)];
     }
 
     public async Task<IReadOnlyList<Guid>> ListTracksToSearchAsync(
@@ -50,4 +56,11 @@ internal sealed class TrackLyricsEfCoreReadService(
             .Take(limit)
             .ToListAsync(cancellationToken);
     }
+
+    private static TrackLyricsDetails ToDetails(TrackLyrics lyrics)
+        => new(
+            lyrics.Id.Value,
+            lyrics.IsSynced,
+            lyrics.Provider,
+            lyrics.Lines.Select(l => new LyricsLineDetails(l.Text, l.StartMs)).ToList());
 }

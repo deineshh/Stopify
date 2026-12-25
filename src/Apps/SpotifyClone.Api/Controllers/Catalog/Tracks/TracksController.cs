@@ -16,6 +16,7 @@ using SpotifyClone.Catalog.Application.Features.Lyrics.Commands.Delete;
 using SpotifyClone.Catalog.Application.Features.Lyrics.Commands.Update;
 using SpotifyClone.Catalog.Application.Features.Lyrics.Queries;
 using SpotifyClone.Catalog.Application.Features.Lyrics.Queries.GetByTrack;
+using SpotifyClone.Catalog.Application.Features.Lyrics.Queries.ListByTracks;
 using SpotifyClone.Catalog.Application.Features.Lyrics.Queries.Suggest;
 using SpotifyClone.Catalog.Application.Features.Tracks.Commands.CorrectTitle;
 using SpotifyClone.Catalog.Application.Features.Tracks.Commands.Create;
@@ -502,6 +503,42 @@ public sealed class TracksController(IMediator mediator)
             return NoContent();
         }
 
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return Ok(result.Value);
+    }
+
+    [EndpointSummary("List the Lyrics of Tracks by IDs")]
+    [EndpointDescription(
+        "Returns the lyrics of the Tracks with these IDs (up to 100, as ?ids=…&ids=…) in any order. " +
+        "Tracks without lyrics are left out. For keeping them on a device together with the songs.")]
+    [ProducesResponseType(typeof(IEnumerable<TrackLyricsDetails>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [AllowAnonymous]
+    [HttpGet("batch/lyrics")]
+    public async Task<ActionResult<IEnumerable<TrackLyricsDetails>>> ListLyricsByIds(
+        [FromQuery] Guid[] ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Length > MaxBatchSize)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Too many track IDs.",
+                detail: $"Ask for at most {MaxBatchSize} tracks at a time.");
+        }
+
+        Result<IReadOnlyList<TrackLyricsDetails>> result = await Mediator.Send(
+            new ListTrackLyricsQuery(ids),
+            cancellationToken);
         if (result.IsFailure)
         {
             ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(

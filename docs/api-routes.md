@@ -66,6 +66,7 @@ Base URL: `/api/v1`
 | `PUT`    | `/tracks/{id}/lyrics`                   | Add or replace lyrics        | `UpdateTrackLyricsRequest`          | -                                    |
 | `DELETE` | `/tracks/{id}/lyrics`                   | Delete lyrics                | -                                   | -                                    |
 | `GET`    | `/tracks/{id}/lyrics/suggestion`        | Look lyrics up, 204 if none  | -                                   | `LyricsSuggestion`                   |
+| `GET`    | `/tracks/batch/lyrics?ids={id}&ids={id}` | Lyrics of up to 100 tracks  | -                                   | `TrackLyricsDetails[]`               |
 
 ### Albums
 

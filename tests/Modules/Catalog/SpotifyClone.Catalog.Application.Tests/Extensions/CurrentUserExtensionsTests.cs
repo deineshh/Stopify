@@ -1,7 +1,9 @@
 ﻿using FluentAssertions;
 using Moq;
 using SpotifyClone.Catalog.Application.Extensions;
+using SpotifyClone.Catalog.Application.Features.Artists.Queries;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists;
+using SpotifyClone.Catalog.Domain.Aggregates.Artists.Enums;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists.ValueObjects;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
@@ -70,4 +72,24 @@ public sealed class CurrentUserExtensionsTests
         // Assert
         canManage.Should().BeTrue();
     }
+
+    [Fact]
+    public void CanManage_Should_FollowTheSameRule_When_ArtistsWereReadForAQuery()
+    {
+        // Arrange
+        ArtistSummary own = Summary(_userId.Value);
+
+        // Assert
+        _currentUser.Object.CanManage([own]).Should().BeTrue();
+        _currentUser.Object.CanManage([own, Summary(Guid.NewGuid())]).Should().BeFalse();
+        _currentUser.Object.CanManage([own, Summary(null)]).Should().BeFalse();
+        _currentUser.Object.CanManage([own, Summary(_userId.Value, ArtistStatus.Banned)]).Should().BeFalse();
+
+        _currentUser.Setup(x => x.IsInRole(UserRoles.Admin))
+            .Returns(true);
+        _currentUser.Object.CanManage([Summary(null)]).Should().BeTrue();
+    }
+
+    private static ArtistSummary Summary(Guid? ownerId, ArtistStatus? status = null)
+        => new(Guid.NewGuid(), "Artist", (status ?? ArtistStatus.Verified).Value, ownerId, null);
 }

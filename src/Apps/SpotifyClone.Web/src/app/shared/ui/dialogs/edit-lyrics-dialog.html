@@ -18,7 +18,7 @@
   @if (current.error()) {
     <div class="edit-lyrics__state" role="alert">
       <p>Couldn't load the lyrics.</p>
-      <button class="edit-lyrics__retry" type="button" (click)="current.reload()">Try again</button>
+      <button class="edit-lyrics__action" type="button" (click)="current.reload()">Try again</button>
     </div>
   } @else if (current.isLoading()) {
     <p class="edit-lyrics__state" role="status">Loading lyrics…</p>
@@ -32,14 +32,22 @@
       spellcheck="false"
       [value]="text()"
       [attr.aria-invalid]="!!parsed().problem"
-      (input)="text.set($any($event.target).value)"
+      (input)="write($any($event.target).value)"
     ></textarea>
-    <p
-      id="edit-lyrics-status"
-      class="edit-lyrics__status"
-      role="status"
-      [class.edit-lyrics__status--error]="!!parsed().problem"
-    >{{ parsed().problem ?? summary() }}</p>
+    <div class="edit-lyrics__below">
+      <p
+        id="edit-lyrics-status"
+        class="edit-lyrics__status"
+        role="status"
+        [class.edit-lyrics__status--error]="!search() && !!parsed().problem"
+      >{{ search() ?? parsed().problem ?? summary() }}</p>
+      @if (replaced() !== null) {
+        <button class="edit-lyrics__action" type="button" (click)="undoFind()">Undo</button>
+      }
+      <button class="edit-lyrics__action" type="button" [disabled]="finding() || saving()" (click)="find()">
+        {{ finding() ? 'Looking…' : 'Find lyrics' }}
+      </button>
+    </div>
   }
 
   <div class="dialog__actions">

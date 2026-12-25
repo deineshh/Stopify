@@ -16,6 +16,8 @@ using SpotifyClone.Catalog.Application.Features.Lyrics.Commands.Delete;
 using SpotifyClone.Catalog.Application.Features.Lyrics.Commands.Update;
 using SpotifyClone.Catalog.Application.Features.Lyrics.Queries;
 using SpotifyClone.Catalog.Application.Features.Lyrics.Queries.GetByTrack;
+using SpotifyClone.Catalog.Application.Features.Lyrics.Queries.ListByTracks;
+using SpotifyClone.Catalog.Application.Features.Lyrics.Queries.Suggest;
 using SpotifyClone.Catalog.Application.Features.Tracks.Commands.CorrectTitle;
 using SpotifyClone.Catalog.Application.Features.Tracks.Commands.Create;
 using SpotifyClone.Catalog.Application.Features.Tracks.Commands.Delete;
@@ -495,6 +497,79 @@ public sealed class TracksController(IMediator mediator)
     {
         Result<TrackLyricsDetails> result = await Mediator.Send(
             new GetTrackLyricsQuery(id),
+            cancellationToken);
+        if (result.IsFailure && result.Errors.Contains(LyricsErrors.NotFound))
+        {
+            return NoContent();
+        }
+
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return Ok(result.Value);
+    }
+
+    [EndpointSummary("List the Lyrics of Tracks by IDs")]
+    [EndpointDescription(
+        "Returns the lyrics of the Tracks with these IDs (up to 100, as ?ids=…&ids=…) in any order. " +
+        "Tracks without lyrics are left out. For keeping them on a device together with the songs.")]
+    [ProducesResponseType(typeof(IEnumerable<TrackLyricsDetails>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [AllowAnonymous]
+    [HttpGet("batch/lyrics")]
+    public async Task<ActionResult<IEnumerable<TrackLyricsDetails>>> ListLyricsByIds(
+        [FromQuery] Guid[] ids,
+        CancellationToken cancellationToken = default)
+    {
+        if (ids.Length > MaxBatchSize)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Too many track IDs.",
+                detail: $"Ask for at most {MaxBatchSize} tracks at a time.");
+        }
+
+        Result<IReadOnlyList<TrackLyricsDetails>> result = await Mediator.Send(
+            new ListTrackLyricsQuery(ids),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return Ok(result.Value);
+    }
+
+    [EndpointSummary("Look up the Lyrics of a Track")]
+    [EndpointDescription(
+        "Asks a public lyrics database for the Track's lyrics and returns them without saving them, " +
+        "or 204 when it has none.")]
+    [ProducesResponseType(typeof(LyricsSuggestion), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+    [Authorize(Roles = UserRoles.Creator)]
+    [HttpGet("{id:guid}/lyrics/suggestion")]
+    public async Task<ActionResult<LyricsSuggestion>> SuggestLyrics(
+        [FromRoute] Guid id,
+        CancellationToken cancellationToken = default)
+    {
+        Result<LyricsSuggestion> result = await Mediator.Send(
+            new SuggestTrackLyricsQuery(id),
             cancellationToken);
         if (result.IsFailure && result.Errors.Contains(LyricsErrors.NotFound))
         {

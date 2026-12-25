@@ -36,6 +36,10 @@ internal sealed class TrackLyricsEfCoreConfiguration : IEntityTypeConfiguration<
                 CatalogEfCoreValueConverters.LyricsLinesComparer)
             .IsRequired();
 
+        builder.Property(x => x.Provider)
+            .HasColumnName("provider")
+            .HasMaxLength(TrackLyrics.MaxProviderLength);
+
         builder.Ignore(x => x.IsSynced);
         builder.Ignore(x => x.DomainEvents);
     }

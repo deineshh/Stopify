@@ -114,6 +114,18 @@ describe('LyricsView', () => {
     expect(el.querySelector('.lyrics-view__note')?.textContent).toContain("aren't synced");
   });
 
+  it('says where lyrics are from that nobody here wrote', async () => {
+    const { el, play } = create();
+    await play({ ...syncedLyricsDto(), provider: 'LRCLIB' });
+    expect(text(el.querySelector('.lyrics-view__note')!)).toBe('Lyrics from LRCLIB');
+
+    await play({ ...plainLyricsDto('t2'), provider: 'LRCLIB' }, 't2');
+    expect(text(el.querySelector('.lyrics-view__note')!)).toBe("These lyrics aren't synced to the song. Lyrics from LRCLIB");
+
+    await play(syncedLyricsDto('t1'));
+    expect(el.querySelector('.lyrics-view__note')).toBeNull();
+  });
+
   it('explains why there is nothing to show', async () => {
     const { el, play, http, startPlaying, settle } = create();
     expect(text(el)).toBe('Play a song to see its lyrics.');

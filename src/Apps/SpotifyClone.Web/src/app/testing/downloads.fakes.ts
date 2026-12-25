@@ -1,6 +1,7 @@
 import { AudioCache } from '@core/playback/audio-cache';
 import { OfflinePlayDto } from '@data/api/playback.dtos';
 import { DownloadedCollection, DownloadedTrack } from '@data/models/download.models';
+import { TrackLyrics } from '@data/models/lyrics.models';
 import { DownloadOwner, DownloadStorage } from '@data/services/downloads/download-storage';
 
 /** `DownloadStorage` in memory (the tests' DOM has no IndexedDB). */
@@ -10,6 +11,7 @@ export class FakeDownloadStorage {
   readonly collections = new Map<string, DownloadedCollection>();
   readonly tracks = new Map<string, DownloadedTrack>();
   readonly plays = new Map<string, OfflinePlayDto>();
+  readonly lyrics = new Map<string, TrackLyrics>();
   readonly persist = vi.fn(async () => undefined);
 
   async load() {
@@ -36,6 +38,22 @@ export class FakeDownloadStorage {
     [...ids].forEach((id) => this.tracks.delete(id));
   }
 
+  async lyricsIds() {
+    return [...this.lyrics.keys()];
+  }
+
+  async loadLyrics(trackId: string) {
+    return this.lyrics.get(trackId) ?? null;
+  }
+
+  async saveLyrics(lyricsByTrack: ReadonlyMap<string, TrackLyrics>) {
+    lyricsByTrack.forEach((lyrics, trackId) => this.lyrics.set(trackId, lyrics));
+  }
+
+  async deleteLyrics(trackIds: Iterable<string>) {
+    [...trackIds].forEach((id) => this.lyrics.delete(id));
+  }
+
   async savePlay(play: OfflinePlayDto) {
     this.plays.set(play.id, play);
   }
@@ -53,6 +71,7 @@ export class FakeDownloadStorage {
     this.collections.clear();
     this.tracks.clear();
     this.plays.clear();
+    this.lyrics.clear();
   }
 }
 

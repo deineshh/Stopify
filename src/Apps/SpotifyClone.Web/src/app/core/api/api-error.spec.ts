@@ -47,6 +47,15 @@ describe('toApiError', () => {
     expect(toApiError(http(429, null)).isRateLimited).toBe(true);
   });
 
+  it('tells a proxy without an API from an API that needs something it can not reach', () => {
+    expect(toApiError(http(503, null)).isNetworkError).toBe(true);
+    expect(toApiError(http(502, '<html>Bad gateway</html>')).isNetworkError).toBe(true);
+
+    const error = toApiError(http(503, { title: 'Lyrics.ProviderUnavailable', status: 503 }));
+    expect(error.isNetworkError).toBe(false);
+    expect(error.has('Lyrics.ProviderUnavailable')).toBe(true);
+  });
+
   it('falls back to a generic message', () => {
     const error = toApiError(http(500, 'boom'));
     expect(error.code).toBe('Http.500');

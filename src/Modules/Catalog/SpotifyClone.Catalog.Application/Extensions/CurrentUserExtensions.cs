@@ -1,4 +1,6 @@
-﻿using SpotifyClone.Catalog.Domain.Aggregates.Artists;
+﻿using SpotifyClone.Catalog.Application.Features.Artists.Queries;
+using SpotifyClone.Catalog.Domain.Aggregates.Artists;
+using SpotifyClone.Catalog.Domain.Aggregates.Artists.Enums;
 using SpotifyClone.Catalog.Domain.Aggregates.Artists.ValueObjects;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Primitives;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
@@ -19,4 +21,12 @@ internal static class CurrentUserExtensions
         => currentUser.IsInRole(UserRoles.Admin) ||
             currentUser.IsAuthenticated &&
             artists.Count(a => a.OwnerId?.Value == currentUser.Id) == mainArtists.Count;
+
+    /// <summary>The same rule for what a read service returned, where banned artists are listed too.</summary>
+    public static bool CanManage(
+        this ICurrentUser currentUser,
+        IEnumerable<ArtistSummary> mainArtists)
+        => currentUser.IsInRole(UserRoles.Admin) ||
+            currentUser.IsAuthenticated &&
+            mainArtists.All(a => a.OwnerId == currentUser.Id && a.Status != ArtistStatus.Banned.Value);
 }

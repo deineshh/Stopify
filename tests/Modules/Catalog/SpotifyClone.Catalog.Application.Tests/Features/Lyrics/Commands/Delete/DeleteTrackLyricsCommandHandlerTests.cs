@@ -22,6 +22,7 @@ public sealed class DeleteTrackLyricsCommandHandlerTests
     private readonly Mock<ITrackRepository> _tracks = new();
     private readonly Mock<IArtistRepository> _artists = new();
     private readonly Mock<ITrackLyricsRepository> _lyrics = new();
+    private readonly Mock<ILyricsSearchRepository> _searches = new();
     private readonly Mock<ICurrentUser> _currentUser = new();
 
     private readonly UserId _userId = UserId.New();
@@ -38,6 +39,7 @@ public sealed class DeleteTrackLyricsCommandHandlerTests
         _unit.SetupGet(x => x.Tracks).Returns(_tracks.Object);
         _unit.SetupGet(x => x.Artists).Returns(_artists.Object);
         _unit.SetupGet(x => x.Lyrics).Returns(_lyrics.Object);
+        _unit.SetupGet(x => x.LyricsSearches).Returns(_searches.Object);
 
         _tracks
             .Setup(x => x.GetByIdAsync(_track.Id, It.IsAny<CancellationToken>()))
@@ -55,7 +57,7 @@ public sealed class DeleteTrackLyricsCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_Should_DeleteLyrics()
+    public async Task Handle_Should_DeleteLyrics_And_StopLookingForThem()
     {
         // Arrange
         var lyrics = TrackLyrics.Create(_track.Id, [new("A line", null)]);
@@ -73,6 +75,11 @@ public sealed class DeleteTrackLyricsCommandHandlerTests
         _lyrics.Verify(
             x => x.DeleteAsync(lyrics, It.IsAny<CancellationToken>()),
             Times.Once);
+        _searches.Verify(
+            x => x.AddAsync(
+                It.Is<LyricsSearch>(s => s.Id == _track.Id && s.NextAttemptAt == null),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
@@ -88,6 +95,7 @@ public sealed class DeleteTrackLyricsCommandHandlerTests
         _lyrics.Verify(
             x => x.DeleteAsync(It.IsAny<TrackLyrics>(), It.IsAny<CancellationToken>()),
             Times.Never);
+        _searches.VerifyNoOtherCalls();
     }
 
     [Fact]

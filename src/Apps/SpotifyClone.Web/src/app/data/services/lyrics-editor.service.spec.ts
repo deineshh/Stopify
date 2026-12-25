@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ApiError } from '@core/api/api-error';
 import { AuthStore } from '@core/auth/auth.store';
 import { ToastService } from '@core/notifications/toast.service';
+import { DownloadStore } from './downloads/download-store';
 import { LyricsEditor } from './lyrics-editor.service';
 import { LyricsService } from './lyrics.service';
 import { Track } from '../models/catalog.models';
@@ -65,6 +66,19 @@ describe('LyricsEditor', () => {
     expect(toast).toHaveBeenCalledWith('Lyrics saved.');
   });
 
+  it('changes the copy that was downloaded', () => {
+    const { editor, http } = setup();
+    const update = vi.spyOn(TestBed.inject(DownloadStore), 'updateLyrics').mockResolvedValue();
+    const lines = [{ text: 'A line', startMs: 500 }];
+    editor.save(song(['u1']), lines).subscribe();
+    editor.remove(song(['u1'])).subscribe();
+    http.match('/api/v1/tracks/t1/lyrics').forEach((req) => req.flush(null));
+    expect(update.mock.calls.map(([lyrics]) => [...lyrics])).toEqual([
+      [['t1', { synced: true, lines, provider: null }]],
+      [['t1', null]],
+    ]);
+  });
+
   it("removes lyrics without reloading another song's", async () => {
     const { editor, http, startPlaying, settle, toast } = setup();
     await startPlaying({ kind: 'album', id: 'a1' }, 't2');
@@ -75,6 +89,19 @@ describe('LyricsEditor', () => {
     TestBed.tick();
     http.expectNone(isLyricsRequest);
     expect(toast).toHaveBeenCalledWith('Lyrics removed.');
+  });
+
+  it('looks lyrics up without saving them', () => {
+    const { editor, http, toast } = setup();
+    const results: unknown[] = [];
+    editor.find(song(['u1'])).subscribe((lyrics) => results.push(lyrics));
+    http.expectOne('/api/v1/tracks/t1/lyrics/suggestion').flush({ isSynced: false, provider: 'LRCLIB', lines: [] });
+    editor.find(song(['u1'])).subscribe({ error: (e: ApiError) => results.push(e.status) });
+    http
+      .expectOne('/api/v1/tracks/t1/lyrics/suggestion')
+      .flush({ title: 'Lyrics.ProviderUnavailable' }, { status: 503, statusText: 'Service Unavailable' });
+    expect(results).toEqual([{ synced: false, provider: 'LRCLIB', lines: [] }, 503]);
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it('passes errors on for the dialog', () => {

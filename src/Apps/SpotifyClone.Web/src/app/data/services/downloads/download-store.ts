@@ -4,6 +4,7 @@ import { ReplaySubject, Subject } from 'rxjs';
 import { AudioCache } from '@core/playback/audio-cache';
 import { Track } from '../../models/catalog.models';
 import { DownloadRef, DownloadedCollection, DownloadedTrack } from '../../models/download.models';
+import { TrackLyrics } from '../../models/lyrics.models';
 import { DownloadStorage } from './download-storage';
 
 /** Tells the other tabs of this browser that the downloads have changed. Null where there are none. */
@@ -113,6 +114,31 @@ export class DownloadStore {
     this.tellTabs();
   }
 
+  /** The lyrics of a downloaded song. Null if it has none, or they aren't here. */
+  lyrics(trackId: string): Promise<TrackLyrics | null> {
+    return this.storage.loadLyrics(trackId);
+  }
+
+  /** The latest lyrics of songs, for those that are in a downloaded album or playlist. Null: it has none any more. */
+  async updateLyrics(lyricsByTrack: ReadonlyMap<string, TrackLyrics | null>): Promise<void> {
+    const downloaded = [...lyricsByTrack].filter(([trackId]) => this.songs().has(trackId));
+    if (!downloaded.length) {
+      return;
+    }
+    try {
+      await this.storage.saveLyrics(new Map(downloaded.flatMap(([id, lyrics]) => (lyrics ? [[id, lyrics]] : []))));
+      await this.storage.deleteLyrics(downloaded.flatMap(([id, lyrics]) => (lyrics ? [] : [id])));
+    } catch {
+      // Without a connection there are older ones, or none.
+    }
+  }
+
+  /** The songs of downloaded albums and playlists whose lyrics aren't here. */
+  async songsWithoutLyrics(): Promise<string[]> {
+    const here = new Set(await this.storage.lyricsIds());
+    return [...this.songs().keys()].filter((id) => !here.has(id));
+  }
+
   async removeCollection(ref: DownloadRef): Promise<void> {
     this.collectionsByKey.update((all) => {
       const next = new Map(all);
@@ -125,10 +151,11 @@ export class DownloadStore {
 
   /** Songs that aren't in any downloaded album or playlist any more. */
   async removeUnusedTracks(): Promise<void> {
-    const used = new Set(this.collections().flatMap(({ view }) => view.tracks.map((track) => track.id)));
+    const used = this.songs();
     const unused = [...this.tracks().values()].filter((track) => !used.has(track.id));
     this.tracks.update((all) => new Map([...all].filter(([id]) => used.has(id))));
     await this.storage.deleteTracks(unused.map((track) => track.id));
+    await this.storage.deleteLyrics((await this.storage.lyricsIds()).filter((id) => !used.has(id)));
     await this.cache.delete(unused.flatMap((track) => track.files));
     this.tellTabs();
   }

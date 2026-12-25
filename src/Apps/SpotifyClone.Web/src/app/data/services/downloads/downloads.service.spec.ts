@@ -13,6 +13,7 @@ import { albumDto, artistDto, trackDto } from '../../../testing/catalog.fixtures
 import { fakeConnection } from '../../../testing/connection.fake';
 import { fakeDownloads } from '../../../testing/downloads.fakes';
 import { flushAnyLibrary } from '../../../testing/library.fixtures';
+import { plainLyricsDto } from '../../../testing/lyrics.fixtures';
 import { provideTestDefaults } from '../../../testing/test-providers';
 
 describe('Downloads', () => {
@@ -43,6 +44,8 @@ describe('Downloads', () => {
     const http = TestBed.inject(HttpTestingController);
     const downloads = TestBed.inject(Downloads);
     const album$ = { songs };
+    /** Songs that have lyrics. */
+    const sung = new Set<string>();
     let asked: string[][] = [];
     let refuse = false;
 
@@ -66,6 +69,10 @@ describe('Downloads', () => {
           quiet = 0;
           const ids = req.request.params.getAll('ids') ?? [];
           req.flush(ids.map((id) => trackDto(id, 'a1', { albumId: null, mainArtists: [artistDto('azahriah')] })));
+        }
+        for (const req of http.match((r) => r.url === '/api/v1/tracks/batch/lyrics')) {
+          const ids = req.request.params.getAll('ids') ?? [];
+          req.flush(ids.filter((id) => sung.has(id)).map((id) => plainLyricsDto(id)));
         }
         for (const req of http.match((r) => r.url === '/api/v1/me/downloads/tracks')) {
           quiet = 0;
@@ -93,6 +100,7 @@ describe('Downloads', () => {
       connected,
       store: TestBed.inject(DownloadStore),
       toast: () => TestBed.inject(ToastService).current()?.text,
+      sung,
       setSongs: (next: string[]) => (album$.songs = next),
       refuse: () => (refuse = true),
       asked: () => asked.splice(0),
@@ -150,6 +158,22 @@ describe('Downloads', () => {
     connected.set(true);
     await settle();
     expect(['t1', 't2', 't3'].map((id) => store.has(id))).toEqual([false, true, true]);
+  });
+
+  it('downloads the lyrics too, also ones that turn up later', async () => {
+    const { downloads, storage, settle, sung, connected } = await setup();
+    sung.add('t1');
+    void downloads.add(album);
+    await settle();
+    expect([...storage.lyrics.keys()]).toEqual(['t1']);
+    expect(storage.lyrics.get('t1')?.lines.length).toBe(3);
+
+    sung.add('t2');
+    connected.set(false);
+    await settle();
+    connected.set(true);
+    await settle();
+    expect([...storage.lyrics.keys()]).toEqual(['t1', 't2']);
   });
 
   it('waits for a connection', async () => {

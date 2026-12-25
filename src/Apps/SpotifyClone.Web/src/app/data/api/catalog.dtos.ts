@@ -93,8 +93,11 @@ export interface TrackSummaryDto extends Omit<TrackDetailsDto, 'releaseDate' | '
 export interface TrackLyricsDto {
   trackId: string;
   isSynced: boolean;
+  provider: string | null;
   lines: { text: string; startMs: number | null }[];
 }
+
+export type LyricsSuggestionDto = Omit<TrackLyricsDto, 'trackId'>;
 
 export type GenreSummaryDto = GenreRefDto;
 export type MoodSummaryDto = GenreRefDto;

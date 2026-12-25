@@ -6,7 +6,8 @@ import { AuthStore } from '@core/auth/auth.store';
 import { ToastService } from '@core/notifications/toast.service';
 import { LyricsApi } from '../api/lyrics-api';
 import { Track } from '../models/catalog.models';
-import { Lyrics, LyricsLine } from '../models/lyrics.models';
+import { LyricsLine, TrackLyrics } from '../models/lyrics.models';
+import { DownloadStore } from './downloads/download-store';
 import { LyricsService } from './lyrics.service';
 import { PlayerService } from './player.service';
 
@@ -18,6 +19,7 @@ import { PlayerService } from './player.service';
 export class LyricsEditor {
   private readonly api = inject(LyricsApi);
   private readonly auth = inject(AuthStore);
+  private readonly downloads = inject(DownloadStore);
   private readonly lyrics = inject(LyricsService);
   private readonly player = inject(PlayerService);
   private readonly toast = inject(ToastService);
@@ -32,30 +34,41 @@ export class LyricsEditor {
   }
 
   /** The song's lyrics as they are now, or `null`. */
-  load(track: Track): Observable<Lyrics | null> {
+  load(track: Track): Observable<TrackLyrics | null> {
     return this.api.lyrics(track.id);
   }
 
+  /** Lyrics somebody else wrote down for the song, or `null`. Nothing is saved. */
+  find(track: Track): Observable<TrackLyrics | null> {
+    return this.api.suggestion(track.id).pipe(this.errors());
+  }
+
   save(track: Track, lines: readonly LyricsLine[]): Observable<void> {
-    return this.api.update(track.id, lines).pipe(this.changed(track, 'Lyrics saved.'));
+    const synced = lines.some((line) => line.startMs !== null);
+    return this.api.update(track.id, lines).pipe(this.changed(track, { synced, lines, provider: null }, 'Lyrics saved.'));
   }
 
   remove(track: Track): Observable<void> {
-    return this.api.delete(track.id).pipe(this.changed(track, 'Lyrics removed.'));
+    return this.api.delete(track.id).pipe(this.changed(track, null, 'Lyrics removed.'));
   }
 
-  private changed(track: Track, message: string): MonoTypeOperatorFunction<void> {
+  private changed(track: Track, lyrics: TrackLyrics | null, message: string): MonoTypeOperatorFunction<void> {
     return (request) =>
       request.pipe(
         tap(() => {
+          void this.downloads.updateLyrics(new Map([[track.id, lyrics]]));
           if (this.player.track()?.id === track.id) {
             this.lyrics.reload();
           }
           this.toast.show(message);
         }),
-        catchError((error: unknown) => {
-          throw toApiError(error);
-        }),
+        this.errors(),
       );
+  }
+
+  private errors<T>(): MonoTypeOperatorFunction<T> {
+    return catchError((error: unknown) => {
+      throw toApiError(error);
+    });
   }
 }

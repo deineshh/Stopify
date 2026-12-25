@@ -7,6 +7,7 @@ export const isLyricsRequest = (req: HttpRequest<unknown>) => req.method === 'GE
 export const syncedLyricsDto = (trackId = 't1') => ({
   trackId,
   isSynced: true,
+  provider: null as string | null,
   lines: [
     { text: '', startMs: 0 },
     { text: 'First line', startMs: 10_000 },
@@ -19,6 +20,7 @@ export const syncedLyricsDto = (trackId = 't1') => ({
 export const plainLyricsDto = (trackId = 't1') => ({
   trackId,
   isSynced: false,
+  provider: null as string | null,
   lines: ['First line', '', 'Second line'].map((text) => ({ text, startMs: null })),
 });
 

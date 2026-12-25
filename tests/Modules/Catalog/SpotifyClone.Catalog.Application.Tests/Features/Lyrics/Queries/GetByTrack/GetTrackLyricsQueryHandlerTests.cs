@@ -26,7 +26,7 @@ public sealed class GetTrackLyricsQueryHandlerTests
     public async Task Handle_Should_ReturnLyrics()
     {
         // Arrange
-        var lyrics = new TrackLyricsDetails(_trackId.Value, false, [new("A line", null)]);
+        var lyrics = new TrackLyricsDetails(_trackId.Value, false, null, [new("A line", null)]);
         _trackLyricsReadService
             .Setup(x => x.GetDetailsAsync(_trackId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(lyrics);

@@ -96,6 +96,15 @@ Lyrics of a track, plain or synced with it. Not part of Track, so that loading t
 - Lines: List<LyricsLine> (Value Object):
     - Text: String
     - StartMs?: Integer
+- Provider?: String (Where they were found by themselves; none when a person wrote them)
+
+### LyricsSearch
+
+What the automatic search for a track's lyrics remembers.
+
+- Id: TrackId (Value Object - [SharedKernel](#shared-kernel))
+- Attempts: Integer (How often nothing was found; the waits get longer: a day, a week, a month)
+- NextAttemptAt?: DateTimeOffset (None once it stopped: the track is an instrumental, or a person removed its lyrics)
 
 ### Album
 

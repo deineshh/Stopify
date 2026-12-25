@@ -24,6 +24,7 @@ public sealed class TrackLyricsTests
         lyrics.Id.Should().Be(_trackId);
         lyrics.Lines.Should().Equal(lines);
         lyrics.IsSynced.Should().BeFalse();
+        lyrics.Provider.Should().BeNull();
     }
 
     [Fact]
@@ -124,10 +125,23 @@ public sealed class TrackLyricsTests
     }
 
     [Fact]
+    public void ReplaceLines_Should_MakeThemAPersonsLyrics()
+    {
+        // Arrange
+        var lyrics = TrackLyrics.Create(_trackId, [new("First line", null)], "Provider");
+
+        // Act
+        lyrics.ReplaceLines([new("Another line", null)]);
+
+        // Assert
+        lyrics.Provider.Should().BeNull();
+    }
+
+    [Fact]
     public void ReplaceLines_Should_ThrowException_And_KeepLines_When_LinesAreInvalid()
     {
         // Arrange
-        var lyrics = TrackLyrics.Create(_trackId, [new("First line", null)]);
+        var lyrics = TrackLyrics.Create(_trackId, [new("First line", null)], "Provider");
 
         // Act
         Action act = () => lyrics.ReplaceLines([]);
@@ -135,5 +149,6 @@ public sealed class TrackLyricsTests
         // Assert
         act.Should().Throw<InvalidLyricsDomainException>();
         lyrics.Lines.Should().Equal(new LyricsLine("First line", null));
+        lyrics.Provider.Should().Be("Provider");
     }
 }

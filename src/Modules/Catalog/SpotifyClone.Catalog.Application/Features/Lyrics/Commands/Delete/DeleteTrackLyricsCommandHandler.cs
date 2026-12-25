@@ -11,7 +11,10 @@ using SpotifyClone.Shared.Kernel.IDs;
 
 namespace SpotifyClone.Catalog.Application.Features.Lyrics.Commands.Delete;
 
-/// <summary>Succeeds for a track without lyrics too: either way it has none now.</summary>
+/// <summary>
+/// Succeeds for a track without lyrics too: either way it has none now. Lyrics somebody took away
+/// don't come back by themselves.
+/// </summary>
 internal sealed class DeleteTrackLyricsCommandHandler(
     ICatalogUnitOfWork unit,
     ICurrentUser currentUser)
@@ -45,6 +48,9 @@ internal sealed class DeleteTrackLyricsCommandHandler(
         if (lyrics is not null)
         {
             await _unit.Lyrics.DeleteAsync(lyrics, cancellationToken);
+
+            LyricsSearch search = await _unit.LyricsSearches.GetOrAddAsync(track.Id, cancellationToken);
+            search.Stop();
         }
 
         return new DeleteTrackLyricsCommandResult();

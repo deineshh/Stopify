@@ -1,6 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
-/** No answer at all (0), or one that says so: from a proxy without an API behind it, or from the service worker (504). */
+/**
+ * No answer at all (0), or one that says so: from a proxy without an API behind it, or from the
+ * service worker (504). The API's own answers have a code.
+ */
 const UNREACHABLE: readonly number[] = [0, 502, 503, 504];
 
 export interface ApiErrorEntry {
@@ -57,14 +60,14 @@ export function toApiError(error: unknown): ApiError {
     return new ApiError(-1, 'Client.Unknown', error instanceof Error ? error.message : 'Unknown error');
   }
 
-  if (UNREACHABLE.includes(error.status)) {
+  const body = (typeof error.error === 'object' && error.error !== null ? error.error : {}) as ProblemDetailsBody;
+  if (UNREACHABLE.includes(error.status) && !body.title) {
     return new ApiError(0, 'Network.Unavailable', "Couldn't reach Stopify. Check your connection and try again.");
   }
   if (error.status === 429) {
     return new ApiError(429, 'RateLimit.Exceeded', 'Too many attempts. Wait a moment and try again.');
   }
 
-  const body = (typeof error.error === 'object' && error.error !== null ? error.error : {}) as ProblemDetailsBody;
   const errors = parseErrors(body.errors);
   const code = body.title ?? errors[0]?.code ?? `Http.${error.status}`;
   const message =

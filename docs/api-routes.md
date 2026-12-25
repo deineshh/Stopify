@@ -59,12 +59,14 @@ Base URL: `/api/v1`
 | `GET`    | `/tracks/{id}/related?limit={n}`        | List similar tracks          | -                                   | `TrackSummary[]`                     |
 | `DELETE` | `/tracks/{id}`                          | Delete a track               | -                                   | -                                    |
 | `POST`   | `/tracks/unlink-audio-file`             | Unlink track from audio file | -                                   | -                                    |
-| `PATCH`  | `/tracks/{id}/correct-title`            | Correct track title          | `CorrectTrackTitleRequest`          | -                                    |
+| `PATCH`  | `/tracks/{id}/title`                    | Correct track title          | `CorrectTrackTitleRequest`          | -                                    |
 | `POST`   | `/tracks/{id}/explicit`                 | Mark track as explicit       | -                                   | -                                    |
 | `DELETE` | `/tracks/{id}/explicit`                 | Unmark track as explicit     | -                                   | -                                    |
 | `GET`    | `/tracks/{id}/lyrics`                   | Get lyrics, 204 if none      | -                                   | `TrackLyricsDetails`                 |
 | `PUT`    | `/tracks/{id}/lyrics`                   | Add or replace lyrics        | `UpdateTrackLyricsRequest`          | -                                    |
 | `DELETE` | `/tracks/{id}/lyrics`                   | Delete lyrics                | -                                   | -                                    |
+| `GET`    | `/tracks/{id}/lyrics/suggestion`        | Look lyrics up, 204 if none  | -                                   | `LyricsSuggestion`                   |
+| `GET`    | `/tracks/batch/lyrics?ids={id}&ids={id}` | Lyrics of up to 100 tracks  | -                                   | `TrackLyricsDetails[]`               |
 
 ### Albums
 

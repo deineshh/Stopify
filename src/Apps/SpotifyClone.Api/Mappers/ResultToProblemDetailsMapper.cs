@@ -41,6 +41,7 @@ public static class ResultToProblemDetailsMapper
             var c when c.Contains("NotFound") => (int)HttpStatusCode.NotFound,
             var c when c.Contains("Internal") => (int)HttpStatusCode.InternalServerError,
             var c when c.Contains("PremiumRequired") => (int)HttpStatusCode.Forbidden,
+            var c when c.Contains("ProviderUnavailable") => (int)HttpStatusCode.ServiceUnavailable,
             _ => (int)HttpStatusCode.BadRequest
         };
 }

@@ -36,17 +36,29 @@
   justify-content: center;
 }
 
-.edit-lyrics__retry {
+.edit-lyrics__action {
   color: var(--color-text);
+  flex-shrink: 0;
   font-weight: bold;
   text-decoration: underline;
 }
 
+.edit-lyrics__action:disabled {
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.edit-lyrics__below {
+  align-items: baseline;
+  display: flex;
+  font-size: 0.8125rem;
+  gap: 16px;
+  margin-top: -8px;
+}
+
 .edit-lyrics__status {
   color: var(--color-text-muted);
-  font-size: 0.8125rem;
-  margin-top: -8px;
-  min-height: 1.2em;
+  flex-grow: 1;
 }
 
 .edit-lyrics__status--error {

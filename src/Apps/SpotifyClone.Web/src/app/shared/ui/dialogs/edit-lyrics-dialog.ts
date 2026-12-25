@@ -19,7 +19,8 @@ import { LyricsEditor } from '@data/services/lyrics-editor.service';
 
 /**
  * Adds, changes or removes a song's lyrics as text: plain, or LRC with a time in front of every
- * line. Saving an empty field removes them.
+ * line. Saving an empty field removes them. They can also be looked up, and then checked and
+ * corrected before they're saved.
  */
 @Component({
   selector: 'app-edit-lyrics-dialog',
@@ -46,6 +47,12 @@ export class EditLyricsDialog {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  protected readonly finding = signal(false);
+  /** What came of looking the lyrics up, until the text changes. */
+  protected readonly search = signal<string | null>(null);
+  /** The text that found lyrics took the place of, or `null` if there wasn't any. */
+  protected readonly replaced = signal<string | null>(null);
+
   /** The field was emptied: saving takes the lyrics away. */
   protected readonly removes = computed(() => !!this.saved() && !this.parsed().lines.length);
   protected readonly canSave = computed(
@@ -61,6 +68,38 @@ export class EditLyricsDialog {
   constructor() {
     // The field is only there once the lyrics loaded, too late for the dialog's own initial focus.
     effect(() => this.field()?.nativeElement.focus());
+  }
+
+  protected write(text: string): void {
+    this.text.set(text);
+    this.search.set(null);
+    this.replaced.set(null);
+  }
+
+  protected find(): void {
+    this.finding.set(true);
+    this.search.set(null);
+    this.editor.find(this.track).subscribe({
+      next: (lyrics) => {
+        this.finding.set(false);
+        if (!lyrics) {
+          this.search.set('Nobody has added lyrics of this song yet.');
+          return;
+        }
+        const before = this.text();
+        this.write(formatLyrics(lyrics));
+        this.replaced.set(before.trim() && before !== this.text() ? before : null);
+        this.search.set(`Found on ${lyrics.provider}: ${this.summary()}`);
+      },
+      error: (error: ApiError) => {
+        this.finding.set(false);
+        this.search.set(findErrorMessage(error));
+      },
+    });
+  }
+
+  protected undoFind(): void {
+    this.write(this.replaced() ?? '');
   }
 
   protected save(event: Event): void {
@@ -86,6 +125,12 @@ export class EditLyricsDialog {
       },
     });
   }
+}
+
+function findErrorMessage(error: ApiError): string {
+  return error.isNetworkError || error.has('Track.NotOwned') || error.has('Track.NotFound')
+    ? errorMessage(error)
+    : "Couldn't look up the lyrics right now. Try again later.";
 }
 
 function errorMessage(error: ApiError): string {

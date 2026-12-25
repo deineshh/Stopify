@@ -2,11 +2,12 @@ import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { OfflinePlayDto } from '../../api/playback.dtos';
 import { DownloadedCollection, DownloadedTrack } from '../../models/download.models';
+import { TrackLyrics } from '../../models/lyrics.models';
 
 const DATABASE = 'stopify.downloads';
-/** 2: `plays`. */
-const VERSION = 2;
-const STORES = ['owner', 'collections', 'tracks', 'plays'] as const;
+/** 2: `plays`, 3: `lyrics`. */
+const VERSION = 3;
+const STORES = ['owner', 'collections', 'tracks', 'plays', 'lyrics'] as const;
 type StoreName = (typeof STORES)[number];
 
 /** Whose downloads they are, and until when they may be played without a connection. */
@@ -60,6 +61,24 @@ export class DownloadStorage {
     await this.write('tracks', (store) => [...ids].forEach((id) => store.delete(id)));
   }
 
+  /** The songs whose lyrics are here. */
+  async lyricsIds(): Promise<string[]> {
+    return result<string[]>((await this.open()).transaction('lyrics').objectStore('lyrics').getAllKeys());
+  }
+
+  async loadLyrics(trackId: string): Promise<TrackLyrics | null> {
+    const store = (await this.open()).transaction('lyrics').objectStore('lyrics');
+    return (await result<{ lyrics: TrackLyrics } | undefined>(store.get(trackId)))?.lyrics ?? null;
+  }
+
+  async saveLyrics(lyricsByTrack: ReadonlyMap<string, TrackLyrics>): Promise<void> {
+    await this.write('lyrics', (store) => lyricsByTrack.forEach((lyrics, trackId) => store.put({ trackId, lyrics })));
+  }
+
+  async deleteLyrics(trackIds: Iterable<string>): Promise<void> {
+    await this.write('lyrics', (store) => [...trackIds].forEach((id) => store.delete(id)));
+  }
+
   async savePlay(play: OfflinePlayDto): Promise<void> {
     await this.write('plays', (store) => store.put(play));
   }
@@ -102,6 +121,9 @@ export class DownloadStorage {
         }
         if (oldVersion < 2) {
           database.createObjectStore('plays', { keyPath: 'id' });
+        }
+        if (oldVersion < 3) {
+          database.createObjectStore('lyrics', { keyPath: 'trackId' });
         }
       };
       request.onsuccess = () => {

@@ -6,7 +6,6 @@
     [cover]="avatar()"
     [meta]="meta()"
     [playable]="false"
-    [showViewAs]="false"
     [following]="isOwn() ? null : followedUsers.has(data.id)"
     (follow)="followedUsers.toggle(data)"
     [editable]="isOwn()"

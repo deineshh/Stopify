@@ -157,6 +157,23 @@ describe('PlaybackSession', () => {
     expect(player.track()?.title).toBe('Song t2');
   });
 
+  it('keeps the order the songs had on the screen', async () => {
+    const { player, http, online, loaded } = await setup();
+    player.play({ ...album, trackIds: ['t3', 't4', 't1'] });
+    const request = http.expectOne(`${API}/play`);
+    expect(request.request.body).toMatchObject({ contextExternalId: 'a1', trackIds: ['t3', 't4', 't1'] });
+    request.flush(streamDto('t3'));
+    http.expectOne('/api/v1/tracks/t3').flush(trackDto('t3', 'a1'));
+    http.expectOne('/api/v1/albums/a1').flush(albumDto('a1'));
+    TestBed.tick();
+    expect(loaded()).toBe('/audio/t3/media_1.m3u8');
+    online.set(false);
+    player.next();
+    expect(loaded()).toBe('/audio/t1/media_1.m3u8');
+    player.next(); // The ones it didn't mention come last.
+    expect(loaded()).toBe('/audio/t2/media_1.m3u8');
+  });
+
   it("doesn't wait long for a weak signal", async () => {
     const { player, http, connection, loaded } = await setup();
     vi.useFakeTimers();

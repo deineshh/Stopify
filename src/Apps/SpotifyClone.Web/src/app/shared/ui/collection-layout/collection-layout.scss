@@ -221,27 +221,10 @@
   transform: scaleX(1.3);
 }
 
-.playlist-page__main-section--view-as-btn {
-  align-items: center;
-  color: var(--color-text-muted);
-  display: flex;
-  gap: 9px;
-  font-size: .9rem;
-  font-weight: bold;
+// The search, the order and the look of the songs (projected, so not scoped to this component).
+::ng-deep [collectionTools] {
   margin-left: auto;
-  margin-right: -3px;
-  transition: .1s ease-in-out;
-  transition-property: color transform;
-}
-
-.playlist-page__main-section--view-as-btn:hover {
-  color: var(--color-text);
-  transform: scale(1.01);
-}
-
-.playlist-page__main-section--view-as-icon {
-  margin-top: 2px;
-  transform: scaleY(1.3);
+  min-width: 0;
 }
 
 @container collection (min-width: 600px) {
@@ -317,12 +300,15 @@
   }
 
   .playlist-page__main-section--btns-group {
+    flex-wrap: wrap;
     gap: 16px;
   }
 
-  // Download and Invite stay: they matter the most on phones.
-  .playlist-page__main-section--view-as-btn {
-    display: none;
+  // A row of their own under the buttons.
+  ::ng-deep [collectionTools] {
+    flex-basis: 100%;
+    justify-content: flex-end;
+    order: 4;
   }
 
   // Primary action sits on the right on phones.

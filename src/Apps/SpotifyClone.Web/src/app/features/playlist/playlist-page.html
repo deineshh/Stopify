@@ -12,19 +12,35 @@
     [moreMenuData]="menuRef"
     [showInvite]="canManage()"
     (invite)="openCollaborators()"
-    [target]="{ kind: 'playlist', id: data.id }"
+    [target]="target()"
     [saved]="saved()"
     (save)="savedPlaylists.toggle(data)"
   >
-    @if (order()?.tracks?.length) {
+    <!-- A block of its own: only then does it get into the layout's slot. -->
+    @if (sortedTracks().length) {
+      <app-track-list-tools
+        collectionTools
+        thing="playlist"
+        [(query)]="query"
+        [(compact)]="settings.compact"
+        [sort]="sort()"
+        (sortBy)="sortBy($event)"
+      />
+    }
+
+    @if (visibleTracks().length) {
       <app-track-table
-        [tracks]="order()!.tracks"
-        [context]="{ kind: 'playlist', id: data.id }"
+        [tracks]="visibleTracks()"
+        [context]="target()"
         [menuPlaylist]="menuPlaylist()"
-        [showDateAdded]="false"
-        [reorderable]="canEditSongs()"
+        [compact]="settings.compact()"
+        [sort]="sort()"
+        (sortBy)="sortBy($event)"
+        [reorderable]="canReorder()"
         (reorder)="reorder($event)"
       />
+    } @else if (sortedTracks().length) {
+      <p class="playlist-page__empty" role="status">No songs in this playlist match "{{ query() }}".</p>
     } @else {
       <div class="playlist-page__empty">
         @if (isLikedSongs()) {

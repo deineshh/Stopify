@@ -246,8 +246,15 @@ html[data-skin='appel'] {
       background-color: color-mix(in srgb, var(--color-accent) 16%, transparent);
     }
 
-    .playlist-page__main-section--view-as-btn {
-      display: none;
+    // Under the pills and the icons.
+    .playlist-page__main-section--btns-group:has([collectionTools]) {
+      flex-wrap: wrap;
+    }
+
+    [collectionTools] {
+      flex-basis: 100%;
+      justify-content: flex-end;
+      order: 4;
     }
   }
 

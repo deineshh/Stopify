@@ -9,6 +9,7 @@ public sealed class PlaylistTrack : Entity<TrackId, Guid>
     public PlaylistId PlaylistId { get; private set; } = null!;
     public UserId CreatorId { get; private set; } = null!;
     public int Position { get; private set; }
+    public DateTimeOffset AddedAtUtc { get; private set; }
 
     internal PlaylistTrack(PlaylistId playlistId, TrackId trackId, UserId creatorId, int position)
         : base(trackId)
@@ -16,6 +17,7 @@ public sealed class PlaylistTrack : Entity<TrackId, Guid>
         PlaylistId = playlistId;
         CreatorId = creatorId;
         Position = position;
+        AddedAtUtc = DateTimeOffset.UtcNow;
     }
 
     internal void ChangePosition(int newPosition)

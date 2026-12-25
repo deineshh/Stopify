@@ -4,4 +4,5 @@
 public sealed record PlaylistTrackSummary(
     Guid Id,
     int Position,
-    Guid AddedById);
+    Guid AddedById,
+    DateTimeOffset AddedAtUtc);

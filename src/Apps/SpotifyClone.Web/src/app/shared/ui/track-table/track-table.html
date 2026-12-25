@@ -8,31 +8,24 @@
       <th class="track-table__header--index-column" scope="col">
         <span class="track-table__header--index-text">#</span>
       </th>
-      <th class="track-table__header--title-column" scope="col">
-        <span class="track-table__header--title-text">Title</span>
+      <th class="track-table__header--title-column" scope="col" [attr.aria-sort]="ariaSort('title')">
+        <ng-container [ngTemplateOutlet]="header" [ngTemplateOutletContext]="{ field: 'title', label: 'Title' }" />
       </th>
       @if (showAlbum()) {
-        <th class="track-table__header--album-column" scope="col">
-          <span class="track-table__header--album-text">Album</span>
+        <th class="track-table__header--album-column" scope="col" [attr.aria-sort]="ariaSort('album')">
+          <ng-container [ngTemplateOutlet]="header" [ngTemplateOutletContext]="{ field: 'album', label: 'Album' }" />
         </th>
       }
       @if (showDateAdded()) {
-        <th class="track-table__header--date-added-column" scope="col">
-          <span class="track-table__header--date-added-text">Date added</span>
+        <th class="track-table__header--date-added-column" scope="col" [attr.aria-sort]="ariaSort('added')">
+          <ng-container [ngTemplateOutlet]="header" [ngTemplateOutletContext]="{ field: 'added', label: 'Date added' }" />
         </th>
       }
-      <th class="track-table__header--duration-column" scope="col">
-        <span class="track-table__header--duration-text" title="Duration">
-          <fa-icon [icon]="['fas', 'clock']" />
-          <span class="visually-hidden">Duration</span>
-        </span>
+      <th class="track-table__header--duration-column" scope="col" [attr.aria-sort]="ariaSort('duration')">
+        <ng-container [ngTemplateOutlet]="header" [ngTemplateOutletContext]="{ field: 'duration', label: 'Duration' }" />
       </th>
       <th class="track-table__header--more-column" scope="col">
-        <button class="track-table__header--more-btn" type="button" title="Columns">
-          <span class="track-table__header--more-icon">
-            <fa-icon [icon]="['fas', 'caret-down']" />
-          </span>
-        </button>
+        <span class="visually-hidden">More options</span>
       </th>
     </tr>
   </thead>
@@ -152,6 +145,30 @@
     }
   </tbody>
 </table>
+
+<!-- A column's name; a button that sorts by it if the list can be sorted. -->
+<ng-template #header let-field="field" let-label="label">
+  @if (sort()) {
+    <button class="track-table__header--sort-btn" type="button" [title]="'Sort by ' + label" (click)="sortBy.emit(field)">
+      <ng-container [ngTemplateOutlet]="name" />
+      @if (ariaSort(field); as direction) {
+        <fa-icon class="track-table__header--sort-icon" [icon]="['fas', direction === 'descending' ? 'arrow-down' : 'arrow-up']" />
+      }
+    </button>
+  } @else {
+    <ng-container [ngTemplateOutlet]="name" />
+  }
+  <ng-template #name>
+    @if (field === 'duration') {
+      <span class="track-table__header--duration-text" title="Duration">
+        <fa-icon [icon]="['fas', 'clock']" />
+        <span class="visually-hidden">Duration</span>
+      </span>
+    } @else {
+      <span>{{ label }}</span>
+    }
+  </ng-template>
+</ng-template>
 
 <app-track-menu
   #trackMenu

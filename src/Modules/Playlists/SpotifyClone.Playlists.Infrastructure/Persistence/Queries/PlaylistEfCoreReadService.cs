@@ -41,7 +41,7 @@ internal sealed class PlaylistEfCoreReadService(
                 p.Cover,
                 Tracks = p.Tracks
                     .OrderBy(t => t.Position)
-                    .Select(t => new { Id = t.Id.Value, AddedById = t.CreatorId.Value })
+                    .Select(t => new { Id = t.Id.Value, AddedById = t.CreatorId.Value, t.AddedAtUtc })
                     .ToList(),
                 CollaboratorIds = p.Collaborators.Select(c => c.Value).ToList()
             })
@@ -83,7 +83,7 @@ internal sealed class PlaylistEfCoreReadService(
                 header.Cover.Metadata.SizeInBytes),
             generatedCoverIds,
             collaborators,
-            header.Tracks.Select((t, index) => new PlaylistTrackSummary(t.Id, index, t.AddedById)).ToList()
+            header.Tracks.Select((t, index) => new PlaylistTrackSummary(t.Id, index, t.AddedById, t.AddedAtUtc)).ToList()
         );
     }
 

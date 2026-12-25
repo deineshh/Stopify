@@ -12,13 +12,14 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { DatePipe, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import { CdkDrag, CdkDragDrop, CdkDragPreview, CdkDropList } from '@angular/cdk/drag-drop';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { Connection } from '@core/connection/connection';
 import { Track } from '@data/models/catalog.models';
 import { PlaybackContextRef, PlaybackTarget } from '@data/models/player.models';
+import { TrackSort, TrackSortField } from '@data/models/track-sort';
 import { PlayerService } from '@data/services/player.service';
 import { CdkContextMenuTrigger, CdkMenuTrigger } from '@angular/cdk/menu';
 import { DownloadStore } from '@data/services/downloads/download-store';
@@ -56,13 +57,14 @@ export interface TrackReorder {
     CdkDropList,
     CdkDrag,
     CdkDragPreview,
+    NgTemplateOutlet,
     RowTapDirective,
     TrackMenu,
   ],
   templateUrl: './track-table.html',
   styleUrl: './track-table.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[style.--track-index-digits]': 'indexDigits()' },
+  host: { '[style.--track-index-digits]': 'indexDigits()', '[class.compact]': 'compact()' },
 })
 export class TrackTable {
   readonly tracks = input.required<readonly Track[]>();
@@ -79,6 +81,13 @@ export class TrackTable {
   /** Lets the user reorder the songs (their own or a collaborative playlist). */
   readonly reorderable = input(false, { transform: booleanAttribute });
   readonly reorder = output<TrackReorder>();
+
+  /** Low rows without covers. */
+  readonly compact = input(false, { transform: booleanAttribute });
+  /** How the songs are sorted: the headers sort them, too. `null` when the list can't be sorted. */
+  readonly sort = input<TrackSort | null>(null);
+  /** The user clicked this column's header. */
+  readonly sortBy = output<TrackSortField>();
 
   /** The album, playlist or artist the rows play in; without one each row plays from its own album. */
   readonly context = input<PlaybackContextRef | null>(null);
@@ -128,6 +137,14 @@ export class TrackTable {
     if (this.menuTrackId() === trackId) {
       this.menuTrackId.set(null);
     }
+  }
+
+  protected ariaSort(field: TrackSortField): 'ascending' | 'descending' | null {
+    const sort = this.sort();
+    if (sort?.field !== field) {
+      return null;
+    }
+    return sort.descending ? 'descending' : 'ascending';
   }
 
   protected target(track: Track): PlaybackTarget | null {

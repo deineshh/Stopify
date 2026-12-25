@@ -193,8 +193,15 @@ html[data-skin='youtune'] {
       color: var(--color-text-inverse);
     }
 
-    .playlist-page__main-section--view-as-btn {
-      display: none;
+    // Under the centered buttons.
+    .playlist-page__main-section--btns-group:has([collectionTools]) {
+      flex-wrap: wrap;
+    }
+
+    [collectionTools] {
+      flex-basis: 100%;
+      justify-content: flex-end;
+      order: 4;
     }
   }
 

@@ -36,7 +36,8 @@ const HEADER_FADE_DISTANCE = 300;
 /**
  * Frame shared by playlist, album, artist, genre, mix and profile pages: sticky mini header, hero
  * (cover, title, meta line) and the action bar. Page-specific content (track list, shelves, about) is projected
- * below the action bar. Buttons are rendered here — set `following` / `saved` to `null` to hide them.
+ * below the action bar, and what has `collectionTools` at its right end.
+ * Buttons are rendered here — set `following` / `saved` to `null` to hide them.
  * The page changes them (`follow`, `save`), so a button only shows what really happened.
  */
 @Component({
@@ -88,7 +89,6 @@ export class CollectionLayout {
   /** Shows "Invite collaborators" (your own playlists); `invite` fires on click. */
   readonly showInvite = input(false, { transform: booleanAttribute });
   readonly invite = output<void>();
-  readonly showViewAs = input(true, { transform: booleanAttribute });
   /** Menu for the "…" button (a cdkMenu template; `null` hides the button) and the data it receives as `$implicit`. */
   readonly moreMenu = input<TemplateRef<unknown> | null>(null);
   readonly moreMenuData = input<unknown>(null);

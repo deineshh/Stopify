@@ -302,13 +302,16 @@ export class PlaybackSession {
       return;
     }
     const { contextType, contextExternalId, trackId, isShuffled, repeatMode, currentPositionMs } = session;
+    // What a search found, or how a playlist is sorted, isn't in the session: if it was played here, it's known.
+    const played = this.known?.request;
+    const trackIds =
+      played?.contextType === contextType && played.contextExternalId === contextExternalId ? played.trackIds : undefined;
     this.known = {
       request: {
         contextType,
         contextExternalId,
         startTrackId: trackId,
-        // What a search found isn't in the session: if it was played here, it's known.
-        trackIds: contextType === 'search' ? (this.known?.request.trackIds ?? [trackId]) : undefined,
+        trackIds: trackIds ?? (contextType === 'search' ? [trackId] : undefined),
       },
       trackId,
       shuffled: isShuffled,

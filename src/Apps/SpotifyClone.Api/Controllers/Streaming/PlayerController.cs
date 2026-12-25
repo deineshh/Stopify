@@ -946,14 +946,14 @@ public sealed class PlaybackController(IMediator mediator)
     private async Task<Result<IEnumerable<Guid>>> GetTracksByContextAsync(
         PlaybackContext context,
         Guid? startTrackId,
-        IReadOnlyList<Guid>? searchTrackIds,
+        IReadOnlyList<Guid>? trackIds,
         CancellationToken cancellationToken = default)
         => context.Type switch
         {
             PlaybackContext.AlbumType => await GetTracksByAlbumContextTypeAsync(
                 context.ExternalId!.Value, cancellationToken),
             PlaybackContext.PlaylistType => await GetTracksByPlaylistContextTypeAsync(
-                context.ExternalId!.Value, cancellationToken),
+                context.ExternalId!.Value, trackIds, cancellationToken),
             PlaybackContext.ArtistType => await GetTracksByArtistContextTypeAsync(
                 context.ExternalId!.Value, cancellationToken),
             PlaybackContext.GenreType => await GetTracksByGenreContextTypeAsync(
@@ -965,7 +965,7 @@ public sealed class PlaybackController(IMediator mediator)
             PlaybackContext.MixType => await GetTracksByMixContextTypeAsync(
                 context.ExternalId!.Value, cancellationToken),
             PlaybackContext.SearchType => await GetTracksBySearchContextTypeAsync(
-                startTrackId!.Value, searchTrackIds, cancellationToken),
+                startTrackId!.Value, trackIds, cancellationToken),
             _ => Result.Failure<IEnumerable<Guid>>(PlaybackErrors.InvalidContext),
         };
 
@@ -988,6 +988,7 @@ public sealed class PlaybackController(IMediator mediator)
 
     private async Task<Result<IEnumerable<Guid>>> GetTracksByPlaylistContextTypeAsync(
         Guid contextExternalId,
+        IReadOnlyList<Guid>? order,
         CancellationToken cancellationToken = default)
     {
         Result<PlaylistDetails> playlistResult = await Mediator.Send(
@@ -998,7 +999,12 @@ public sealed class PlaybackController(IMediator mediator)
             return Result.Failure<IEnumerable<Guid>>(playlistResult.Errors);
         }
 
-        return playlistResult.Value.Tracks.Select(t => t.Id).ToList();
+        List<Guid> trackIds = [.. playlistResult.Value.Tracks.Select(t => t.Id)];
+
+        // Only tracks of the playlist, and the ones the order doesn't know about at the end.
+        return order is null
+            ? trackIds
+            : order.Intersect(trackIds).Union(trackIds).ToList();
     }
 
     private async Task<Result<IEnumerable<Guid>>> GetTracksByArtistContextTypeAsync(

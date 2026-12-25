@@ -1,0 +1,62 @@
+:host {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  height: 32px;
+}
+
+.track-list-tools__btn {
+  align-items: center;
+  border-radius: 999px;
+  color: var(--color-text-muted);
+  display: flex;
+  font-size: .9rem;
+  gap: 9px;
+  height: 32px;
+  justify-content: center;
+  min-width: 32px;
+  transition: .1s color ease-in-out;
+}
+
+.track-list-tools__btn:hover,
+.track-list-tools__btn[aria-expanded='true'] {
+  color: var(--color-text);
+}
+
+.track-list-tools__sort-btn {
+  padding: 0 4px 0 8px;
+}
+
+.track-list-tools__sort-label {
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.track-list-tools__search {
+  align-items: center;
+  background-color: color-mix(in srgb, var(--color-text) 10%, transparent);
+  border-radius: 4px;
+  cursor: text;
+  display: flex;
+  flex: 1 1 200px;
+  gap: 8px;
+  height: 32px;
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.track-list-tools__search-icon,
+.track-list-tools__clear-btn {
+  color: var(--color-text-muted);
+  font-size: .85rem;
+}
+
+.track-list-tools__input {
+  flex: 1;
+  font-size: .875rem;
+  min-width: 0;
+}
+
+.track-list-tools__clear-btn:hover {
+  color: var(--color-text);
+}

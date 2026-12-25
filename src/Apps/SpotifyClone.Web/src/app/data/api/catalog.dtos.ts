@@ -140,7 +140,7 @@ export interface PlaylistDetailsDto {
   customCoverImageId: ImageMetadataDto | null;
   generatedCoverImageIds: string[];
   collaborators: CollaboratorDto[];
-  tracks: { id: string; position: number }[];
+  tracks: { id: string; position: number; addedAtUtc: string }[];
 }
 
 // ---------------------------------------------------------------- search (Meilisearch documents)

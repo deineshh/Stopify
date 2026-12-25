@@ -1,0 +1,74 @@
+@if (searching()) {
+  <label class="track-list-tools__search">
+    <fa-icon class="track-list-tools__search-icon" [icon]="['fas', 'magnifying-glass']" />
+    <input
+      #field
+      class="track-list-tools__input"
+      type="text"
+      autocomplete="off"
+      [placeholder]="'Search in ' + thing()"
+      [attr.aria-label]="'Search in ' + thing()"
+      [value]="query()"
+      (input)="query.set(field.value)"
+      (blur)="closeIfEmpty()"
+      (keydown.escape)="clear()"
+    />
+    @if (query()) {
+      <button class="track-list-tools__clear-btn" type="button" title="Clear search field" (click)="clear()">
+        <fa-icon [icon]="['fas', 'xmark']" />
+      </button>
+    }
+  </label>
+} @else {
+  <button class="track-list-tools__btn" type="button" [title]="'Search in ' + thing()" (click)="openSearch()">
+    <fa-icon [icon]="['fas', 'magnifying-glass']" />
+  </button>
+}
+<button class="track-list-tools__btn track-list-tools__sort-btn" type="button" title="Sort by and view as" [cdkMenuTriggerFor]="menu">
+  <span class="track-list-tools__sort-label">{{ sortLabel() }}</span>
+  <fa-icon [icon]="['fas', compact() ? 'bars' : 'list-ul']" />
+</button>
+
+<ng-template #menu>
+  <div class="menu" cdkMenu aria-label="Sort by and view as">
+    <div cdkMenuGroup aria-labelledby="track-list-sort">
+      <p id="track-list-sort" class="menu__note">Sort by</p>
+      @for (option of sorts; track option.id) {
+        <button
+          class="menu__item"
+          type="button"
+          cdkMenuItemRadio
+          [cdkMenuItemChecked]="sort().field === option.id"
+          (cdkMenuItemTriggered)="sortBy.emit(option.id)"
+        >
+          <span class="menu__label">{{ option.label }}</span>
+          @if (sort().field === option.id) {
+            <fa-icon
+              class="menu__icon"
+              [icon]="['fas', option.id === 'custom' ? 'check' : sort().descending ? 'arrow-down' : 'arrow-up']"
+            />
+          }
+        </button>
+      }
+    </div>
+    <hr class="menu__divider" />
+    <div cdkMenuGroup aria-labelledby="track-list-view">
+      <p id="track-list-view" class="menu__note">View as</p>
+      @for (option of [false, true]; track option) {
+        <button
+          class="menu__item"
+          type="button"
+          cdkMenuItemRadio
+          [cdkMenuItemChecked]="compact() === option"
+          (cdkMenuItemTriggered)="compact.set(option)"
+        >
+          <fa-icon class="menu__icon" [icon]="['fas', option ? 'bars' : 'list-ul']" />
+          <span class="menu__label">{{ option ? 'Compact' : 'List' }}</span>
+          @if (compact() === option) {
+            <fa-icon class="menu__icon" [icon]="['fas', 'check']" />
+          }
+        </button>
+      }
+    </div>
+  </div>
+</ng-template>

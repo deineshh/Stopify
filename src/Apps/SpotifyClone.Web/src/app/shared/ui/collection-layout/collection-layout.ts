@@ -14,8 +14,10 @@ import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { AppearanceStore } from '@core/appearance/appearance.store';
 import { LayoutStore } from '@core/layout/layout.store';
 import { CoverLabel } from '../cover-label/cover-label';
+import { DownloadButton } from '../downloads/download-button';
 import { PlayButton } from '../play-button/play-button';
 import { CoverLabel as CoverLabelModel } from '@data/models/catalog.models';
+import { DownloadRef } from '@data/models/download.models';
 import { PlaybackTarget } from '@data/models/player.models';
 import { PlayerService } from '@data/services/player.service';
 
@@ -39,7 +41,7 @@ const HEADER_FADE_DISTANCE = 300;
  */
 @Component({
   selector: 'app-collection-layout',
-  imports: [RouterLink, FaIconComponent, CoverLabel, PlayButton, CdkMenuTrigger],
+  imports: [RouterLink, FaIconComponent, CoverLabel, DownloadButton, PlayButton, CdkMenuTrigger],
   templateUrl: './collection-layout.html',
   styleUrl: './collection-layout.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,7 +80,11 @@ export class CollectionLayout {
   readonly saved = input<boolean | null>(null);
   /** The Save button was clicked, to save or to remove. */
   readonly save = output<void>();
-  readonly showDownload = input(true, { transform: booleanAttribute });
+  /** Albums and playlists can be downloaded. */
+  protected readonly download = computed<DownloadRef | null>(() => {
+    const target = this.target();
+    return target?.kind === 'album' || target?.kind === 'playlist' ? { kind: target.kind, id: target.id } : null;
+  });
   /** Shows "Invite collaborators" (your own playlists); `invite` fires on click. */
   readonly showInvite = input(false, { transform: booleanAttribute });
   readonly invite = output<void>();

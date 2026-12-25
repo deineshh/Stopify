@@ -54,7 +54,7 @@
   </div>
   @if (auth.isAuthenticated()) {
     <div class="left-sidebar__filter-btns" role="group" aria-label="Filter Your Library">
-      @for (filter of filters; track filter.id) {
+      @for (filter of filters(); track filter.id) {
         <button
           class="left-sidebar__filter-btn"
           type="button"
@@ -192,6 +192,9 @@
                 <span class="left-sidebar__main-item--title-span">{{ item.title }}</span>
               </p>
               <p class="left-sidebar__main-item--description">
+                @if (isDownloaded(item)) {
+                  <fa-icon class="left-sidebar__main-item--downloaded" [icon]="['fas', 'circle-down']" title="Downloaded" />
+                }
                 <span class="left-sidebar__main-item--description-text"
                   >{{ kindLabel(item) }}@if (item.subtitle) {&ngsp;•&ngsp;{{ item.subtitle }}}</span
                 >

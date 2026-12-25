@@ -37,6 +37,13 @@
           </button>
         }
       }
+      @if (downloadOf(ref); as download) {
+        @let downloaded = !!downloads.status(download);
+        <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="downloads.toggle(download, ref.name)">
+          <fa-icon class="menu__icon" [class.menu__icon--liked]="downloaded" [icon]="['fas', 'circle-down']" />
+          <span class="menu__label">{{ downloaded ? 'Remove download' : 'Download' }}</span>
+        </button>
+      }
       @if (ref.kind === 'album' || ref.kind === 'artist') {
         <button class="menu__item" type="button" cdkMenuItem (cdkMenuItemTriggered)="startRadio(ref)">
           <fa-icon class="menu__icon" [icon]="['fas', 'tower-broadcast']" />

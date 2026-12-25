@@ -20,9 +20,11 @@ import { LayoutStore } from '@core/layout/layout.store';
 import { LIBRARY_FILTERS, LIBRARY_SORTS, LibraryItem } from '@data/models/library.models';
 import { PlaybackTarget } from '@data/models/player.models';
 import { CollectionRef } from '@data/models/collection.models';
+import { DownloadStore } from '@data/services/downloads/download-store';
 import { LibraryService } from '@data/services/library.service';
 import { PlayerService } from '@data/services/player.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
+import { DownloadActions } from '@shared/ui/downloads/download-actions';
 import { CollectionMenu } from '@shared/ui/menus/collection-menu';
 
 /** "Your Library" panel (left sidebar on desktop, the Library tab on phones). */
@@ -54,8 +56,13 @@ export class LibrarySidebar {
   protected readonly auth = inject(AuthStore);
   protected readonly player = inject(PlayerService);
   private readonly editor = inject(PlaylistEditor);
+  private readonly downloads = inject(DownloadStore);
+  private readonly downloadActions = inject(DownloadActions);
 
-  protected readonly filters = LIBRARY_FILTERS;
+  /** "Downloaded" only once there is something. */
+  protected readonly filters = computed(() =>
+    LIBRARY_FILTERS.filter((filter) => filter.id !== 'downloaded' || this.downloads.collections().length > 0),
+  );
   protected readonly sorts = LIBRARY_SORTS;
   protected readonly sortLabel = computed(() => LIBRARY_SORTS.find((sort) => sort.id === this.library.sort())?.label);
 
@@ -82,6 +89,10 @@ export class LibrarySidebar {
       case 'album':
         return item.albumType ?? 'Album';
     }
+  }
+
+  protected isDownloaded({ kind, id }: LibraryItem): boolean {
+    return kind !== 'artist' && this.downloadActions.status({ kind, id })?.state === 'done';
   }
 
   protected target(item: LibraryItem): PlaybackTarget {

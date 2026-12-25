@@ -1,0 +1,27 @@
+// The circle and its color come from whoever shows the button.
+.download-button__icon {
+  align-items: center;
+  display: flex;
+  height: 100%;
+  justify-content: center;
+  width: 100%;
+}
+
+// On its way: the ring fills up.
+:host(.waiting) {
+  position: relative;
+}
+
+:host(.waiting)::after {
+  background: conic-gradient(var(--color-accent) calc(var(--download-progress, 0) * 1turn), transparent 0);
+  border-radius: 100%;
+  content: '';
+  inset: -3px;
+  mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  pointer-events: none;
+  position: absolute;
+}
+
+:host(.waiting) .download-button__icon {
+  color: var(--color-text-muted);
+}

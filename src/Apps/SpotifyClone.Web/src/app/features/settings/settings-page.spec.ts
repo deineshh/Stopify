@@ -5,9 +5,11 @@ import { throwError } from 'rxjs';
 import { ApiError } from '@core/api/api-error';
 import { AppearanceStore } from '@core/appearance/appearance.store';
 import { ToastService } from '@core/notifications/toast.service';
+import { Downloads } from '@data/services/downloads/downloads.service';
 import { SettingsPage } from './settings-page';
 import { resetAppearance } from '../../testing/appearance.fixtures';
 import { mockAuthStore } from '../../testing/auth-store.mock';
+import { fakeDownloads } from '../../testing/downloads.fakes';
 import { provideTestDefaults } from '../../testing/test-providers';
 
 describe('SettingsPage', () => {
@@ -19,7 +21,9 @@ describe('SettingsPage', () => {
 
   function setup() {
     const auth = mockAuthStore('authenticated');
-    TestBed.configureTestingModule({ providers: [...provideTestDefaults(), auth.provider] });
+    TestBed.configureTestingModule({
+      providers: [...provideTestDefaults(), auth.provider, ...fakeDownloads().providers],
+    });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(SettingsPage);
     fixture.detectChanges();
@@ -55,6 +59,20 @@ describe('SettingsPage', () => {
     fixture.detectChanges();
     expect(appearance.theme().id).toBe('appel-dark');
     expect(button('Dark').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('has the downloads of Premium users', () => {
+    const { fixture, el, auth, button } = setup();
+    expect(el.querySelector('#settings-downloads')).toBeNull();
+    auth.isPremium.set(true);
+    fixture.detectChanges();
+    expect(el.textContent).toContain('0 songs, 0 KB');
+    expect(button('Remove all').disabled).toBe(true);
+
+    button('Normal').click();
+    fixture.detectChanges();
+    expect(button('Normal').getAttribute('aria-pressed')).toBe('true');
+    expect(TestBed.inject(Downloads).quality()).toBe('normal');
   });
 
   it('logs out here', () => {

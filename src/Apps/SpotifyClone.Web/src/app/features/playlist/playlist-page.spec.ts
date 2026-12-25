@@ -88,7 +88,7 @@ describe('PlaylistPage', () => {
     el.querySelector<HTMLButtonElement>('.playlist-page__main-section--more-options-btn')!.click();
     await settle();
     const labels = [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());
-    expect(labels).toEqual(['Add to queue', 'Add to other playlist', 'Edit details', 'Make public', 'Copy link', 'Delete']);
+    expect(labels).toEqual(['Add to queue', 'Add to other playlist', 'Download', 'Edit details', 'Make public', 'Copy link', 'Delete']);
   });
 
   it("doesn't offer editing on someone else's playlist", async () => {
@@ -99,7 +99,7 @@ describe('PlaylistPage', () => {
     el.querySelector<HTMLButtonElement>('.playlist-page__main-section--more-options-btn')!.click();
     await settle();
     const labels = [...document.querySelectorAll('.cdk-overlay-container .menu .menu__label')].map((l) => l.textContent?.trim());
-    expect(labels).toEqual(['Save to Your Library', 'Add to queue', 'Add to other playlist', 'Copy link']);
+    expect(labels).toEqual(['Save to Your Library', 'Add to queue', 'Add to other playlist', 'Download', 'Copy link']);
   });
 
   it("names the owner of someone else's playlist and saves it to the library", async () => {

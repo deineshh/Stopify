@@ -26,7 +26,10 @@ export class PremiumPage {
   private readonly router = inject(Router);
   private readonly location = inject(DOCUMENT).location;
 
-  protected readonly benefits = ['Better sound: up to 192 kbit/s instead of 128'];
+  protected readonly benefits = [
+    'Download albums and playlists to your devices',
+    'Better sound: up to 192 kbit/s instead of 128',
+  ];
 
   protected readonly subscription = rxResource({
     params: () => (this.auth.isPremium() ? this.auth.user()?.id : undefined),

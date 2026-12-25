@@ -6,6 +6,7 @@ import { AppearanceStore } from '@core/appearance/appearance.store';
 import { AuthStore } from '@core/auth/auth.store';
 import { LinkSharing } from '@core/share/link-sharing';
 import { CollectionRef } from '@data/models/collection.models';
+import { DownloadRef } from '@data/models/download.models';
 import { LibraryItem } from '@data/models/library.models';
 import { PlaylistRef } from '@data/models/playlist.models';
 import { FollowedArtists } from '@data/services/followed-artists.service';
@@ -15,6 +16,7 @@ import { PlaylistEditor } from '@data/services/playlist-editor.service';
 import { SavedAlbums } from '@data/services/saved-albums.service';
 import { SavedPlaylists } from '@data/services/saved-playlists.service';
 import { PlaylistDialogs } from '../dialogs/playlist-dialogs';
+import { DownloadActions } from '../downloads/download-actions';
 import { PlaylistPicker } from './playlist-picker';
 import { SubmenuTrigger } from './submenu-trigger';
 
@@ -44,6 +46,7 @@ export class CollectionMenu {
   private readonly followedArtists = inject(FollowedArtists);
   private readonly editor = inject(PlaylistEditor);
   protected readonly dialogs = inject(PlaylistDialogs);
+  protected readonly downloads = inject(DownloadActions);
 
   readonly template = viewChild.required<TemplateRef<{ $implicit: Signal<CollectionRef | null> }>>('menu');
 
@@ -78,6 +81,10 @@ export class CollectionMenu {
   /** Nobody else can open a link to Liked Songs or a mix. */
   protected canShare({ kind, id }: CollectionRef): boolean {
     return kind !== 'mix' && !this.findInLibrary(id)?.likedSongs;
+  }
+
+  protected downloadOf({ kind, id }: CollectionRef): DownloadRef | null {
+    return kind === 'album' || kind === 'playlist' ? { kind, id } : null;
   }
 
   protected addToQueue(ref: CollectionRef): void {

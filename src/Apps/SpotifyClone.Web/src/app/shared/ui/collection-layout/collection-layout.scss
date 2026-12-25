@@ -272,6 +272,7 @@
 
 // ---------------------------------------------------------------- states (not in the mockup)
 
+.playlist-page__main-section--download-btn.done,
 .playlist-page__main-section--save-btn.saved {
   background-color: var(--color-accent);
   border-color: var(--color-accent);
@@ -316,11 +317,10 @@
   }
 
   .playlist-page__main-section--btns-group {
-    gap: 4px;
+    gap: 16px;
   }
 
-  // Invite stays: it's how owners add collaborators on phones too.
-  .playlist-page__main-section--download-btn,
+  // Download and Invite stay: they matter the most on phones.
   .playlist-page__main-section--view-as-btn {
     display: none;
   }

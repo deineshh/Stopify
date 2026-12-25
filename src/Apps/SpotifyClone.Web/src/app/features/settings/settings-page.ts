@@ -8,6 +8,9 @@ import { AuthStore } from '@core/auth/auth.store';
 import { LogoutEverywhere } from '@core/auth/logout-everywhere';
 import { InstallApp } from '@core/install/install-app';
 import { ToastService } from '@core/notifications/toast.service';
+import { DownloadStore } from '@data/services/downloads/download-store';
+import { Downloads } from '@data/services/downloads/downloads.service';
+import { FileSizePipe } from '@shared/pipes/file-size.pipe';
 import { AutoplayToggle } from '@shared/ui/autoplay-toggle/autoplay-toggle';
 import { ConfirmDialogs } from '@shared/ui/dialogs/confirm-dialogs';
 import { ProfileDialogs } from '@shared/ui/dialogs/profile-dialogs';
@@ -16,7 +19,7 @@ import { FilterChip } from '@shared/ui/filter-chip/filter-chip';
 /** The account, and how the app looks and plays on this device. */
 @Component({
   selector: 'app-settings-page',
-  imports: [RouterLink, AutoplayToggle, FilterChip],
+  imports: [RouterLink, AutoplayToggle, FileSizePipe, FilterChip],
   templateUrl: './settings-page.html',
   styleUrl: './settings-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +29,8 @@ export class SettingsPage {
   protected readonly appearance = inject(AppearanceStore);
   protected readonly installApp = inject(InstallApp);
   protected readonly dialogs = inject(ProfileDialogs);
+  protected readonly downloads = inject(Downloads);
+  protected readonly store = inject(DownloadStore);
   private readonly everywhere = inject(LogoutEverywhere);
   private readonly confirm = inject(ConfirmDialogs);
   private readonly router = inject(Router);
@@ -37,6 +42,16 @@ export class SettingsPage {
   protected logOut(): void {
     this.loggingOut.set(true);
     this.auth.logout().subscribe(() => void this.router.navigateByUrl('/'));
+  }
+
+  protected removeDownloads(): void {
+    this.confirm
+      .ask({
+        title: 'Remove all downloads?',
+        message: "You won't be able to listen without a connection until you download something again.",
+        confirmLabel: 'Remove all',
+      })
+      .subscribe(() => void this.downloads.removeAll());
   }
 
   protected logOutEverywhere(): void {

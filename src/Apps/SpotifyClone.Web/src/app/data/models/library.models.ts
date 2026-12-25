@@ -1,10 +1,11 @@
-export type LibraryFilter = 'playlists' | 'artists' | 'albums';
+export type LibraryFilter = 'playlists' | 'artists' | 'albums' | 'downloaded';
 
 /** The filter chips of Your Library. */
 export const LIBRARY_FILTERS: readonly { id: LibraryFilter; label: string }[] = [
   { id: 'playlists', label: 'Playlists' },
   { id: 'artists', label: 'Artists' },
   { id: 'albums', label: 'Albums' },
+  { id: 'downloaded', label: 'Downloaded' },
 ];
 
 export type LibrarySort = 'recents' | 'alphabetical' | 'creator';

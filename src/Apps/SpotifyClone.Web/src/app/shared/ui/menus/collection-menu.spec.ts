@@ -92,6 +92,7 @@ describe('CollectionMenu', () => {
       'Save to Your Library',
       'Add to queue',
       'Add to playlist',
+      'Download',
       'Go to radio',
       'Go to artist',
       'Copy link',

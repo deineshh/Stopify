@@ -86,6 +86,9 @@
               <span class="track-table__track--title-span">{{ track.title }}</span>
             </a>
             <div class="track-table__track--authors-group">
+              @if (downloads.has(track.id)) {
+                <fa-icon class="track-table__track--downloaded" [icon]="['fas', 'circle-down']" title="Downloaded" />
+              }
               @for (artist of track.artists; track artist.id; let last = $last) {
                 <a class="track-table__track--author-anchor" [class.last-author]="last" [routerLink]="['/artist', artist.id]"
                   ><span class="track-table__track--author-span">{{ artist.name }}</span>&ngsp;</a

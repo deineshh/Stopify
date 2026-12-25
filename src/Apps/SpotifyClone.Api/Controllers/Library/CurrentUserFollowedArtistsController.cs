@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SpotifyClone.Api.Contracts.v1.Library.FollowedArtists.List;
 using SpotifyClone.Api.Mappers;
+using SpotifyClone.Catalog.Application.Features.Albums.Queries;
+using SpotifyClone.Catalog.Application.Features.Albums.Queries.ListNewReleases;
 using SpotifyClone.Catalog.Application.Features.Artists.Queries;
 using SpotifyClone.Catalog.Application.Features.Artists.Queries.GetDetails;
 using SpotifyClone.Catalog.Application.Features.Artists.Queries.List;
@@ -11,6 +13,7 @@ using SpotifyClone.Library.Application.Features.FollowedArtists.Commands.Follow;
 using SpotifyClone.Library.Application.Features.FollowedArtists.Commands.Unfollow;
 using SpotifyClone.Library.Application.Features.FollowedArtists.Queries;
 using SpotifyClone.Library.Application.Features.FollowedArtists.Queries.List;
+using SpotifyClone.Library.Application.Features.FollowedArtists.Queries.ListIds;
 using SpotifyClone.Shared.BuildingBlocks.Application.Auth;
 using SpotifyClone.Shared.BuildingBlocks.Application.Pagination;
 using SpotifyClone.Shared.BuildingBlocks.Application.Results;
@@ -83,6 +86,56 @@ public sealed class CurrentUserFollowedArtistsController(IMediator mediator)
             .Where(f => artistsById.ContainsKey(f.ArtistId))
             .Select(f => new FollowedArtistResponse(artistsById[f.ArtistId], f.FollowedAtUtc))
             .ToList());
+    }
+
+    [EndpointSummary("List new releases of Followed Artists")]
+    [EndpointDescription("Returns the Albums that the Artists the current User follows have released in the last 90 days, the newest first, with pagination support.")]
+    [ProducesResponseType(typeof(IEnumerable<AlbumSummary>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    [HttpGet("releases")]
+    public async Task<ActionResult<IEnumerable<AlbumSummary>>> ListReleases(
+        [FromQuery] PaginationParams pagination,
+        CancellationToken cancellationToken = default)
+    {
+        Result<FollowedArtistIds> followedArtistsResult = await Mediator.Send(
+            new ListFollowedArtistIdsQuery(),
+            cancellationToken);
+        if (followedArtistsResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                followedArtistsResult,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        Result<AlbumList> releasesResult = await Mediator.Send(
+            new ListNewReleasesQuery(followedArtistsResult.Value.ArtistIds, pagination),
+            cancellationToken);
+        if (releasesResult.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                releasesResult,
+                HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        PagedList<AlbumSummary> releases = releasesResult.Value.Albums;
+
+        Response.Headers.Append("X-Pagination", JsonSerializer.Serialize(new
+        {
+            page = releases.Page,
+            pageSize = releases.PageSize,
+            hasPreviousPage = releases.HasPreviousPage,
+            hasNextPage = releases.HasNextPage,
+            totalCount = releases.TotalCount,
+        }));
+
+        return Ok(releases.Items);
     }
 
     [EndpointSummary("Follow Artist")]

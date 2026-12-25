@@ -153,6 +153,7 @@ Implemented core features:
 - Current user playlists and current user tracks endpoints.
 - Personal library: saved albums and playlists, and followed artists.
 - Following other users, with followers and following on profiles.
+- What's New: the latest releases of the artists a user follows.
 - Recently played albums and playlists.
 - Playback controls (play, pause, resume, seek, next/previous, shuffle/repeat, queue operations).
 - Media upload/access endpoints for audio and images.

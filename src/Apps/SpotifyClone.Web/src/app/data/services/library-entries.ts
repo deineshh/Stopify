@@ -1,11 +1,13 @@
 import { computed, inject, linkedSignal, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { EMPTY, Observable, Subject, catchError, concatMap, finalize, tap } from 'rxjs';
 import { toApiError } from '@core/api/api-error';
 import { AuthStore } from '@core/auth/auth.store';
+import { apiResource } from '@core/connection/api-resource';
+import { Connection } from '@core/connection/connection';
 import { ToastService } from '@core/notifications/toast.service';
 import { LibraryItem } from '../models/library.models';
+import { DownloadStore } from './downloads/download-store';
 
 /**
  * One kind of thing the signed-in user keeps in Your Library next to their playlists (see
@@ -16,6 +18,8 @@ export abstract class LibraryEntries {
   private readonly auth = inject(AuthStore);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly connection = inject(Connection);
+  private readonly downloads = inject(DownloadStore);
 
   /** Changes are sent one at a time, so adding and removing the same thing arrive in that order. */
   private readonly changes = new Subject<Change>();
@@ -25,7 +29,7 @@ export abstract class LibraryEntries {
   /** Bumped by `reload()` (see `LibraryService` for why it's part of the request). */
   private readonly version = signal(0);
 
-  private readonly entries = rxResource({
+  private readonly entries = apiResource({
     params: () => {
       const userId = this.auth.user()?.id;
       // Not while a change is on its way: the list might not have it yet. It loads again after it.
@@ -60,8 +64,12 @@ export abstract class LibraryEntries {
     this.changes.pipe(concatMap((change) => this.send(change))).subscribe();
   }
 
+  /** Without a connection only the downloads may be known: they're in the library, too. */
   has(id: string): boolean {
-    return this.ids().has(id);
+    return (
+      this.ids().has(id) ||
+      (!this.connection.online() && this.downloads.collections().some((collection) => collection.id === id))
+    );
   }
 
   /** Adds it to Your Library, or removes it. Guests are sent to log in. */

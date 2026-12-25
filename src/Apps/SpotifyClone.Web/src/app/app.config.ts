@@ -11,6 +11,7 @@ import { provideClientHydration, withEventReplay } from '@angular/platform-brows
 import { routes } from './app.routes';
 import { provideIcons } from '@core/icons/icons.provider';
 import { authInterceptor } from '@core/auth/auth.interceptor';
+import { connectionInterceptor } from '@core/connection/connection.interceptor';
 import { API_BASE_URL } from '@core/api/api.config';
 
 export const appConfig: ApplicationConfig = {
@@ -22,7 +23,7 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'disabled' }),
       withViewTransitions({ skipInitialTransition: true }),
     ),
-    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([connectionInterceptor, authInterceptor])),
     provideClientHydration(withEventReplay()),
     provideIcons(),
     // Absolute in the browser so server-rendered responses can be reused from the transfer cache

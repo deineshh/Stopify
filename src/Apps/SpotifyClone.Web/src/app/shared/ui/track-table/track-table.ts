@@ -16,6 +16,7 @@ import { DatePipe, isPlatformBrowser } from '@angular/common';
 import { CdkDrag, CdkDragDrop, CdkDragPreview, CdkDropList } from '@angular/cdk/drag-drop';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { Connection } from '@core/connection/connection';
 import { Track } from '@data/models/catalog.models';
 import { PlaybackContextRef, PlaybackTarget } from '@data/models/player.models';
 import { PlayerService } from '@data/services/player.service';
@@ -85,6 +86,7 @@ export class TrackTable {
   protected readonly player = inject(PlayerService);
   protected readonly likedSongs = inject(LikedSongs);
   protected readonly downloads = inject(DownloadStore);
+  protected readonly connection = inject(Connection);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 

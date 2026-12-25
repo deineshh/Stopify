@@ -1,4 +1,4 @@
-import { DestroyRef, Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, PLATFORM_ID, computed, effect, inject, signal, untracked } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import {
   Observable,
@@ -15,8 +15,10 @@ import {
 import { AuthApi } from './auth-api';
 import { CurrentUser, RegisterRequest, RegisterResponse, TokenResponse } from './auth.models';
 import { jwtIsPremium } from './jwt';
+import { sessionMemory } from './session-memory';
 import { toApiError } from '../api/api-error';
 import { imageUrl } from '../api/media';
+import { Connection } from '../connection/connection';
 
 /** `unknown` until the refresh cookie has been tried (always `unknown` on the server). */
 export type AuthStatus = 'unknown' | 'authenticated' | 'anonymous';
@@ -35,11 +37,13 @@ const RETRY_REFRESH_MS = 15_000;
  *   session through `POST /auth/refresh` (see {@link restoreSession}).
  * - Refreshes are single-flight: concurrent callers share one request, which matters because
  *   the API rotates the refresh token on every use.
- * - Only the API ends a session. When it can't be reached (a phone in the metro), it's tried again.
+ * - Only the API ends a session. When it can't be reached (a phone in the metro), it's tried again;
+ *   until then the app goes on as the user who was logged in here last.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private readonly api = inject(AuthApi);
+  private readonly connection = inject(Connection);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   private readonly _status = signal<AuthStatus>('unknown');
@@ -47,6 +51,8 @@ export class AuthStore {
   private readonly _isPremium = signal(false);
   private accessTokenValue: string | null = null;
   private expiresAt: number | null = null;
+  /** The app started without a connection: the user is the last one known here. */
+  private startedOffline = false;
 
   private refresh$: Observable<string> | null = null;
   private restore$: Observable<AuthStatus> | null = null;
@@ -70,6 +76,14 @@ export class AuthStore {
   readonly ended = new Subject<void>();
 
   constructor() {
+    effect(() => {
+      const online = this.connection.online();
+      untracked(() => {
+        if (online && this.isAuthenticated() && (this.expiresAt ?? 0) <= Date.now()) {
+          this.refresh().subscribe({ error: () => undefined });
+        }
+      });
+    });
     inject(DestroyRef).onDestroy(() => this.cancelRefreshTimer());
   }
 
@@ -88,9 +102,9 @@ export class AuthStore {
     if (this._status() !== 'unknown') {
       return of(this._status());
     }
-    this.restore$ ??= this.refresh().pipe(
-      map((): AuthStatus => 'authenticated'),
-      catchError(() => of<AuthStatus>('anonymous')),
+    this.restore$ ??= (sessionMemory.owesLogout() ? this.finishLogout() : this.refresh()).pipe(
+      catchError(() => of(undefined)),
+      map(() => this._status()),
       shareReplay(1),
     );
     return this.restore$;
@@ -139,7 +153,11 @@ export class AuthStore {
   /** Re-reads the current user (e.g. after verifying the email address). */
   reloadUser(): Observable<CurrentUser | null> {
     return this.api.me().pipe(
-      tap((user) => this._user.set(user)),
+      tap((user) => {
+        this._user.set(user);
+        this.startedOffline = false;
+        this.remember();
+      }),
       catchError(() => of(null)),
     );
   }
@@ -151,7 +169,10 @@ export class AuthStore {
       return of(undefined);
     }
     return this.api.logout().pipe(
-      catchError(() => of(undefined)),
+      catchError((error: unknown) => {
+        sessionMemory.setOwesLogout(toApiError(error).isNetworkError);
+        return of(undefined);
+      }),
       finalize(() => this.endSession()),
       map(() => undefined),
     );
@@ -180,23 +201,40 @@ export class AuthStore {
     this.cancelRefreshTimer();
     this.accessTokenValue = null;
     this.expiresAt = null;
+    this.startedOffline = false;
     this._user.set(null);
     this._isPremium.set(false);
     this.restore$ = null;
     if (this.isBrowser) {
+      sessionMemory.setLastUser(null);
       this._status.set('anonymous');
     }
   }
 
+  /** The user has logged out here, but the API couldn't be told. */
+  private finishLogout(): Observable<unknown> {
+    this.clearSession();
+    return this.api.logout().pipe(
+      tap({
+        next: () => sessionMemory.setOwesLogout(false),
+        error: (error: unknown) => sessionMemory.setOwesLogout(toApiError(error).isNetworkError),
+      }),
+    );
+  }
+
   private startSession(tokens: TokenResponse): Observable<string> {
+    sessionMemory.setOwesLogout(false);
     this.accessTokenValue = tokens.accessToken;
     this._isPremium.set(jwtIsPremium(tokens.accessToken));
     this.expiresAt = Date.parse(tokens.expiresAt);
     this.scheduleRefresh();
 
-    const user$ = this._user() ? of(this._user()) : this.reloadUser();
+    const user$ = this._user() && !this.startedOffline ? of(this._user()) : this.reloadUser();
     return user$.pipe(
-      tap(() => this._status.set('authenticated')),
+      tap(() => {
+        this._status.set('authenticated');
+        this.remember();
+      }),
       map(() => tokens.accessToken),
     );
   }
@@ -217,10 +255,30 @@ export class AuthStore {
   private onRefreshFailed(error: unknown): void {
     const { status, isRateLimited } = toApiError(error);
     const refused = status >= 400 && status < 500 && !isRateLimited;
-    if (refused || this._status() !== 'authenticated') {
+    if (refused || !(this.isAuthenticated() || this.startOffline())) {
       this.clearSession();
     } else {
       this.refreshIn(RETRY_REFRESH_MS);
+    }
+  }
+
+  /** Goes on as the user who was logged in here last, until the API can say whether they still are. */
+  private startOffline(): boolean {
+    const lastUser = this.isBrowser ? sessionMemory.lastUser() : null;
+    if (!lastUser) {
+      return false;
+    }
+    this.startedOffline = true;
+    this._user.set(lastUser.user);
+    this._isPremium.set(lastUser.isPremium);
+    this._status.set('authenticated');
+    return true;
+  }
+
+  private remember(): void {
+    const user = this._user();
+    if (this.isBrowser && user) {
+      sessionMemory.setLastUser({ user, isPremium: this._isPremium() });
     }
   }
 

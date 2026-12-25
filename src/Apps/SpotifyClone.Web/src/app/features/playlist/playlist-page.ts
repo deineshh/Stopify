@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, untracked } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { AuthStore } from '@core/auth/auth.store';
+import { apiResource } from '@core/connection/api-resource';
 import { CollectionRef, PlaylistView } from '@data/models/collection.models';
 import { PlaylistRef } from '@data/models/playlist.models';
 import { LIKED_SONGS_COVER } from '@data/models/library.models';
@@ -37,7 +37,7 @@ export class PlaylistPage {
   protected readonly dialogs = inject(PlaylistDialogs);
 
   /** Keyed on the revision too, so a change made anywhere (add/remove a song, edit) reloads it. */
-  protected readonly playlist = rxResource({
+  protected readonly playlist = apiResource({
     params: () => ({ id: this.id(), revision: this.editor.revision(this.id()) }),
     stream: ({ params }) => this.collections.getPlaylist(params.id),
   });

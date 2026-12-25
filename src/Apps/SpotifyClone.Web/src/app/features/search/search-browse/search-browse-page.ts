@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { apiResource } from '@core/connection/api-resource';
 import { CatalogService } from '@data/services/catalog.service';
 import { PageState } from '@shared/ui/page-state/page-state';
 
@@ -15,5 +15,5 @@ import { PageState } from '@shared/ui/page-state/page-state';
 })
 export class SearchBrowsePage {
   private readonly catalog = inject(CatalogService);
-  protected readonly genres = rxResource({ stream: () => this.catalog.getGenres() });
+  protected readonly genres = apiResource({ stream: () => this.catalog.getGenres() });
 }

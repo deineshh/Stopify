@@ -12,7 +12,12 @@ export interface DownloadRef {
 /** An album or a playlist that's kept on this device, as its page last showed it. */
 export type DownloadedCollection = DownloadRef & { addedAt: number } & (
     | { kind: 'album'; view: AlbumView }
-    | { kind: 'playlist'; view: PlaylistView }
+    | {
+        kind: 'playlist';
+        view: PlaylistView;
+        /** The user's Liked Songs. */
+        likedSongs: boolean;
+      }
   );
 
 /** A song that's on this device, whichever albums and playlists it's in. */

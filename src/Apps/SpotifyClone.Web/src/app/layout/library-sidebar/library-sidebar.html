@@ -220,6 +220,8 @@
             </div>
           } @else if (library.items().length) {
             <p class="left-sidebar__empty">Couldn't find anything in Your Library.</p>
+          } @else if (!connection.online()) {
+            <p class="left-sidebar__empty">You're offline. Your Library shows up as soon as there's a connection again.</p>
           } @else {
             <section class="left-sidebar__guest-card" aria-labelledby="library-empty-title">
               <h2 id="library-empty-title" class="left-sidebar__guest-title">Create your first playlist</h2>

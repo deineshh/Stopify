@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject, input, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { switchMap, timer } from 'rxjs';
+import { apiResource } from '@core/connection/api-resource';
 import { CatalogService, SearchResults } from '@data/services/catalog.service';
 import { MediaCard as MediaCardModel, Track } from '@data/models/catalog.models';
 import { PlaybackTarget } from '@data/models/player.models';
@@ -66,7 +66,7 @@ export class SearchResultsPage {
   /** Typing changes the route on every keystroke; wait for a pause before searching (browser only). */
   private readonly debounceMs = isPlatformBrowser(inject(PLATFORM_ID)) ? SEARCH_DEBOUNCE_MS : 0;
 
-  protected readonly results = rxResource({
+  protected readonly results = apiResource({
     params: () => this.query(),
     stream: ({ params }) => timer(this.debounceMs).pipe(switchMap(() => this.catalog.search(params))),
   });

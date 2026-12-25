@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { apiResource } from '@core/connection/api-resource';
 import { CollectionRef } from '@data/models/collection.models';
 import { CollectionService } from '@data/services/collection.service';
 import { SavedAlbums } from '@data/services/saved-albums.service';
@@ -25,7 +25,7 @@ export class AlbumPage {
   private readonly collections = inject(CollectionService);
   protected readonly savedAlbums = inject(SavedAlbums);
 
-  protected readonly album = rxResource({
+  protected readonly album = apiResource({
     params: () => this.id(),
     stream: ({ params }) => this.collections.getAlbum(params),
   });

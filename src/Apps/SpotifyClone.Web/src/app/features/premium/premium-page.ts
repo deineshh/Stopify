@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { finalize, switchMap, tap } from 'rxjs';
 import { ApiError, toApiError } from '@core/api/api-error';
 import { AuthStore } from '@core/auth/auth.store';
+import { apiResource } from '@core/connection/api-resource';
 import { ToastService } from '@core/notifications/toast.service';
 import { BillingApi } from '@data/api/billing-api';
 import { ConfirmDialogs } from '@shared/ui/dialogs/confirm-dialogs';
@@ -27,11 +27,11 @@ export class PremiumPage {
   private readonly location = inject(DOCUMENT).location;
 
   protected readonly benefits = [
-    'Download albums and playlists to your devices',
+    'Download albums and playlists, and listen without a connection',
     'Better sound: up to 192 kbit/s instead of 128',
   ];
 
-  protected readonly subscription = rxResource({
+  protected readonly subscription = apiResource({
     params: () => (this.auth.isPremium() ? this.auth.user()?.id : undefined),
     stream: () => this.billing.subscription(),
   });

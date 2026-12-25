@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { Observable, filter, interval, merge } from 'rxjs';
 import { toApiError } from '@core/api/api-error';
+import { apiResource } from '@core/connection/api-resource';
 import { IngestionSignals } from '@core/ingestion/ingestion-signals';
 import { ToastService } from '@core/notifications/toast.service';
 import { IngestionApi } from '@data/api/ingestion-api';
@@ -47,7 +48,7 @@ export class ImportBatchPage {
   private readonly signals = inject(IngestionSignals);
   private readonly toasts = inject(ToastService);
 
-  protected readonly batch = rxResource({
+  protected readonly batch = apiResource({
     params: () => this.id(),
     stream: ({ params }) => this.api.batch(params),
   });

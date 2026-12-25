@@ -52,6 +52,7 @@
         class="track-table__track"
         [attr.data-track-id]="track.id"
         [class.current]="current"
+        [class.unavailable]="!connection.online() && !downloads.has(track.id)"
         [class.menu-open]="menuTrackId() === track.id"
         [class.draggable]="draggable()"
         cdkDrag

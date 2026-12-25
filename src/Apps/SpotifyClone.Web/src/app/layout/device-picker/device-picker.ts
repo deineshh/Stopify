@@ -9,12 +9,13 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ConnectedPosition, Overlay, OverlayRef } from '@angular/cdk/overlay';
 import { ComponentPortal } from '@angular/cdk/portal';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { IconName } from '@fortawesome/fontawesome-svg-core';
 import { AuthStore } from '@core/auth/auth.store';
+import { apiResource } from '@core/connection/api-resource';
 import { DEVICE_ID } from '@core/playback/device-id';
 import { DEVICE_INFO } from '@core/playback/device-info';
 import { PlaybackSignals } from '@core/playback/playback-signals';
@@ -127,7 +128,7 @@ export class DevicePanel {
   private readonly deviceId = inject(DEVICE_ID);
   private readonly info = inject(DEVICE_INFO);
 
-  private readonly devices = rxResource({
+  private readonly devices = apiResource({
     params: () => this.auth.user()?.id,
     stream: () => this.api.devices(),
   });

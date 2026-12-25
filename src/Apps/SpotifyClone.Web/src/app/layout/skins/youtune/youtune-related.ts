@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { switchMap } from 'rxjs';
+import { apiResource } from '@core/connection/api-resource';
 import { CatalogApi } from '@data/api/catalog-api';
 import { Track } from '@data/models/catalog.models';
 import { PlaybackTarget } from '@data/models/player.models';
@@ -57,7 +57,7 @@ export class YoutuneRelated {
   private readonly lookup = inject(TrackLookup);
   private readonly player = inject(PlayerService);
 
-  protected readonly songs = rxResource({
+  protected readonly songs = apiResource({
     params: () => this.player.track()?.id,
     stream: ({ params: id }) =>
       this.catalog.relatedTracks(id, RELATED_SONGS).pipe(switchMap((songs) => this.lookup.tracks(songs))),

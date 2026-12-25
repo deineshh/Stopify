@@ -16,6 +16,7 @@ import { ConnectedPosition } from '@angular/cdk/overlay';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { AuthStore } from '@core/auth/auth.store';
 import { canUploadMusic } from '@core/auth/auth.guards';
+import { Connection } from '@core/connection/connection';
 import { LayoutStore } from '@core/layout/layout.store';
 import { LIBRARY_FILTERS, LIBRARY_SORTS, LibraryItem } from '@data/models/library.models';
 import { PlaybackTarget } from '@data/models/player.models';
@@ -55,6 +56,7 @@ export class LibrarySidebar {
   protected readonly library = inject(LibraryService);
   protected readonly auth = inject(AuthStore);
   protected readonly player = inject(PlayerService);
+  protected readonly connection = inject(Connection);
   private readonly editor = inject(PlaylistEditor);
   private readonly downloads = inject(DownloadStore);
   private readonly downloadActions = inject(DownloadActions);

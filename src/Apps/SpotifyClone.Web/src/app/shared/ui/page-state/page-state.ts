@@ -1,17 +1,28 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { toApiError } from '@core/api/api-error';
+import { AuthStore } from '@core/auth/auth.store';
+import { Connection } from '@core/connection/connection';
 
 /**
- * Loading skeleton, "not found" and error screens for data-driven pages.
+ * Loading skeleton, "not found", offline and error screens for data-driven pages.
  * Pass the resource's error; 404s show the not-found message, everything else offers a retry.
+ * Without a connection the page stays loading (see `apiResource`), so there's nothing to retry.
  */
 @Component({
   selector: 'app-page-state',
   imports: [RouterLink],
   template: `
-    @if (loading()) {
+    @if (loading() && !connection.online()) {
+      <div class="page-state__message" role="status">
+        <h1 class="page-state__title">You're offline</h1>
+        <p class="page-state__text">This shows up as soon as there's a connection again.</p>
+        @if (auth.isAuthenticated()) {
+          <a class="page-state__btn" routerLink="/collection" [queryParams]="{ filter: 'downloaded' }">Go to your downloads</a>
+        }
+      </div>
+    } @else if (loading()) {
       <div class="page-state__skeleton" role="status" aria-live="polite">
         <span class="visually-hidden">Loading…</span>
         <div class="page-state__skeleton-hero">
@@ -50,6 +61,9 @@ export class PageState {
   readonly thing = input('page');
   readonly shape = input<'square' | 'circle'>('square');
   readonly retry = output<void>();
+
+  protected readonly connection = inject(Connection);
+  protected readonly auth = inject(AuthStore);
 
   protected readonly rows = [1, 2, 3, 4, 5];
 

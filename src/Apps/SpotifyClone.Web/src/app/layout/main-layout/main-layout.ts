@@ -12,6 +12,7 @@ import { NowPlayingBar } from '../now-playing-bar/now-playing-bar';
 import { MainFooter } from '../main-footer/main-footer';
 import { MobileNav } from '../mobile-nav/mobile-nav';
 import { ToastOutlet } from '@shared/ui/toast/toast';
+import { OfflineBar } from '../offline-bar/offline-bar';
 import { RemoteBar } from '../remote-bar/remote-bar';
 import { ResizeHandle } from '../resize-handle/resize-handle';
 import { FullScreenPlayer } from '../full-screen-player/full-screen-player';
@@ -36,6 +37,7 @@ import { setUpShell } from '../player-integration/shell';
     RemoteBar,
     MainFooter,
     MobileNav,
+    OfflineBar,
     ResizeHandle,
     ToastOutlet,
     FullScreenPlayer,

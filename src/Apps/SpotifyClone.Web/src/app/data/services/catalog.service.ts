@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { Observable, forkJoin, map, switchMap } from 'rxjs';
+import { orElse } from '@core/api/or-else';
 import { Page } from '@core/api/pagination';
 import { CatalogApi } from '../api/catalog-api';
 import { PlaybackApi } from '../api/playback-api';
@@ -63,7 +64,7 @@ export class CatalogService {
   getHomeShelves(): Observable<readonly HomeShelf[]> {
     return forkJoin({
       albums: this.api.albums({}, { pageSize: SHELF_SIZE }).pipe(orEmptyPage()),
-      popularArtists: this.api.popularArtists(SHELF_SIZE).pipe(catchError(() => of<ArtistSummaryDto[]>([]))),
+      popularArtists: this.api.popularArtists(SHELF_SIZE).pipe(orElse<ArtistSummaryDto[]>([])),
       artists: this.api.artists({}, { pageSize: SHELF_SIZE }).pipe(orEmptyPage()),
       playlists: this.api.playlists({ isPublic: true }, { pageSize: SHELF_SIZE }).pipe(orEmptyPage()),
     }).pipe(
@@ -127,7 +128,7 @@ export class CatalogService {
     const filters = kind === 'genre' ? { genreIds: [id] } : { moodIds: [id] };
     return forkJoin({
       genre: this.api.genre(kind, id),
-      tracks: this.api.genreTopTracks(kind, id, GENRE_TRACKS).pipe(catchError(() => of<TrackSummaryDto[]>([]))),
+      tracks: this.api.genreTopTracks(kind, id, GENRE_TRACKS).pipe(orElse<TrackSummaryDto[]>([])),
       artists: this.api.artists(filters, { pageSize: SHELF_SIZE }).pipe(orEmptyPage()),
       albums: this.api.albums(filters, { pageSize: SHELF_SIZE }).pipe(orEmptyPage()),
     }).pipe(
@@ -207,7 +208,5 @@ function pickTopResult(query: string, view: ReturnType<typeof searchToViewModels
 }
 
 function orEmptyPage<T>() {
-  return catchError<Page<T>, Observable<Page<T>>>(() =>
-    of({ items: [], page: 1, pageSize: 0, hasNextPage: false, hasPreviousPage: false, totalCount: 0 }),
-  );
+  return orElse<Page<T>>({ items: [], page: 1, pageSize: 0, hasNextPage: false, hasPreviousPage: false, totalCount: 0 });
 }

@@ -1,11 +1,12 @@
 import { Injectable, Injector, computed, inject, linkedSignal } from '@angular/core';
 import { Router } from '@angular/router';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { Observable, map } from 'rxjs';
 import { AuthStore } from '@core/auth/auth.store';
+import { apiResource } from '@core/connection/api-resource';
 import { ToastService } from '@core/notifications/toast.service';
 import { CatalogApi } from '../api/catalog-api';
 import { PlaylistRef } from '../models/playlist.models';
+import { DownloadStore } from './downloads/download-store';
 import { PlaylistEditor } from './playlist-editor.service';
 
 const LIKED_SONGS_NAME = 'Liked Songs';
@@ -22,17 +23,29 @@ export class LikedSongs {
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
+  private readonly downloads = inject(DownloadStore);
 
-  private readonly playlistResource = rxResource({
+  /** What's known of it without a connection, if it's downloaded. */
+  private readonly downloaded = computed(() =>
+    this.downloads.collections().find((collection) => collection.kind === 'playlist' && collection.likedSongs),
+  );
+
+  private readonly playlistResource = apiResource({
     params: () => this.auth.user()?.id,
     stream: () =>
       this.api.myPlaylists({ pageSize: 1 }, { type: 'LikedTracks' }).pipe(map((page) => page.items[0] ?? null)),
   });
 
   /** The Liked Songs playlist's id, once known (null for guests or before it loads). */
-  readonly playlistId = computed(() => (this.playlistResource.hasValue() ? (this.playlistResource.value()?.id ?? null) : null));
+  readonly playlistId = computed(() =>
+    this.playlistResource.hasValue()
+      ? (this.playlistResource.value()?.id ?? null)
+      : this.auth.user()
+        ? (this.downloaded()?.id ?? null)
+        : null,
+  );
 
-  private readonly songsResource = rxResource({
+  private readonly songsResource = apiResource({
     params: () => {
       const id = this.playlistId();
       // The revision changes whenever a song is added or removed anywhere in the app.
@@ -45,7 +58,8 @@ export class LikedSongs {
   /** Song ids in Liked Songs. Keeps the last list while a newer one loads; empty when signed out. */
   private readonly liked = linkedSignal<ReadonlySet<string> | undefined, ReadonlySet<string>>({
     source: () => (this.songsResource.hasValue() ? this.songsResource.value() : undefined),
-    computation: (songs, previous) => songs ?? (this.auth.user() ? (previous?.value ?? new Set()) : new Set()),
+    computation: (songs, previous) =>
+      songs ?? (this.auth.user() ? (previous?.value ?? new Set(this.downloaded()?.view.tracks.map((track) => track.id))) : new Set()),
   });
 
   isLiked(trackId: string): boolean {

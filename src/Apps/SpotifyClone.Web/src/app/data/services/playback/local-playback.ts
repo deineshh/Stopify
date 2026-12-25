@@ -191,7 +191,12 @@ export class LocalPlayback {
       (contextType === 'album' || contextType === 'playlist') && contextExternalId
         ? this.downloads.find({ kind: contextType, id: contextExternalId })
         : undefined;
-    return collection?.view.tracks.map((track) => track.id) ?? trackIds ?? (startTrackId ? [startTrackId] : []);
+    const ids = collection?.view.tracks.map((track) => track.id);
+    if (!ids) {
+      return trackIds ?? (startTrackId ? [startTrackId] : []);
+    }
+    // A sorted playlist plays the way it's sorted, like on the server.
+    return trackIds ? [...new Set([...trackIds.filter((id) => ids.includes(id)), ...ids])] : ids;
   }
 
   private isPlayable(trackId: string): boolean {

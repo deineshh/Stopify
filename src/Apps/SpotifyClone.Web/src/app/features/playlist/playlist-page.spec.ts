@@ -2,6 +2,7 @@ import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { PlaylistPage } from './playlist-page';
+import { PlayerService } from '@data/services/player.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
 import { provideTestDefaults } from '../../testing/test-providers';
 import { mockAuthStore } from '../../testing/auth-store.mock';
@@ -10,7 +11,7 @@ import { flushLibrary, flushAnyLibrary } from '../../testing/library.fixtures';
 
 const details = (
   ownerId: string,
-  tracks: { id: string; position: number }[] = [],
+  tracks: { id: string; position: number; addedAtUtc?: string }[] = [],
   collaborators: { id: string; name: string; avatarImageId: string | null }[] = [],
 ) => ({
   id: 'p1',
@@ -28,7 +29,7 @@ const details = (
 describe('PlaylistPage', () => {
   async function setup(
     ownerId = 'u1',
-    tracks: { id: string; position: number }[] = [],
+    tracks: { id: string; position: number; addedAtUtc?: string }[] = [],
     collaborators: { id: string; name: string; avatarImageId: string | null }[] = [],
   ) {
     TestBed.configureTestingModule({ providers: [...provideTestDefaults(), mockAuthStore('authenticated').provider] });
@@ -70,7 +71,9 @@ describe('PlaylistPage', () => {
     TestBed.inject(ApplicationRef).tick();
   }
 
+  beforeEach(() => localStorage.clear());
   afterEach(() => {
+    localStorage.clear();
     document.querySelectorAll('.cdk-overlay-container').forEach((container) => (container.innerHTML = ''));
   });
 
@@ -183,6 +186,61 @@ describe('PlaylistPage', () => {
     await flushAlbum(http);
     fixture.detectChanges();
     expect(rowTitles(el)).toEqual(['Song t1', 'Song t3', 'Song t2']);
+  });
+
+  it('sorts and searches the songs, and plays them the way they are sorted', async () => {
+    const { el, http, fixture } = await setup('u1', [
+      { id: 'mike', position: 1, addedAtUtc: '2026-12-01T10:00:00Z' },
+      { id: 'zulu', position: 2, addedAtUtc: '2026-12-03T10:00:00Z' },
+      { id: 'alfa', position: 3, addedAtUtc: '2026-12-02T10:00:00Z' },
+    ]);
+    await flushAlbum(http);
+    const play = vi.spyOn(TestBed.inject(PlayerService), 'play').mockImplementation(() => undefined);
+    const click = async (button: HTMLElement) => {
+      button.click();
+      await settle();
+      fixture.detectChanges();
+    };
+    const header = (name: string) =>
+      [...el.querySelectorAll<HTMLElement>('.track-table__header--sort-btn')].find((button) => button.title === `Sort by ${name}`)!;
+    expect([...el.querySelectorAll('.track-table__track--date-added-text')].map((date) => date.textContent)).toEqual([
+      'Dec 1, 2026',
+      'Dec 3, 2026',
+      'Dec 2, 2026',
+    ]);
+
+    await click(header('Title'));
+    expect(rowTitles(el)).toEqual(['Song alfa', 'Song mike', 'Song zulu']);
+    expect(el.querySelector('.track-table__header--title-column')?.getAttribute('aria-sort')).toBe('ascending');
+    await click(el.querySelector<HTMLElement>('.track-table__track--play-btn')!);
+    expect(play).toHaveBeenLastCalledWith({ kind: 'playlist', id: 'p1', trackId: 'alfa', trackIds: ['alfa', 'mike', 'zulu'] });
+    // Moving songs only makes sense in the playlist's own order.
+    await click(el.querySelector<HTMLElement>('.track-table__track--more-btn')!);
+    expect(document.querySelector('.cdk-overlay-container')?.textContent).not.toContain('Move down');
+    document.querySelectorAll('.cdk-overlay-container').forEach((container) => (container.innerHTML = ''));
+
+    await click(el.querySelector<HTMLElement>('.track-list-tools__sort-btn')!);
+    const added = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((item) => item.textContent?.includes('Date added'))!;
+    await click(added);
+    expect(rowTitles(el)).toEqual(['Song zulu', 'Song alfa', 'Song mike']);
+
+    await click(el.querySelector<HTMLElement>('[title="Search in playlist"]')!);
+    const field = el.querySelector<HTMLInputElement>('.track-list-tools__input')!;
+    const type = async (text: string) => {
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await settle();
+      fixture.detectChanges();
+    };
+    await type('song ALF');
+    expect(rowTitles(el)).toEqual(['Song alfa']);
+    await type('nothing');
+    expect(el.querySelector('.playlist-page__empty')?.textContent).toContain('No songs in this playlist match "nothing"');
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await settle();
+    fixture.detectChanges();
+    expect(rowTitles(el).length).toBe(3);
+    expect(el.querySelector('.track-list-tools__input')).toBeNull();
   });
 
   it("doesn't let others reorder", async () => {

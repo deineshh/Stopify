@@ -163,14 +163,7 @@
           </span>
         </button>
       }
-      @if (showViewAs()) {
-        <button class="playlist-page__main-section--view-as-btn" type="button" title="View as">
-          <span class="playlist-page__main-section--view-as-text">List</span>
-          <span class="playlist-page__main-section--view-as-icon">
-            <fa-icon [icon]="['fas', 'list-ul']" />
-          </span>
-        </button>
-      }
+      <ng-content select="[collectionTools]" />
     </div>
 
     <ng-content />

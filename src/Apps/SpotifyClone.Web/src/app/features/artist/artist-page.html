@@ -5,7 +5,6 @@
     [cover]="data.avatar"
     [verified]="data.verified"
     [eyebrow]="data.verified ? 'Verified Artist' : 'Artist'"
-    [showViewAs]="false"
     [target]="{ kind: 'artist', id: data.id }"
     [following]="followedArtists.has(data.id)"
     (follow)="followedArtists.toggle(data)"

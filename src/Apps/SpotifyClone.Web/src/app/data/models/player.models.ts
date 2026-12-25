@@ -16,6 +16,8 @@ export type CollectionKind = (typeof COLLECTION_KINDS)[number];
 interface CollectionContext {
   kind: CollectionKind;
   id: string;
+  /** A playlist's songs in the order they're on the screen, if that isn't its own. */
+  trackIds?: readonly string[];
 }
 
 /** The songs a search found, in order. */

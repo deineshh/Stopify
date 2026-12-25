@@ -5,21 +5,25 @@ import { CollectionRef, PlaylistView } from '@data/models/collection.models';
 import { PlaylistRef } from '@data/models/playlist.models';
 import { LIKED_SONGS_COVER } from '@data/models/library.models';
 import { LikedSongs } from '@data/services/liked-songs.service';
+import { PlaybackTarget } from '@data/models/player.models';
 import { PlaylistOrder, moveInPlaylist } from '@data/models/playlist-order';
+import { TrackSortField, filterTracks, nextSort, sortTracks } from '@data/models/track-sort';
 import { CollectionService } from '@data/services/collection.service';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
 import { SavedPlaylists } from '@data/services/saved-playlists.service';
+import { TrackListSettings } from '@data/services/track-list-settings.service';
 import { PlaylistDialogs } from '@shared/ui/dialogs/playlist-dialogs';
 import { CollectionMenu } from '@shared/ui/menus/collection-menu';
 import { TrackMenuPlaylist } from '@shared/ui/menus/track-menu';
 import { CollectionLayout, CollectionMetaItem } from '@shared/ui/collection-layout/collection-layout';
 import { PageState } from '@shared/ui/page-state/page-state';
+import { TrackListTools } from '@shared/ui/track-list-tools/track-list-tools';
 import { TrackReorder, TrackTable } from '@shared/ui/track-table/track-table';
 import { DurationPipe } from '@shared/pipes/duration.pipe';
 
 @Component({
   selector: 'app-playlist-page',
-  imports: [CollectionLayout, CollectionMenu, PageState, TrackTable],
+  imports: [CollectionLayout, CollectionMenu, PageState, TrackListTools, TrackTable],
   templateUrl: './playlist-page.html',
   styleUrl: './playlist-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +37,7 @@ export class PlaylistPage {
   private readonly auth = inject(AuthStore);
   private readonly editor = inject(PlaylistEditor);
   private readonly likedSongs = inject(LikedSongs);
+  protected readonly settings = inject(TrackListSettings);
   protected readonly savedPlaylists = inject(SavedPlaylists);
   protected readonly dialogs = inject(PlaylistDialogs);
 
@@ -62,6 +67,18 @@ export class PlaylistPage {
       return keep ? previous.value : { ids: playlist.trackIds, tracks: playlist.tracks };
     },
   });
+
+  protected readonly query = linkedSignal({ source: this.id, computation: () => '' });
+  protected readonly sort = computed(() => this.settings.sortOf(this.id()));
+  protected readonly sortedTracks = computed(() => sortTracks(this.order()?.tracks ?? [], this.sort()));
+  protected readonly visibleTracks = computed(() => filterTracks(this.sortedTracks(), this.query()));
+
+  /** A sorted playlist plays the way it's sorted. What's searched only picks the song to start with. */
+  protected readonly target = computed<PlaybackTarget>(() => ({
+    kind: 'playlist',
+    id: this.id(),
+    trackIds: this.sort().field === 'custom' ? undefined : this.sortedTracks().map((track) => track.id),
+  }));
 
   /** What the edit dialog acts on. */
   protected readonly ref = computed<PlaylistRef | null>(() => {
@@ -103,6 +120,15 @@ export class PlaylistPage {
    * songs they added; the API says so if they try another, as the playlist doesn't say who added what.)
    */
   protected readonly canEditSongs = computed(() => this.isOwner() || this.isCollaborator());
+
+  /** Songs can only be moved in the playlist's own order, with all of them on the screen. */
+  protected readonly canReorder = computed(
+    () => this.canEditSongs() && this.sort().field === 'custom' && this.visibleTracks() === this.sortedTracks(),
+  );
+
+  protected sortBy(field: TrackSortField): void {
+    this.settings.setSort(this.id(), nextSort(this.sort(), field));
+  }
 
   protected openCollaborators(): void {
     const ref = this.ref();

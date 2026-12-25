@@ -64,6 +64,7 @@ export class CollectionService {
     return this.api.playlist(id).pipe(
       switchMap((playlist) => {
         const ordered = [...playlist.tracks].sort((a, b) => a.position - b.position);
+        const addedAt = new Map(ordered.map((track) => [track.id, track.addedAtUtc]));
         return this.lookup.tracksByIds(ordered.map((track) => track.id)).pipe(
           map((tracks): PlaylistView => ({
             id: playlist.id,
@@ -74,7 +75,7 @@ export class CollectionService {
             isPublic: playlist.isPublic,
             ownerId: playlist.ownerId,
             ownerName: playlist.ownerName,
-            tracks,
+            tracks: tracks.map((track) => ({ ...track, addedAt: addedAt.get(track.id) })),
             trackIds: ordered.map((track) => track.id),
             collaborators: playlist.collaborators.map((collaborator) => ({
               id: collaborator.id,

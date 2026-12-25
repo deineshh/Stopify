@@ -891,7 +891,7 @@ function toRequest(target: PlaybackTarget): PlaybackRequest {
     startTrackId: target.trackId ?? null,
     ...(target.kind === 'search'
       ? { contextExternalId: null, trackIds: target.trackIds }
-      : { contextExternalId: target.id }),
+      : { contextExternalId: target.id, trackIds: target.trackIds }),
   };
 }
 
@@ -900,7 +900,7 @@ function toTarget({ contextType, contextExternalId, startTrackId, trackIds }: Pl
     return startTrackId ? { kind: 'search', trackIds: trackIds ?? [startTrackId], trackId: startTrackId } : null;
   }
   return isCollectionKind(contextType) && contextExternalId
-    ? { kind: contextType, id: contextExternalId, trackId: startTrackId ?? undefined }
+    ? { kind: contextType, id: contextExternalId, trackId: startTrackId ?? undefined, trackIds: trackIds ?? undefined }
     : null;
 }
 

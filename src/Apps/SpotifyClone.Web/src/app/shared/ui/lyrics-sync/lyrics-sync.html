@@ -1,0 +1,50 @@
+<p class="dialog__text" id="lyrics-sync-hint">
+  @if (done()) {
+    Every line has its time. You can still correct them in the text.
+  } @else {
+    Press the button or the space bar whenever the highlighted line starts.
+  }
+</p>
+
+<ol class="lyrics-sync__lines" aria-label="Lines">
+  @for (text of words(); track $index) {
+    @let start = starts()[$index];
+    <li
+      #line
+      class="lyrics-sync__line"
+      [class.next]="$index === starts().length"
+      [class.timed]="start !== undefined"
+      [attr.aria-current]="$index === starts().length || null"
+    >
+      <span class="lyrics-sync__time">{{ start === undefined ? '' : (start | duration) }}</span>
+      <span class="lyrics-sync__text">{{ text }}</span>
+    </li>
+  }
+</ol>
+
+<div class="lyrics-sync__below">
+  <p class="lyrics-sync__status" role="status">{{ starts().length }} of {{ words().length }} lines</p>
+  <button class="lyrics-sync__action" type="button" [disabled]="!starts().length" (click)="back()">Back one line</button>
+</div>
+
+<div class="dialog__actions">
+  <button class="dialog__btn dialog__btn--secondary" type="button" (click)="cancelled.emit()">Cancel</button>
+  <button
+    #main
+    class="dialog__btn dialog__btn--primary lyrics-sync__main"
+    type="button"
+    aria-describedby="lyrics-sync-hint"
+    (pointerdown)="onPointerDown($event)"
+    (keydown)="onKeydown($event)"
+    (click)="onClick()"
+  >
+    @if (done()) {
+      Use these times
+    } @else if (running()) {
+      Next line
+    } @else {
+      <fa-icon [icon]="['fas', 'play']" />
+      {{ starts().length ? 'Go on' : 'Play the song' }}
+    }
+  </button>
+</div>

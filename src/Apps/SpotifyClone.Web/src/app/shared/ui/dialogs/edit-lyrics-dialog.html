@@ -6,60 +6,69 @@
     </button>
   </div>
 
-  @if (error(); as message) {
-    <p class="dialog__error" role="alert">{{ message }}</p>
-  }
-
-  <p id="edit-lyrics-hint" class="dialog__text">
-    Write or paste the lyrics of {{ track.title }}. To make them follow the song, start every line with its time, like
-    <span class="edit-lyrics__example">[01:23.45]</span>.
-  </p>
-
-  @if (current.error()) {
-    <div class="edit-lyrics__state" role="alert">
-      <p>Couldn't load the lyrics.</p>
-      <button class="edit-lyrics__action" type="button" (click)="current.reload()">Try again</button>
-    </div>
-  } @else if (current.isLoading()) {
-    <p class="edit-lyrics__state" role="status">Loading lyrics…</p>
+  @if (syncing()) {
+    <app-lyrics-sync [track]="track" [words]="words()" (finished)="useTimes($event)" (cancelled)="syncing.set(false)" />
   } @else {
-    <textarea
-      #field
-      class="edit-lyrics__text"
-      name="lyrics"
-      aria-label="Lyrics"
-      aria-describedby="edit-lyrics-hint edit-lyrics-status"
-      spellcheck="false"
-      [value]="text()"
-      [attr.aria-invalid]="!!parsed().problem"
-      (input)="write($any($event.target).value)"
-    ></textarea>
-    <div class="edit-lyrics__below">
-      <p
-        id="edit-lyrics-status"
-        class="edit-lyrics__status"
-        role="status"
-        [class.edit-lyrics__status--error]="!search() && !!parsed().problem"
-      >{{ search() ?? parsed().problem ?? summary() }}</p>
-      @if (replaced() !== null) {
-        <button class="edit-lyrics__action" type="button" (click)="undoFind()">Undo</button>
-      }
-      <button class="edit-lyrics__action" type="button" [disabled]="finding() || saving()" (click)="find()">
-        {{ finding() ? 'Looking…' : 'Find lyrics' }}
+    @if (error(); as message) {
+      <p class="dialog__error" role="alert">{{ message }}</p>
+    }
+
+    <p id="edit-lyrics-hint" class="dialog__text">
+      Write or paste the lyrics of {{ track.title }}. To make them follow the song, start every line with its time, like
+      <span class="edit-lyrics__example">[01:23.45]</span>.
+    </p>
+
+    @if (current.error()) {
+      <div class="edit-lyrics__state" role="alert">
+        <p>Couldn't load the lyrics.</p>
+        <button class="edit-lyrics__action" type="button" (click)="current.reload()">Try again</button>
+      </div>
+    } @else if (current.isLoading()) {
+      <p class="edit-lyrics__state" role="status">Loading lyrics…</p>
+    } @else {
+      <textarea
+        #field
+        class="edit-lyrics__text"
+        name="lyrics"
+        aria-label="Lyrics"
+        aria-describedby="edit-lyrics-hint edit-lyrics-status"
+        spellcheck="false"
+        [value]="text()"
+        [attr.aria-invalid]="!!parsed().problem"
+        (input)="write($any($event.target).value)"
+      ></textarea>
+      <div class="edit-lyrics__below">
+        <p
+          id="edit-lyrics-status"
+          class="edit-lyrics__status"
+          role="status"
+          [class.edit-lyrics__status--error]="!search() && !!parsed().problem"
+        >{{ search() ?? parsed().problem ?? summary() }}</p>
+        @if (replaced() !== null) {
+          <button class="edit-lyrics__action" type="button" (click)="undo()">Undo</button>
+        }
+        @if (canSync()) {
+          <button class="edit-lyrics__action" type="button" [disabled]="finding() || saving()" (click)="syncing.set(true)">
+            Sync
+          </button>
+        }
+        <button class="edit-lyrics__action" type="button" [disabled]="finding() || saving()" (click)="find()">
+          {{ finding() ? 'Looking…' : 'Find lyrics' }}
+        </button>
+      </div>
+    }
+
+    <div class="dialog__actions">
+      <button class="dialog__btn dialog__btn--secondary" type="button" (click)="ref.close(false)">Cancel</button>
+      <button
+        class="dialog__btn"
+        type="submit"
+        [class.dialog__btn--primary]="!removes()"
+        [class.dialog__btn--danger]="removes()"
+        [disabled]="!canSave()"
+      >
+        {{ saving() ? 'Saving…' : removes() ? 'Remove lyrics' : 'Save' }}
       </button>
     </div>
   }
-
-  <div class="dialog__actions">
-    <button class="dialog__btn dialog__btn--secondary" type="button" (click)="ref.close(false)">Cancel</button>
-    <button
-      class="dialog__btn"
-      type="submit"
-      [class.dialog__btn--primary]="!removes()"
-      [class.dialog__btn--danger]="removes()"
-      [disabled]="!canSave()"
-    >
-      {{ saving() ? 'Saving…' : removes() ? 'Remove lyrics' : 'Save' }}
-    </button>
-  </div>
 </form>

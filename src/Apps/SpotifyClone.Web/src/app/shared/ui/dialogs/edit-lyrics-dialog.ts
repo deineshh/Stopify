@@ -15,16 +15,18 @@ import { ApiError } from '@core/api/api-error';
 import { apiResource } from '@core/connection/api-resource';
 import { Track } from '@data/models/catalog.models';
 import { formatLyrics, parseLyrics } from '@data/models/lyrics-text';
+import { LyricsLine } from '@data/models/lyrics.models';
 import { LyricsEditor } from '@data/services/lyrics-editor.service';
+import { LyricsSync } from '../lyrics-sync/lyrics-sync';
 
 /**
  * Adds, changes or removes a song's lyrics as text: plain, or LRC with a time in front of every
- * line. Saving an empty field removes them. They can also be looked up, and then checked and
- * corrected before they're saved.
+ * line. Saving an empty field removes them. They can also be looked up, and get their times while
+ * the song plays. Either way the text can be checked and corrected before it's saved.
  */
 @Component({
   selector: 'app-edit-lyrics-dialog',
-  imports: [FaIconComponent],
+  imports: [FaIconComponent, LyricsSync],
   templateUrl: './edit-lyrics-dialog.html',
   styleUrl: './edit-lyrics-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,8 +52,13 @@ export class EditLyricsDialog {
   protected readonly finding = signal(false);
   /** What came of looking the lyrics up, until the text changes. */
   protected readonly search = signal<string | null>(null);
-  /** The text that found lyrics took the place of, or `null` if there wasn't any. */
+  /** The text before lyrics were found or synced, or `null` if there wasn't any. */
   protected readonly replaced = signal<string | null>(null);
+
+  protected readonly syncing = signal(false);
+  /** What's sung. Gaps between verses don't have a time. */
+  protected readonly words = computed(() => this.parsed().lines.flatMap(({ text }) => text || []));
+  protected readonly canSync = computed(() => !this.parsed().problem && this.words().length > 0);
 
   /** The field was emptied: saving takes the lyrics away. */
   protected readonly removes = computed(() => !!this.saved() && !this.parsed().lines.length);
@@ -86,9 +93,7 @@ export class EditLyricsDialog {
           this.search.set('Nobody has added lyrics of this song yet.');
           return;
         }
-        const before = this.text();
-        this.write(formatLyrics(lyrics));
-        this.replaced.set(before.trim() && before !== this.text() ? before : null);
+        this.replace(formatLyrics(lyrics));
         this.search.set(`Found on ${lyrics.provider}: ${this.summary()}`);
       },
       error: (error: ApiError) => {
@@ -98,8 +103,19 @@ export class EditLyricsDialog {
     });
   }
 
-  protected undoFind(): void {
+  protected useTimes(lines: LyricsLine[]): void {
+    this.syncing.set(false);
+    this.replace(formatLyrics({ synced: true, lines }));
+  }
+
+  protected undo(): void {
     this.write(this.replaced() ?? '');
+  }
+
+  private replace(text: string): void {
+    const before = this.text();
+    this.write(text);
+    this.replaced.set(before.trim() && before !== text ? before : null);
   }
 
   protected save(event: Event): void {

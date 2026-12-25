@@ -2,6 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Track } from '@data/models/catalog.models';
+import { PlayerService } from '@data/services/player.service';
 import { LyricsDialogs } from './lyrics-dialogs';
 import { playbackTestBed } from '../../../testing/playback.harness';
 import { flushLyrics, plainLyricsDto, syncedLyricsDto } from '../../../testing/lyrics.fixtures';
@@ -18,13 +19,13 @@ const song: Track = {
 
 describe('EditLyricsDialog', () => {
   async function open(lyrics: object | null) {
-    const { http } = playbackTestBed();
+    const { http, engine } = playbackTestBed();
     await TestBed.inject(LyricsDialogs).edit(song);
     TestBed.tick();
     expect($('.edit-lyrics__state')?.textContent).toContain('Loading');
     flushLyrics(http, lyrics);
     await settle();
-    return { http };
+    return { http, engine };
   }
 
   async function settle() {
@@ -174,6 +175,35 @@ describe('EditLyricsDialog', () => {
       expect(status()).toBe("Couldn't look up the lyrics right now. Try again later.");
       expect(action('Find lyrics')?.disabled).toBe(false);
     });
+  });
+
+  it('gets the times from the song', async () => {
+    const { http, engine } = await open(plainLyricsDto());
+    const action = (label: string) =>
+      [...document.querySelectorAll<HTMLButtonElement>('.edit-lyrics__action')].find((el) => el.textContent?.trim() === label);
+    action('Sync')!.click();
+    await settle();
+    expect(field()).toBeNull();
+    expect([...document.querySelectorAll('.lyrics-sync__text')].map((el) => el.textContent)).toEqual(['First line', 'Second line']);
+
+    TestBed.inject(PlayerService).track.set(song);
+    engine.hasSource.set(true);
+    engine.playing.set(true);
+    await settle();
+    const button = $('.lyrics-sync__main')!;
+    for (const seconds of [1.1, 2.6]) {
+      engine.currentTime.set(seconds);
+      button.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+      button.click();
+      await settle();
+    }
+    button.click();
+    http.match('/api/v1/me/playback/pause').forEach((req) => req.flush(null));
+    await settle();
+    expect(field().value).toBe('[00:01.00] First line\n[00:02.50] Second line');
+    expect($('.edit-lyrics__status')?.textContent).toBe('2 lines, synced to the song');
+    submit();
+    http.expectOne((req) => req.method === 'PUT' && req.url === '/api/v1/tracks/t1/lyrics').flush(null);
   });
 
   it('can load them again after a failure', async () => {

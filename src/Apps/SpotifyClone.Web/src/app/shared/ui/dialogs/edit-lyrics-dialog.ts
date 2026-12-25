@@ -9,10 +9,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { ApiError } from '@core/api/api-error';
+import { apiResource } from '@core/connection/api-resource';
 import { Track } from '@data/models/catalog.models';
 import { formatLyrics, parseLyrics } from '@data/models/lyrics-text';
 import { LyricsEditor } from '@data/services/lyrics-editor.service';
@@ -34,7 +34,7 @@ export class EditLyricsDialog {
   private readonly editor = inject(LyricsEditor);
   private readonly field = viewChild<ElementRef<HTMLTextAreaElement>>('field');
 
-  protected readonly current = rxResource({ stream: () => this.editor.load(this.track) });
+  protected readonly current = apiResource({ stream: () => this.editor.load(this.track) });
   /** The lyrics the song has, as text ('' for none). */
   private readonly saved = computed(() => {
     const lyrics = this.current.hasValue() ? this.current.value() : null;

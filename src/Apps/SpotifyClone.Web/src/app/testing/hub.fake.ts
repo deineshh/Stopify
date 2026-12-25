@@ -10,6 +10,7 @@ export class FakeHubConnection implements HubConnectionLike {
     readonly url: string,
     readonly accessToken: () => string,
     private readonly online: boolean,
+    private readonly reachable: boolean,
   ) {}
 
   on(method: string, handler: (...args: unknown[]) => void): void {
@@ -27,6 +28,9 @@ export class FakeHubConnection implements HubConnectionLike {
 
   async start(): Promise<void> {
     this.started = true;
+    if (!this.reachable) {
+      throw new Error('Failed to negotiate');
+    }
     if (!this.online) {
       await new Promise(() => undefined);
     }
@@ -43,18 +47,22 @@ export class FakeHubConnection implements HubConnectionLike {
 
 /**
  * By default it never gets online (it only relays what a test emits): an online device looks for
- * the others and says how loud it is.
+ * the others and says how loud it is. Without `reachable` a new connection fails.
  */
-export function fakeHub({ online = false } = {}) {
+export function fakeHub({ online = false, reachable = true } = {}) {
   const connections: FakeHubConnection[] = [];
-  const factory = async (url: string, accessToken: () => string) => {
-    const connection = new FakeHubConnection(url, accessToken, online);
-    connections.push(connection);
-    return connection;
-  };
-  return {
+  const hub = {
     connections,
+    reachable,
     latest: () => connections.at(-1),
-    provider: { provide: HUB_CONNECTION_FACTORY, useValue: factory },
+    provider: {
+      provide: HUB_CONNECTION_FACTORY,
+      useValue: async (url: string, accessToken: () => string) => {
+        const connection = new FakeHubConnection(url, accessToken, online, hub.reachable);
+        connections.push(connection);
+        return connection;
+      },
+    },
   };
+  return hub;
 }

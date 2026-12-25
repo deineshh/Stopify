@@ -1,5 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 
+/** No answer at all (0), or one that says so: from a proxy without an API behind it, or from the service worker (504). */
+const UNREACHABLE: readonly number[] = [0, 502, 503, 504];
+
 export interface ApiErrorEntry {
   code: string;
   description: string;
@@ -54,7 +57,7 @@ export function toApiError(error: unknown): ApiError {
     return new ApiError(-1, 'Client.Unknown', error instanceof Error ? error.message : 'Unknown error');
   }
 
-  if (error.status === 0) {
+  if (UNREACHABLE.includes(error.status)) {
     return new ApiError(0, 'Network.Unavailable', "Couldn't reach Stopify. Check your connection and try again.");
   }
   if (error.status === 429) {

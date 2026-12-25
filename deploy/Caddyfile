@@ -1,0 +1,21 @@
+# One address for the whole app, like the dev server's proxy: the web app, the API and the storage.
+# SITE_ADDRESS is what it listens on. Given a domain, Caddy gets an HTTPS certificate by itself.
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	@api path /api/* /hubs/*
+	handle @api {
+		reverse_proxy api:8080
+	}
+
+	@storage path /audio/* /images/*
+	handle @storage {
+		reverse_proxy minio:9000 {
+			header_up Host {upstream_hostport}
+		}
+	}
+
+	handle {
+		reverse_proxy web-prod:4000
+	}
+}

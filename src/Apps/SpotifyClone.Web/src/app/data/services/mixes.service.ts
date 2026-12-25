@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, catchError, map, of, switchMap } from 'rxjs';
+import { Observable, map, of, switchMap } from 'rxjs';
 import { imageUrl } from '@core/api/media';
+import { orElse } from '@core/api/or-else';
 import { AlbumSummaryDto } from '../api/catalog.dtos';
 import { albumToCard, toRef } from '../api/catalog.mappers';
 import { MixesApi } from '../api/mixes-api';
@@ -41,11 +42,11 @@ export class MixesService {
         );
         // They come from the mixes, so there are none without them.
         const albums$ = mixes.length
-          ? this.api.recommendedAlbums(RECOMMENDED_ALBUMS).pipe(catchError(() => of<AlbumSummaryDto[]>([])))
+          ? this.api.recommendedAlbums(RECOMMENDED_ALBUMS).pipe(orElse<AlbumSummaryDto[]>([]))
           : of([]);
         return albums$.pipe(map((albums) => ({ mixes, albums: albums.map(albumToCard) })));
       }),
-      catchError(() => of({ mixes: [], albums: [] })),
+      orElse<MadeForYou>({ mixes: [], albums: [] }),
     );
   }
 

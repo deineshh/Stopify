@@ -319,6 +319,12 @@
   color: var(--color-accent);
 }
 
+// Without a connection only downloaded songs play.
+.track-table__track.unavailable .track-table__track--title-column,
+.track-table__track.unavailable .track-table__track--index-text {
+  opacity: 0.4;
+}
+
 // ---------------------------------------------------------------- reordering (drag and drop)
 
 // Spotify shows the dragged song as a small label next to the pointer, and a green line where

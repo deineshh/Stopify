@@ -173,6 +173,73 @@ describe('AuthStore', () => {
     }
   });
 
+  describe('without a connection', () => {
+    /** A new page load on the same device. */
+    const reopen = () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+      store = TestBed.inject(AuthStore);
+      http = TestBed.inject(HttpTestingController);
+      return firstValueFrom(store.restoreSession());
+    };
+    const noAnswer = (url: string) => http.expectOne(url).error(new ProgressEvent('error'));
+
+    async function logIn() {
+      const restored = firstValueFrom(store.restoreSession());
+      const premium = `x.${btoa(JSON.stringify({ subscription_level: 'premium' }))}.x`;
+      http.expectOne('/api/v1/auth/refresh').flush({ accessToken: premium, expiresAt: inAnHour() });
+      http.expectOne('/api/v1/users/me').flush(TEST_USER);
+      await restored;
+    }
+
+    it('starts as the user who was logged in last, and refreshes once it can', async () => {
+      await logIn();
+      const status = reopen();
+      noAnswer('/api/v1/auth/refresh');
+      expect(await status).toBe('authenticated');
+      expect(store.user()?.displayName).toBe('Aqua Studios');
+      expect(store.isPremium()).toBe(true);
+      expect(store.accessToken()).toBeNull();
+
+      TestBed.tick();
+      http.expectOne('/api/v1/auth/refresh').flush({ accessToken: 'new', expiresAt: inAnHour() });
+      http.expectOne('/api/v1/users/me').flush({ ...TEST_USER, displayName: 'Aqua' });
+      expect(store.accessToken()).toBe('new');
+      expect(store.user()?.displayName).toBe('Aqua');
+      expect(store.isPremium()).toBe(false);
+    });
+
+    it('forgets them when the API says that the session is over', async () => {
+      await logIn();
+      let status = reopen();
+      http.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+      expect(await status).toBe('anonymous');
+
+      status = reopen();
+      noAnswer('/api/v1/auth/refresh');
+      expect(await status).toBe('anonymous');
+    });
+
+    it('logs out here, and on the server the next time', async () => {
+      await logIn();
+      store.logout().subscribe();
+      noAnswer('/api/v1/auth/logout');
+      expect(store.status()).toBe('anonymous');
+
+      let status = reopen();
+      noAnswer('/api/v1/auth/logout');
+      expect(await status).toBe('anonymous');
+
+      status = reopen();
+      http.expectOne('/api/v1/auth/logout').flush(null);
+      expect(await status).toBe('anonymous');
+
+      status = reopen();
+      http.expectOne('/api/v1/auth/refresh').flush(null, { status: 401, statusText: 'Unauthorized' });
+      expect(await status).toBe('anonymous');
+    });
+  });
+
   it('refreshes ahead of expiry', async () => {
     vi.useFakeTimers();
     try {

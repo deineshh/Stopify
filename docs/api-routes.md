@@ -184,6 +184,7 @@ A device listens to the SignalR hub `/hubs/streaming`: `ReceiveStartPlayback`, `
 | Method   | Endpoint                            | Description                               | Request Body                     | Response                   |
 | :------- | :---------------------------------- | :---------------------------------------- | :------------------------------- | :------------------------- |
 | `GET`    | `/me/playback/history`              | List recently played albums, playlists and artists | Pagination (Query)      | `RecentlyPlayedResponse[]` |
+| `POST`   | `/me/playback/history`              | Record what a device played without a connection | `RecordOfflinePlaysRequest` | - |
 | `GET`    | `/me/top/tracks?limit={n}`          | List most played tracks of the last four weeks | -                           | `TrackSummary[]`           |
 | `GET`    | `/me/top/artists?limit={n}`         | List most played artists of the last four weeks | -                          | `ArtistSummary[]`          |
 | `POST`   | `/streaming/likes/tracks/{trackId}` | Like a track                              | -                                | `LikeTrackResponse`        |

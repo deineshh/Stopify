@@ -1,5 +1,8 @@
 import { AlbumSummaryDto, ArtistSummaryDto, ImageMetadataDto, PlaylistSummaryDto, TrackSummaryDto } from './catalog.dtos';
 
+/** Off, all songs, or the current one. */
+export type RepeatModeDto = 'Off' | 'All' | 'Track';
+
 /** Contexts the API can build a queue from. A radio's id is the song it's made from. */
 export type PlaybackContextType = 'album' | 'playlist' | 'artist' | 'genre' | 'mood' | 'radio' | 'mix' | 'search';
 
@@ -23,6 +26,19 @@ export interface PlaybackStreamDto {
   trackId: string | null;
 }
 
+/** There is nothing (more) to play. */
+export const NO_STREAM: PlaybackStreamDto = { hlsUrl: null, dashUrl: null, startPositionMs: null, trackId: null };
+
+/** A song that was listened to without a connection. */
+export interface OfflinePlayDto {
+  /** Made here: if the API gets it twice, it counts once. */
+  id: string;
+  trackId: string;
+  contextType: PlaybackContextType;
+  contextExternalId: string | null;
+  playedAtUtc: string;
+}
+
 /** One of the user's devices that is online. */
 export interface DeviceDto {
   id: string;
@@ -39,7 +55,7 @@ export interface PlaybackSessionDto {
   userId: string;
   trackId: string | null;
   deviceId: string;
-  contextType: string;
+  contextType: PlaybackContextType;
   contextExternalId: string | null;
   /** Where the song was when the session changed last. */
   currentPositionMs: number;
@@ -47,8 +63,7 @@ export interface PlaybackSessionDto {
   msSinceUpdate: number;
   isPlaying: boolean;
   isShuffled: boolean;
-  /** `Off`, `All` or `Track`. */
-  repeatMode: string;
+  repeatMode: RepeatModeDto;
   updatedAtUtc: string;
 }
 

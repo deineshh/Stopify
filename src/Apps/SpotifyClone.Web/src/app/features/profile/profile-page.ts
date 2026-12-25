@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { CdkMenu, CdkMenuItem } from '@angular/cdk/menu';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { PLACEHOLDER_AVATAR } from '@core/api/media';
 import { AuthStore } from '@core/auth/auth.store';
+import { apiResource } from '@core/connection/api-resource';
 import { LinkSharing } from '@core/share/link-sharing';
 import { ProfileService } from '@data/services/profile.service';
 import { CollectionLayout, CollectionMetaItem } from '@shared/ui/collection-layout/collection-layout';
@@ -30,13 +30,13 @@ export class ProfilePage {
   protected readonly dialogs = inject(ProfileDialogs);
   protected readonly links = inject(LinkSharing);
 
-  protected readonly profile = rxResource({
+  protected readonly profile = apiResource({
     params: () => this.id(),
     stream: ({ params }) => this.profiles.getProfile(params),
   });
 
   protected readonly isOwn = computed(() => this.auth.user()?.id === this.id());
-  private readonly top = rxResource({
+  private readonly top = apiResource({
     params: () => (this.isOwn() ? this.id() : undefined),
     stream: () => this.profiles.getTopItems(),
   });

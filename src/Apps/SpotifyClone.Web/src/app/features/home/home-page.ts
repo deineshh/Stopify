@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AuthStore } from '@core/auth/auth.store';
 import { LayoutStore } from '@core/layout/layout.store';
@@ -7,6 +6,8 @@ import { MediaCard } from '@data/models/catalog.models';
 import { LIKED_SONGS_COVER } from '@data/models/library.models';
 import { Mix, mixArtists, mixLabel } from '@data/models/mix.models';
 import { CatalogService, HomeShelf } from '@data/services/catalog.service';
+import { DownloadStore } from '@data/services/downloads/download-store';
+import { downloadToCard } from '@data/services/downloads/downloaded-views';
 import { LikedSongs } from '@data/services/liked-songs.service';
 import { MixesService } from '@data/services/mixes.service';
 import { FilterChip } from '@shared/ui/filter-chip/filter-chip';
@@ -14,6 +15,8 @@ import { MediaShelf } from '@shared/ui/media-shelf/media-shelf';
 import { PlayButton } from '@shared/ui/play-button/play-button';
 import { UserMenu } from '@layout/global-header/user-menu/user-menu';
 import { AppearanceStore } from '@core/appearance/appearance.store';
+import { apiResource } from '@core/connection/api-resource';
+import { Connection } from '@core/connection/connection';
 import { ViewportService } from '@core/layout/viewport.service';
 
 type HomeFilter = 'all' | 'music' | 'podcasts';
@@ -37,22 +40,24 @@ export class HomePage {
   private readonly appearance = inject(AppearanceStore);
   private readonly viewport = inject(ViewportService);
   private readonly likedSongs = inject(LikedSongs);
+  private readonly connection = inject(Connection);
+  private readonly downloads = inject(DownloadStore);
 
   /** Phones have no header: the account menu sits here, like in Spotify's app (unless the skin has a top bar). */
   protected readonly showAvatar = computed(
     () => this.viewport.isMobile() && this.auth.isAuthenticated() && !this.appearance.skin().phoneTopBar,
   );
 
-  protected readonly shelves = rxResource({ stream: () => this.catalog.getHomeShelves() });
+  protected readonly shelves = apiResource({ stream: () => this.catalog.getHomeShelves() });
 
   /** Re-runs when the session resolves, swapping new albums for what the user played. */
-  protected readonly picks = rxResource({
+  protected readonly picks = apiResource({
     params: () => this.auth.isAuthenticated(),
     stream: ({ params: signedIn }) => this.catalog.getHomePicks(signedIn),
   });
 
   /** On its own, so the rest doesn't wait: the first look of the day makes new mixes. */
-  private readonly madeForYou = rxResource({
+  private readonly madeForYou = apiResource({
     params: () => this.auth.isAuthenticated() || undefined,
     stream: () => this.mixes.getMadeForYou(),
   });
@@ -87,10 +92,23 @@ export class HomePage {
     category: 'music',
   }));
 
+  /** There's no connection, and Home hadn't been loaded before. */
+  protected readonly isOffline = computed(() => !this.connection.online() && this.shelves.isLoading());
+
+  private readonly downloaded = computed<HomeShelf>(() => ({
+    id: 'downloads',
+    title: 'Your downloads',
+    items:
+      this.isOffline() && this.auth.isAuthenticated()
+        ? this.downloads.collections().map((collection) => this.withLikedSongsCover(downloadToCard(collection)))
+        : [],
+    category: 'music',
+  }));
+
   protected readonly visibleShelves = computed(() => {
     const [mixes, recommended] = this.madeForYouShelves();
     const shelves = [
-      ...[mixes, this.recentlyPlayed(), recommended].filter((shelf) => shelf.items.length > 0),
+      ...[this.downloaded(), mixes, this.recentlyPlayed(), recommended].filter((shelf) => shelf.items.length > 0),
       ...(this.shelves.hasValue() ? this.shelves.value() : []),
     ];
     const filter = this.activeFilter();

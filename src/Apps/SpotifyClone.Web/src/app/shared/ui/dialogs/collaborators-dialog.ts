@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, PLATFORM_ID, Signal, computed, inject, linkedSignal, signal } from '@angular/core';
 import { NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
 import { finalize, map, switchMap, timer } from 'rxjs';
 import { imageUrl } from '@core/api/media';
+import { apiResource } from '@core/connection/api-resource';
 import { CatalogApi } from '@data/api/catalog-api';
 import { Collaborator, PlaylistRef } from '@data/models/playlist.models';
 import { PlaylistEditor } from '@data/services/playlist-editor.service';
@@ -45,7 +45,7 @@ export class CollaboratorsDialog {
   protected readonly term = signal('');
   private readonly query = computed(() => this.term().trim());
 
-  private readonly search = rxResource({
+  private readonly search = apiResource({
     params: () => this.query() || undefined,
     stream: ({ params }) =>
       timer(this.debounceMs).pipe(

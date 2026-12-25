@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { FaIconComponent } from '@fortawesome/angular-fontawesome';
+import { apiResource } from '@core/connection/api-resource';
 import { IngestionSignals } from '@core/ingestion/ingestion-signals';
 import { IngestionApi } from '@data/api/ingestion-api';
 import { PageState } from '@shared/ui/page-state/page-state';
@@ -22,7 +23,7 @@ const PAGE_SIZE = 50;
 export class UploadsPage {
   private readonly api = inject(IngestionApi);
 
-  protected readonly batches = rxResource({
+  protected readonly batches = apiResource({
     stream: () => this.api.batches({ pageSize: PAGE_SIZE }),
   });
   protected readonly statusLabels = BATCH_STATUS_LABELS;

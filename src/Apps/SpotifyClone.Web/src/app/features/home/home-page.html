@@ -46,7 +46,12 @@
     <app-media-shelf [shelf]="shelf" />
   }
 
-  @if (shelves.isLoading()) {
+  @if (isOffline()) {
+    <div class="home-page__empty" role="status">
+      <p class="home-page__empty-title">You're offline</p>
+      <p class="home-page__empty-text">The rest of Stopify shows up as soon as there's a connection again.</p>
+    </div>
+  } @else if (shelves.isLoading()) {
     <div class="home-page__loading" role="status">
       <span class="visually-hidden">Loading…</span>
       @for (row of [1, 2]; track row) {

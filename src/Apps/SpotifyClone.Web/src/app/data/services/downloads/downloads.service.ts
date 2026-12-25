@@ -10,9 +10,11 @@ import { DownloadsApi, MAX_DOWNLOAD_TRACK_IDS } from '../../api/downloads-api';
 
 import { DownloadQuality, DownloadRef, DownloadStatus, DownloadedCollection } from '../../models/download.models';
 import { CollectionService } from '../collection.service';
+import { LikedSongs } from '../liked-songs.service';
 import { PlaylistEditor } from '../playlist-editor.service';
 import { SavedAlbums } from '../saved-albums.service';
 import { SavedPlaylists } from '../saved-playlists.service';
+import { TrackLookup } from '../track-lookup.service';
 import { DownloadStore } from './download-store';
 import { SongUnavailableError, TrackDownloader } from './track-downloader';
 
@@ -33,7 +35,9 @@ export class Downloads {
   private readonly downloader = inject(TrackDownloader);
   private readonly api = inject(DownloadsApi);
   private readonly pages = inject(CollectionService);
+  private readonly lookup = inject(TrackLookup);
   private readonly editor = inject(PlaylistEditor);
+  private readonly likedSongs = inject(LikedSongs);
   private readonly savedAlbums = inject(SavedAlbums);
   private readonly savedPlaylists = inject(SavedPlaylists);
   private readonly auth = inject(AuthStore);
@@ -125,6 +129,10 @@ export class Downloads {
     }
     if (!this.store.supported) {
       this.toast.show("This browser can't download music here. It needs a secure (https) address.");
+      return;
+    }
+    if (!this.connection.online()) {
+      this.toast.show("You're offline. Downloading needs a connection.");
       return;
     }
     try {
@@ -299,10 +307,23 @@ export class Downloads {
     this.unavailable.set(new Set());
   }
 
-  private async load({ kind, id }: DownloadRef, addedAt: number): Promise<DownloadedCollection> {
-    return kind === 'album'
-      ? { kind, id, addedAt, view: { ...(await firstValueFrom(this.pages.getAlbum(id))), moreBy: null } }
-      : { kind, id, addedAt, view: await firstValueFrom(this.pages.getPlaylist(id)) };
+  private async load(ref: DownloadRef, addedAt: number): Promise<DownloadedCollection> {
+    const collection = await this.loadLatest(ref, addedAt);
+    keepCovers(collection);
+    return collection;
+  }
+
+  private async loadLatest({ kind, id }: DownloadRef, addedAt: number): Promise<DownloadedCollection> {
+    if (kind === 'playlist') {
+      const view = await firstValueFrom(this.pages.getPlaylist(id));
+      return { kind, id, addedAt, view, likedSongs: this.likedSongs.isLikedSongs(id) };
+    }
+    const album = await firstValueFrom(this.pages.getAlbum(id));
+    // An album doesn't say who sings which song, but the player shows that.
+    const songs = await firstValueFrom(this.lookup.tracksByIds(album.tracks.map((track) => track.id)));
+    const songsById = new Map(songs.map((song) => [song.id, song]));
+    const tracks = album.tracks.map((track) => songsById.get(track.id) ?? track);
+    return { kind, id, addedAt, view: { ...album, tracks, moreBy: null } };
   }
 
   private saveToLibrary({ kind, id, view }: DownloadedCollection): void {
@@ -323,6 +344,14 @@ export class Downloads {
     const known = this.revisions.get(id);
     this.revisions.set(id, revision);
     return known !== undefined && known !== revision;
+  }
+}
+
+/** The service worker keeps every cover that's loaded (see ngsw-config.json), so they're there without a connection too. */
+function keepCovers({ view }: DownloadedCollection): void {
+  if (navigator.serviceWorker?.controller) {
+    const covers = new Set([view.cover, ...view.tracks.map((track) => track.cover)]);
+    covers.forEach((cover) => void fetch(cover).catch(() => undefined));
   }
 }
 

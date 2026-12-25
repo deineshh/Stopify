@@ -1,7 +1,8 @@
 import { DestroyRef, Injectable, InjectionToken, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Subject } from 'rxjs';
+import { ReplaySubject, Subject } from 'rxjs';
 import { AudioCache } from '@core/playback/audio-cache';
+import { Track } from '../../models/catalog.models';
 import { DownloadRef, DownloadedCollection, DownloadedTrack } from '../../models/download.models';
 import { DownloadStorage } from './download-storage';
 
@@ -32,9 +33,14 @@ export class DownloadStore {
 
   /** The last one added first. */
   readonly collections = computed(() => [...this.collectionsByKey().values()].sort((a, b) => b.addedAt - a.addedAt));
+  private readonly songs = computed(
+    () => new Map(this.collections().flatMap(({ view }) => view.tracks.map((track) => [track.id, track] as const))),
+  );
   readonly songCount = computed(() => this.tracks().size);
   readonly bytes = computed(() => [...this.tracks().values()].reduce((total, track) => total + track.bytes, 0));
 
+  /** The user's downloads are known from now on (also for who comes later). */
+  readonly opened = new ReplaySubject<void>(1);
   /** Another tab changed something. It's in here already. */
   readonly changedElsewhere = new Subject<void>();
 
@@ -46,6 +52,11 @@ export class DownloadStore {
 
   find({ kind, id }: DownloadRef): DownloadedCollection | undefined {
     return this.collectionsByKey().get(keyOf({ kind, id }));
+  }
+
+  /** A song of a downloaded album or playlist, as its page last showed it. */
+  track(trackId: string): Track | undefined {
+    return this.songs().get(trackId);
   }
 
   has(trackId: string): boolean {
@@ -73,6 +84,7 @@ export class DownloadStore {
     if (!this.owner()) {
       this.owner.set({ userId, validUntil: 0 });
     }
+    this.opened.next();
   }
 
   /** The API has said until when they may be played; 0 if the user has no Premium any more. */

@@ -3,6 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import { AuthStore } from '@core/auth/auth.store';
 import { AppearanceStore } from '@core/appearance/appearance.store';
 import { LogoutEverywhere } from '@core/auth/logout-everywhere';
+import { AppUpdates } from '@core/install/app-updates';
 import { InstallApp } from '@core/install/install-app';
 
 @Component({
@@ -21,6 +22,7 @@ export class App {
     const auth = inject(AuthStore);
     const logoutEverywhere = inject(LogoutEverywhere);
     const installApp = inject(InstallApp);
+    const appUpdates = inject(AppUpdates);
     const injector = inject(Injector);
     afterNextRender(() => {
       auth.restoreSession().subscribe();
@@ -28,6 +30,7 @@ export class App {
       // Goes on with downloads that were interrupted. Loaded after the page: nobody waits for it.
       void import('@data/services/downloads/downloads.service').then(({ Downloads }) => injector.get(Downloads));
       installApp.watch();
+      appUpdates.watch();
     });
   }
 }

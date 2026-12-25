@@ -223,11 +223,14 @@ docker compose -f docker-compose.yml up --build
 ```
 
 This starts:
+- Web app, as a dev server (`http://localhost:4200`)
 - API (`http://localhost:5000`)
 - PostgreSQL
 - Redis
 - MinIO
 - Meilisearch
+
+With `docker compose --profile prod up -d --build` there's also the finished build of the web app, behind a reverse proxy, on `http://localhost:8080`. Only that one can be opened without a connection. These are still development settings (passwords, secrets): it's for your own computer, not for the internet.
 
 ### Option B: Run API locally
 

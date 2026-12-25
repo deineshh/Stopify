@@ -1,12 +1,15 @@
 import { Injectable, computed, effect, inject, linkedSignal, signal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
-import { catchError, forkJoin, map, of } from 'rxjs';
+import { forkJoin, map } from 'rxjs';
 import { AuthStore } from '@core/auth/auth.store';
+import { Connection } from '@core/connection/connection';
 import { imageUrl } from '@core/api/media';
+import { orElse } from '@core/api/or-else';
+import { apiResource } from '@core/connection/api-resource';
 import { CatalogApi } from '../api/catalog-api';
 import { PlaylistSummaryDto } from '../api/catalog.dtos';
 import { LIBRARY_SORTS, LIKED_SONGS_COVER, LibraryFilter, LibraryItem, LibrarySort } from '../models/library.models';
 import { DownloadStore } from './downloads/download-store';
+import { downloadToLibraryItem } from './downloads/downloaded-views';
 import { FollowedArtists } from './followed-artists.service';
 import { LastPlayed } from './last-played.service';
 import { LikedSongs } from './liked-songs.service';
@@ -33,6 +36,7 @@ export class LibraryService {
   private readonly followedArtists = inject(FollowedArtists);
   private readonly savedAlbums = inject(SavedAlbums);
   private readonly downloads = inject(DownloadStore);
+  private readonly connection = inject(Connection);
   private readonly entries = [this.savedPlaylists, this.followedArtists, this.savedAlbums];
 
   /**
@@ -43,7 +47,7 @@ export class LibraryService {
   private readonly version = signal(0);
 
   /** Keyed on the user id: idle (no request) while signed out, reloads when the account changes. */
-  private readonly playlists = rxResource({
+  private readonly playlists = apiResource({
     params: () => {
       const userId = this.auth.user()?.id;
       return userId ? { userId, version: this.version() } : undefined;
@@ -56,7 +60,7 @@ export class LibraryService {
           .playlists({ collaboratorIds: [params.userId] }, { pageSize: LIBRARY_PAGE_SIZE })
           .pipe(
             map((page) => page.items),
-            catchError(() => of<PlaylistSummaryDto[]>([])),
+            orElse<PlaylistSummaryDto[]>([]),
           ),
       ]).pipe(
         map(([own, shared]) => {
@@ -85,7 +89,9 @@ export class LibraryService {
   /** Remembered on this device. */
   readonly sort = signal(readStoredSort());
 
-  readonly isLoading = computed(() => [this.playlists, ...this.entries].some((list) => list.isLoading()));
+  readonly isLoading = computed(
+    () => this.connection.online() && [this.playlists, ...this.entries].some((list) => list.isLoading()),
+  );
   readonly error = computed(() => [this.playlists, ...this.entries].find((list) => list.error())?.error());
 
   /** Liked Songs first (pinned, like Spotify), then the other playlists in the API's order, artists and albums. */
@@ -98,10 +104,10 @@ export class LibraryService {
         return item;
       }
       // Like any other playlist row ("Playlist • <owner>"), with Spotify's Liked Songs cover.
-      return { ...item, likedSongs: true, cover: LIKED_SONGS_COVER, hasCustomCover: false };
+      return withLikedSongsLook(item);
     });
     const ids = new Set(items.map((item) => item.id));
-    return [
+    const all = [
       ...items.filter((item) => item.likedSongs),
       ...items.filter((item) => !item.likedSongs),
       // One the user became a collaborator of is in the list already.
@@ -109,7 +115,19 @@ export class LibraryService {
       ...this.followedArtists.items(),
       ...this.savedAlbums.items(),
     ];
+    return this.connection.online() ? all : [...all, ...this.downloadsNotIn(all)];
   });
+
+  /** Without a connection only what's downloaded is known, unless the rest was loaded before. */
+  private downloadsNotIn(items: readonly LibraryItem[]): LibraryItem[] {
+    const userId = this.auth.user()?.id;
+    const ids = new Set(items.map((item) => item.id));
+    return this.downloads
+      .collections()
+      .filter(({ id }) => userId && !ids.has(id))
+      .map((collection) => downloadToLibraryItem(collection, userId))
+      .map((item) => (item.likedSongs ? withLikedSongsLook(item) : item));
+  }
 
   /**
    * Playlists offered under "Add to playlist": the user's own and collaborative ones. Liked Songs
@@ -174,6 +192,10 @@ interface LoadedPlaylist {
   playlist: PlaylistSummaryDto;
   /** Someone else's playlist the user collaborates on. */
   collaborative: boolean;
+}
+
+function withLikedSongsLook(item: LibraryItem): LibraryItem {
+  return { ...item, likedSongs: true, cover: LIKED_SONGS_COVER, hasCustomCover: false };
 }
 
 function byTitle(a: LibraryItem, b: LibraryItem): number {

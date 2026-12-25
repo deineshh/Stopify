@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { apiResource } from '@core/connection/api-resource';
 import { GenreKind } from '@data/models/catalog.models';
 import { CatalogService } from '@data/services/catalog.service';
 import { CollectionLayout } from '@shared/ui/collection-layout/collection-layout';
@@ -26,7 +26,7 @@ export class GenrePage {
 
   private readonly catalog = inject(CatalogService);
 
-  protected readonly genre = rxResource({
+  protected readonly genre = apiResource({
     params: () => ({ kind: this.kind(), id: this.id() }),
     stream: ({ params }) => this.catalog.getGenre(params.kind, params.id),
   });

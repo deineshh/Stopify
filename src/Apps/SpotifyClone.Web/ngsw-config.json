@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.csr.html",
+  "assetGroups": [
+    {
+      "name": "app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.csr.html",
+          "/*.css",
+          "/*.js",
+          "/assets/fonts/SpotifyMix-Regular.woff2",
+          "/assets/fonts/SpotifyMix-Medium.woff2",
+          "/assets/fonts/SpotifyMix-Bold.woff2",
+          "/assets/images/*",
+          "/assets/images/icons/*"
+        ]
+      }
+    },
+    {
+      "name": "assets",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/assets/**/*.woff2", "/assets/images/**"]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "covers",
+      "urls": ["/images/**"],
+      "cacheConfig": {
+        "strategy": "performance",
+        "maxSize": 2000,
+        "maxAge": "90d"
+      }
+    }
+  ],
+  "navigationUrls": ["/**", "!/api/**", "!/hubs/**", "!/audio/**", "!/images/**", "!/assets/**"]
+}

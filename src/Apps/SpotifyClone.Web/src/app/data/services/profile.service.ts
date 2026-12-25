@@ -2,11 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, switchMap } from 'rxjs';
 import { toApiError } from '@core/api/api-error';
 import { PLACEHOLDER_AVATAR, imageUrl } from '@core/api/media';
+import { orElse } from '@core/api/or-else';
 import { AuthStore } from '@core/auth/auth.store';
 import { CatalogApi } from '../api/catalog-api';
+import { PlaylistSummaryDto } from '../api/catalog.dtos';
 import { artistToCard, playlistToCard } from '../api/catalog.mappers';
 import { PlaybackApi } from '../api/playback-api';
 import { UsersApi } from '../api/users-api';
+import { MediaCard, Track } from '../models/catalog.models';
 import { ProfileView, TopItems } from '../models/profile.models';
 import { PhotoUploads } from './photo-uploads.service';
 import { TrackLookup } from './track-lookup.service';
@@ -33,7 +36,7 @@ export class ProfileService {
       user: this.users.user(id),
       playlists: this.catalog.playlists({ ownerId: id, isPublic: true }, { pageSize: PLAYLISTS_LIMIT }).pipe(
         map(({ items, totalCount }) => ({ items, totalCount })),
-        catchError(() => of({ items: [], totalCount: 0 })),
+        orElse<{ items: PlaylistSummaryDto[]; totalCount: number }>({ items: [], totalCount: 0 }),
       ),
     }).pipe(
       map(({ user, playlists }) => ({
@@ -51,11 +54,11 @@ export class ProfileService {
     return forkJoin({
       artists: this.playback.topArtists(TOP_ARTISTS).pipe(
         map((artists) => artists.map(artistToCard)),
-        catchError(() => of([])),
+        orElse<MediaCard[]>([]),
       ),
       tracks: this.playback.topTracks(TOP_TRACKS).pipe(
         switchMap((tracks) => this.lookup.tracks(tracks)),
-        catchError(() => of([])),
+        orElse<Track[]>([]),
       ),
     });
   }

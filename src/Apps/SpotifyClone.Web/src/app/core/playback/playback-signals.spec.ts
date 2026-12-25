@@ -4,16 +4,19 @@ import { DEVICE_ID } from './device-id';
 import { DEVICE_INFO } from './device-info';
 import { PlaybackSignals, TABS_CHANNEL } from './playback-signals';
 import { mockAuthStore } from '../../testing/auth-store.mock';
+import { fakeConnection } from '../../testing/connection.fake';
 import { fakeHub } from '../../testing/hub.fake';
 
 describe('PlaybackSignals', () => {
-  function setup(status: 'anonymous' | 'authenticated') {
+  function setup(status: 'anonymous' | 'authenticated', { reachable = true } = {}) {
     const auth = mockAuthStore(status);
-    const hub = fakeHub({ online: true });
+    const { online, provider: connection } = fakeConnection();
+    const hub = fakeHub({ online: true, reachable });
     const tabs = Object.assign(new EventTarget(), { postMessage: vi.fn() });
     TestBed.configureTestingModule({
       providers: [
         auth.provider,
+        connection,
         hub.provider,
         { provide: DEVICE_ID, useValue: 'device 1' },
         { provide: DEVICE_INFO, useValue: { name: 'Chrome on Windows', type: 'computer' } },
@@ -22,7 +25,7 @@ describe('PlaybackSignals', () => {
     });
     const signals = TestBed.inject(PlaybackSignals);
     TestBed.tick();
-    return { signals, hub, auth, tabs };
+    return { signals, hub, auth, tabs, online };
   }
 
   const flush = () => new Promise((resolve) => setTimeout(resolve));
@@ -101,6 +104,22 @@ describe('PlaybackSignals', () => {
     signals.tabAsked.subscribe(asked);
     tabs.dispatchEvent(new MessageEvent('message', { data: 'who' }));
     expect(asked).toHaveBeenCalledTimes(1);
+  });
+
+  it("connects as soon as there's a connection, if it couldn't before", async () => {
+    const { signals, hub, online } = setup('authenticated', { reachable: false });
+    await flush();
+    expect(signals.online()).toBe(false);
+    expect(hub.connections.length).toBe(1);
+
+    online.set(false);
+    TestBed.tick();
+    hub.reachable = true;
+    online.set(true);
+    TestBed.tick();
+    await flush();
+    expect(hub.connections.length).toBe(2);
+    expect(signals.online()).toBe(true);
   });
 
   it('disconnects on sign-out and reconnects on the next sign-in', async () => {

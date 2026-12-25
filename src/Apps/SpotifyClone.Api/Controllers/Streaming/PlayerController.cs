@@ -9,6 +9,7 @@ using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ControlPlayback;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.GetQueue;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ListRecentlyPlayed;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ManipulatePlayback;
+using SpotifyClone.Api.Contracts.v1.Streaming.Playback.RecordOfflinePlays;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.RemoveTrackFromQueue;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.ReportVolume;
 using SpotifyClone.Api.Contracts.v1.Streaming.Playback.SkipToNext;
@@ -43,6 +44,7 @@ using SpotifyClone.Streaming.Application.Features.Playback.Commands.AddTracksToQ
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.AddTrackToQueue;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.Control;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.Pause;
+using SpotifyClone.Streaming.Application.Features.Playback.Commands.RecordOfflinePlays;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.RemoveTrackFromQueue;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.ReportVolume;
 using SpotifyClone.Streaming.Application.Features.Playback.Commands.Resume;
@@ -178,6 +180,33 @@ public sealed class PlaybackController(IMediator mediator)
         }
 
         return Ok(result.Value);
+    }
+
+    [EndpointSummary("Record offline Plays")]
+    [EndpointDescription("Adds what a device of the current User played without a connection to the Playback history. A Play that's sent again (same ID) counts once.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    [Authorize(Roles = UserRoles.Listener)]
+    [HttpPost("history")]
+    public async Task<ActionResult> RecordOfflinePlays(
+        [FromBody] RecordOfflinePlaysRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        Result<RecordOfflinePlaysCommandResult> result = await Mediator.Send(
+            new RecordOfflinePlaysCommand([.. request.Plays.Select(p => new OfflinePlay(
+                p.Id, p.TrackId, p.ContextType, p.ContextExternalId, p.PlayedAtUtc))]),
+            cancellationToken);
+        if (result.IsFailure)
+        {
+            ProblemDetails problemDetails = ResultToProblemDetailsMapper.MapToProblemDetails(
+                result, HttpContext);
+
+            return new ObjectResult(problemDetails) { StatusCode = problemDetails.Status };
+        }
+
+        return NoContent();
     }
 
     [EndpointSummary("List Recently Played")]

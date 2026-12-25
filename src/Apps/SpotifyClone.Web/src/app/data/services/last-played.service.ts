@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, linkedSignal, untracked } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { AuthStore } from '@core/auth/auth.store';
+import { apiResource } from '@core/connection/api-resource';
 import { PlaybackApi } from '../api/playback-api';
 import { RecentlyPlayedDto } from '../api/playback.dtos';
 import { PlayerService } from './player.service';
@@ -16,7 +16,7 @@ export class LastPlayed {
   private readonly api = inject(PlaybackApi);
   private readonly player = inject(PlayerService);
 
-  private readonly history = rxResource({
+  private readonly history = apiResource({
     params: () => this.auth.user()?.id,
     stream: () => this.api.recentlyPlayed({ pageSize: HISTORY_SIZE }).pipe(map((page) => new Map(page.items.flatMap(toEntry)))),
   });

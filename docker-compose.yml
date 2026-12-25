@@ -4,6 +4,7 @@ services:
     build: 
       context: ./src/Apps/SpotifyClone.Web
       dockerfile: Dockerfile
+      target: dev
     environment:
       API_PROXY_TARGET: http://api:8080
       API_URL: http://api:8080
@@ -14,6 +15,34 @@ services:
       - ./src/Apps/SpotifyClone.Web:/app
       - /app/node_modules
 
+  # The finished build of the web app, which also opens without a connection, on http://localhost:8080:
+  #   docker compose --profile prod up -d --build
+  web-prod:
+    profiles: [prod]
+    container_name: spotifyclone-web-prod
+    build:
+      context: ./src/Apps/SpotifyClone.Web
+      dockerfile: Dockerfile
+      target: prod
+    environment:
+      API_URL: http://api:8080
+    restart: unless-stopped
+
+  proxy:
+    profiles: [prod]
+    image: caddy:2-alpine
+    container_name: spotifyclone-proxy
+    depends_on:
+      - web-prod
+      - api
+      - minio
+    ports:
+      - "8080:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+    restart: unless-stopped
+
+  # A public https address for a phone. TUNNEL_TARGET=proxy:80 shows the finished build there.
   pinggy:
     image: alpine:latest
     container_name: spotifyclone-pinggy
@@ -23,7 +52,7 @@ services:
     command: >
       sh -c "
       apk add --no-cache openssh-client &&
-      ssh -o StrictHostKeyChecking=no -p 80 -R 0:web:4200 a.pinggy.io
+      ssh -o StrictHostKeyChecking=no -p 80 -R 0:${TUNNEL_TARGET:-web:4200} a.pinggy.io
       "
     restart: always
   

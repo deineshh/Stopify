@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpTestingController } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
+import { HttpTestingController } from '@angular/common/http/testing';
 import { Router } from '@angular/router';
-import { Connection } from '@core/connection/connection';
 import { ToastService } from '@core/notifications/toast.service';
 import { PlaylistEditor } from '../playlist-editor.service';
 import { SavedAlbums } from '../saved-albums.service';
@@ -11,6 +10,7 @@ import { Downloads } from './downloads.service';
 import { SongUnavailableError, TrackDownloader } from './track-downloader';
 import { mockAuthStore } from '../../../testing/auth-store.mock';
 import { albumDto, artistDto, trackDto } from '../../../testing/catalog.fixtures';
+import { fakeConnection } from '../../../testing/connection.fake';
 import { fakeDownloads } from '../../../testing/downloads.fakes';
 import { flushAnyLibrary } from '../../../testing/library.fixtures';
 import { provideTestDefaults } from '../../../testing/test-providers';
@@ -25,7 +25,7 @@ describe('Downloads', () => {
     const fakes = fakeDownloads();
     const auth = mockAuthStore('authenticated');
     auth.mock.isPremium.set(premium);
-    const connected = signal(online);
+    const { online: connected, provider: connection } = fakeConnection(online);
     const download = vi.fn(async (source: string, _onProgress: (share: number) => void, _signal: AbortSignal) => ({
       source,
       files: [source],
@@ -36,7 +36,7 @@ describe('Downloads', () => {
         ...provideTestDefaults(),
         ...fakes.providers,
         auth.provider,
-        { provide: Connection, useValue: { online: connected } },
+        connection,
         { provide: TrackDownloader, useValue: { download } },
       ],
     });
@@ -61,6 +61,11 @@ describe('Downloads', () => {
             mainArtists: [],
             tracks: album$.songs.map((id) => ({ ...trackDto(id), mainArtists: [artistDto('desh')], featuredArtists: [] })),
           });
+        }
+        for (const req of http.match((r) => r.url === '/api/v1/tracks/batch')) {
+          quiet = 0;
+          const ids = req.request.params.getAll('ids') ?? [];
+          req.flush(ids.map((id) => trackDto(id, 'a1', { albumId: null, mainArtists: [artistDto('azahriah')] })));
         }
         for (const req of http.match((r) => r.url === '/api/v1/me/downloads/tracks')) {
           quiet = 0;

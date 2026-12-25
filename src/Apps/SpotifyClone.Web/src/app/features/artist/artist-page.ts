@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { apiResource } from '@core/connection/api-resource';
 import { CollectionRef } from '@data/models/collection.models';
 import { CollectionService } from '@data/services/collection.service';
 import { FollowedArtists } from '@data/services/followed-artists.service';
@@ -23,7 +23,7 @@ export class ArtistPage {
   private readonly collections = inject(CollectionService);
   protected readonly followedArtists = inject(FollowedArtists);
 
-  protected readonly artist = rxResource({
+  protected readonly artist = apiResource({
     params: () => this.id(),
     stream: ({ params }) => this.collections.getArtist(params),
   });

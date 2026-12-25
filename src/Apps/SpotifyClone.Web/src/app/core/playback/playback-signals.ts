@@ -3,6 +3,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { Observable, Subject, defer, filter, fromEvent, map, of, race, take, timer } from 'rxjs';
 import { API_BASE_URL } from '@core/api/api.config';
 import { AuthStore } from '@core/auth/auth.store';
+import { Connection } from '@core/connection/connection';
 import { DEVICE_ID } from './device-id';
 import { DEVICE_INFO, DeviceInfo } from './device-info';
 
@@ -84,6 +85,7 @@ const RECONNECT_DELAYS_MS = [0, 2_000, 10_000, 30_000];
 @Injectable({ providedIn: 'root' })
 export class PlaybackSignals {
   private readonly auth = inject(AuthStore);
+  private readonly network = inject(Connection);
   private readonly createConnection = inject(HUB_CONNECTION_FACTORY);
   private readonly tabs = inject(TABS_CHANNEL);
   private readonly url = hubUrl(inject(API_BASE_URL), inject(DEVICE_ID), inject(DEVICE_INFO));
@@ -108,6 +110,8 @@ export class PlaybackSignals {
   private connection: HubConnectionLike | null = null;
   /** Bumped on every sign-in/out so a slow, outdated connect gives up. */
   private generation = 0;
+  /** The last try to connect failed. */
+  private unreached = false;
   private retryTimer?: ReturnType<typeof setTimeout>;
 
   constructor() {
@@ -123,6 +127,13 @@ export class PlaybackSignals {
           void this.connect(generation, 0);
         }
       });
+    });
+    // The hub couldn't be reached so far. (Once connected, SignalR reconnects by itself.)
+    effect(() => {
+      if (this.network.online() && this.unreached) {
+        clearTimeout(this.retryTimer);
+        void this.connect(++this.generation, 0);
+      }
     });
     const onTabMessage = ({ data }: MessageEvent<TabMessage>) => {
       if (data === 'started') {
@@ -169,6 +180,7 @@ export class PlaybackSignals {
   }
 
   private async connect(generation: number, attempt: number): Promise<void> {
+    this.unreached = false;
     try {
       const connection = await this.createConnection(this.url, () => this.auth.accessToken() ?? '');
       if (generation !== this.generation) {
@@ -186,7 +198,11 @@ export class PlaybackSignals {
       await connection.start();
       this.online.set(generation === this.generation);
     } catch {
-      if (generation === this.generation && attempt < RETRY_DELAYS_MS.length) {
+      if (generation !== this.generation) {
+        return;
+      }
+      this.unreached = true;
+      if (attempt < RETRY_DELAYS_MS.length) {
         this.connection = null;
         this.retryTimer = setTimeout(() => void this.connect(generation, attempt + 1), RETRY_DELAYS_MS[attempt]);
       }
@@ -195,6 +211,7 @@ export class PlaybackSignals {
 
   private close(): void {
     clearTimeout(this.retryTimer);
+    this.unreached = false;
     const connection = this.connection;
     this.connection = null;
     this.online.set(false);

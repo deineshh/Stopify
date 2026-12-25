@@ -35,6 +35,15 @@ internal sealed class PlaybackHistoryEntryEfCoreReadService(
             e.PlayedAtUtc))
         .SingleOrDefaultAsync(cancellationToken);
 
+    public async Task<IReadOnlySet<PlaybackHistoryEntryId>> ListExistingIdsAsync(
+        IReadOnlyCollection<PlaybackHistoryEntryId> ids,
+        CancellationToken cancellationToken = default)
+        => await _context.PlaybackHistoryEntries
+        .AsNoTracking()
+        .Where(e => ids.Contains(e.Id))
+        .Select(e => e.Id)
+        .ToHashSetAsync(cancellationToken);
+
     public async Task<PagedList<RecentlyPlayedContextSummary>> ListRecentContextsAsync(
         UserId userId,
         PaginationParams pagination,

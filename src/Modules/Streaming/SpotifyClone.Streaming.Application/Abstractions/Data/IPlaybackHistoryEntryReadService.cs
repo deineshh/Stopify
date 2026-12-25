@@ -11,6 +11,11 @@ public interface IPlaybackHistoryEntryReadService
         PlaybackHistoryEntryId id,
         CancellationToken cancellationToken = default);
 
+    /// <summary>The ones of these IDs that there's an entry for already.</summary>
+    Task<IReadOnlySet<PlaybackHistoryEntryId>> ListExistingIdsAsync(
+        IReadOnlyCollection<PlaybackHistoryEntryId> ids,
+        CancellationToken cancellationToken = default);
+
     /// <summary>
     /// The albums, playlists and artists the user played from, each once, the last played first.
     /// Searches, radios, genres and moods are left out: those aren't things a user collects.

@@ -1,5 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { apiResource } from '@core/connection/api-resource';
+import { Connection } from '@core/connection/connection';
 import { LyricsApi } from '../api/lyrics-api';
 import { LyricsLine } from '../models/lyrics.models';
 import { PlayerService } from './player.service';
@@ -12,14 +13,16 @@ const LEAD_MS = 125;
 export class LyricsService {
   private readonly api = inject(LyricsApi);
   private readonly player = inject(PlayerService);
+  private readonly connection = inject(Connection);
 
-  private readonly resource = rxResource({
+  private readonly resource = apiResource({
     params: () => this.player.track()?.id,
     stream: ({ params: id }) => this.api.lyrics(id),
   });
   readonly lyrics = computed(() => (this.resource.hasValue() ? this.resource.value() : null));
-  readonly loading = computed(() => this.resource.isLoading());
-  readonly failed = computed(() => !!this.resource.error());
+  readonly loading = computed(() => this.resource.isLoading() && this.connection.online());
+  /** Or there's no connection: then they come once there is one. */
+  readonly failed = computed(() => !!this.resource.error() || (this.resource.isLoading() && !this.connection.online()));
   /** The current song has lyrics. */
   readonly available = computed(() => this.lyrics() !== null);
 

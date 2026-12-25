@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { rxResource } from '@angular/core/rxjs-interop';
 import { AppearanceStore } from '@core/appearance/appearance.store';
 import { AuthStore } from '@core/auth/auth.store';
+import { apiResource } from '@core/connection/api-resource';
 import { CollectionRef } from '@data/models/collection.models';
 import { MixView, mixArtists, mixLabel, mixName } from '@data/models/mix.models';
 import { MixesService } from '@data/services/mixes.service';
@@ -26,7 +26,7 @@ export class MixPage {
   private readonly appearance = inject(AppearanceStore);
   private readonly auth = inject(AuthStore);
 
-  protected readonly mix = rxResource({
+  protected readonly mix = apiResource({
     params: () => this.id(),
     stream: ({ params }) => this.mixes.getMix(params),
   });

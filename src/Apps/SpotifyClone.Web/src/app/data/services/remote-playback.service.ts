@@ -9,6 +9,7 @@ import { DEVICE_ID } from '@core/playback/device-id';
 import { PlaybackControl, PlaybackSignals } from '@core/playback/playback-signals';
 import { PlaybackApi } from '../api/playback-api';
 import { DeviceDto, PlaybackSessionDto } from '../api/playback.dtos';
+import { PlaybackSession } from './playback/playback-session';
 
 /** Several signals come at once when the playback moves: one look is enough. */
 const REFRESH_DELAY_MS = 50;
@@ -30,6 +31,7 @@ export class RemotePlayback {
   private readonly signals = inject(PlaybackSignals);
   private readonly toast = inject(ToastService);
   private readonly deviceId = inject(DEVICE_ID);
+  private readonly session = inject(PlaybackSession);
 
   /** The device it plays on; null while that's this one, or none. */
   readonly device = signal<DeviceDto | null>(null);
@@ -60,9 +62,10 @@ export class RemotePlayback {
     if (!isPlatformBrowser(inject(PLATFORM_ID))) {
       return;
     }
-    // Also after a phone wakes up: it has missed what happened meanwhile.
+    // Also after a phone wakes up: it has missed what happened meanwhile. But first the server gets
+    // the session back that went on here without a connection.
     effect(() => {
-      if (this.signals.online()) {
+      if (this.signals.online() && !this.session.isLocal()) {
         untracked(() => this.refresh());
       }
     });
@@ -81,7 +84,7 @@ export class RemotePlayback {
     merge(this.refreshes, this.signals.playbackChanged, this.signals.devicesChanged)
       .pipe(
         debounceTime(REFRESH_DELAY_MS),
-        switchMap(() => (this.auth.isAuthenticated() ? this.look() : EMPTY)),
+        switchMap(() => (this.auth.isAuthenticated() && !this.session.isLocal() ? this.look() : EMPTY)),
         takeUntilDestroyed(),
       )
       .subscribe(({ device, session }) => this.show(device, session));

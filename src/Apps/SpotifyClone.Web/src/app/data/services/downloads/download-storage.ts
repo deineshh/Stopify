@@ -1,9 +1,13 @@
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { OfflinePlayDto } from '../../api/playback.dtos';
 import { DownloadedCollection, DownloadedTrack } from '../../models/download.models';
 
 const DATABASE = 'stopify.downloads';
-const VERSION = 1;
+/** 2: `plays`. */
+const VERSION = 2;
+const STORES = ['owner', 'collections', 'tracks', 'plays'] as const;
+type StoreName = (typeof STORES)[number];
 
 /** Whose downloads they are, and until when they may be played without a connection. */
 export interface DownloadOwner {
@@ -17,7 +21,10 @@ export interface StoredDownloads {
   tracks: readonly DownloadedTrack[];
 }
 
-/** What's downloaded, in the browser's database (IndexedDB). The songs' files are in the `AudioCache`. */
+/**
+ * What's downloaded, and what the user listened to without a connection, in the browser's
+ * database (IndexedDB). The songs' files are in the `AudioCache`.
+ */
 @Injectable({ providedIn: 'root' })
 export class DownloadStorage {
   readonly supported = isPlatformBrowser(inject(PLATFORM_ID)) && 'indexedDB' in globalThis;
@@ -53,8 +60,20 @@ export class DownloadStorage {
     await this.write('tracks', (store) => [...ids].forEach((id) => store.delete(id)));
   }
 
+  async savePlay(play: OfflinePlayDto): Promise<void> {
+    await this.write('plays', (store) => store.put(play));
+  }
+
+  async loadPlays(): Promise<OfflinePlayDto[]> {
+    return result<OfflinePlayDto[]>((await this.open()).transaction('plays').objectStore('plays').getAll());
+  }
+
+  async deletePlays(ids: Iterable<string>): Promise<void> {
+    await this.write('plays', (store) => [...ids].forEach((id) => store.delete(id)));
+  }
+
   async clear(): Promise<void> {
-    await Promise.all(['owner', 'collections', 'tracks'].map((name) => this.write(name, (store) => store.clear())));
+    await Promise.all(STORES.map((name) => this.write(name, (store) => store.clear())));
   }
 
   /** Asks the browser not to delete it when the device runs out of space. It may say no. */
@@ -62,7 +81,7 @@ export class DownloadStorage {
     await navigator.storage?.persist?.();
   }
 
-  private async write(name: string, change: (store: IDBObjectStore) => unknown): Promise<void> {
+  private async write(name: StoreName, change: (store: IDBObjectStore) => unknown): Promise<void> {
     const transaction = (await this.open()).transaction(name, 'readwrite');
     change(transaction.objectStore(name));
     await new Promise<void>((resolve, reject) => {
@@ -74,13 +93,26 @@ export class DownloadStorage {
   private open(): Promise<IDBDatabase> {
     this.database ??= new Promise((resolve, reject) => {
       const request = indexedDB.open(DATABASE, VERSION);
-      request.onupgradeneeded = () => {
+      request.onupgradeneeded = ({ oldVersion }) => {
         const database = request.result;
-        database.createObjectStore('owner', { keyPath: 'userId' });
-        database.createObjectStore('collections', { keyPath: ['kind', 'id'] });
-        database.createObjectStore('tracks', { keyPath: 'id' });
+        if (oldVersion < 1) {
+          database.createObjectStore('owner', { keyPath: 'userId' });
+          database.createObjectStore('collections', { keyPath: ['kind', 'id'] });
+          database.createObjectStore('tracks', { keyPath: 'id' });
+        }
+        if (oldVersion < 2) {
+          database.createObjectStore('plays', { keyPath: 'id' });
+        }
       };
-      request.onsuccess = () => resolve(request.result);
+      request.onsuccess = () => {
+        const database = request.result;
+        // A newer Stopify in another tab waits for this one to let go.
+        database.onversionchange = () => {
+          database.close();
+          this.database = undefined;
+        };
+        resolve(database);
+      };
       request.onerror = () => {
         this.database = undefined; // Try again next time.
         reject(request.error);

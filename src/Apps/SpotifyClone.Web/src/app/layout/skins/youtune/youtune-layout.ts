@@ -9,6 +9,7 @@ import { ToastOutlet } from '@shared/ui/toast/toast';
 import { FullScreenPlayer } from '@layout/full-screen-player/full-screen-player';
 import { MobileNav, MobileNavTab } from '@layout/mobile-nav/mobile-nav';
 import { NowPlayingBar } from '@layout/now-playing-bar/now-playing-bar';
+import { OfflineBar } from '@layout/offline-bar/offline-bar';
 import { RemoteBar } from '@layout/remote-bar/remote-bar';
 import { setUpShell } from '@layout/player-integration/shell';
 import { YoutuneGuide } from './youtune-guide';
@@ -32,6 +33,7 @@ import { YoutuneTopBar } from './youtune-top-bar';
     FullScreenPlayer,
     MobileNav,
     NowPlayingBar,
+    OfflineBar,
     RemoteBar,
     YoutuneGuide,
     YoutunePlayerBar,

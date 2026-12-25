@@ -8,8 +8,9 @@ public sealed record StartPlaybackRequest
     public required Guid? StartTrackId { get; init; }
 
     /// <summary>
-    /// Only for the "search" context: the search results to play, in order. The start track
-    /// plays first; without a list only the start track plays.
+    /// For the "search" context: the search results to play, in order. The start track plays
+    /// first; without a list only the start track plays. For a playlist: its tracks in the order
+    /// the user sees them in (sorted by title, for example), if that isn't the playlist's own.
     /// </summary>
     public IReadOnlyList<Guid>? TrackIds { get; init; }
 }

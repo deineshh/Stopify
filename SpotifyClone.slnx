@@ -77,6 +77,7 @@
   <Folder Name="/tests/Modules/Catalog/">
     <Project Path="tests/Modules/Catalog/SpotifyClone.Catalog.Application.Tests/SpotifyClone.Catalog.Application.Tests.csproj" />
     <Project Path="tests/Modules/Catalog/SpotifyClone.Catalog.Domain.Tests/SpotifyClone.Catalog.Domain.Tests.csproj" />
+    <Project Path="tests/Modules/Catalog/SpotifyClone.Catalog.Infrastructure.Tests/SpotifyClone.Catalog.Infrastructure.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Modules/Library/">
     <Project Path="tests/Modules/Library/SpotifyClone.Library.Application.Tests/SpotifyClone.Library.Application.Tests.csproj" />

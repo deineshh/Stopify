@@ -5,9 +5,11 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using SpotifyClone.Catalog.Application;
 using SpotifyClone.Catalog.Application.Abstractions;
 using SpotifyClone.Catalog.Application.Abstractions.Data;
+using SpotifyClone.Catalog.Application.Abstractions.Providers;
 using SpotifyClone.Catalog.Application.Abstractions.Repositories;
 using SpotifyClone.Catalog.Application.Behaviors;
 using SpotifyClone.Catalog.Application.Errors;
@@ -19,11 +21,13 @@ using SpotifyClone.Catalog.Domain.Aggregates.Lyrics;
 using SpotifyClone.Catalog.Domain.Aggregates.Moods;
 using SpotifyClone.Catalog.Domain.Aggregates.Tracks;
 using SpotifyClone.Catalog.Domain.Services;
+using SpotifyClone.Catalog.Infrastructure.Configuration;
 using SpotifyClone.Catalog.Infrastructure.Persistence;
 using SpotifyClone.Catalog.Infrastructure.Persistence.Database;
 using SpotifyClone.Catalog.Infrastructure.Persistence.Initialization;
 using SpotifyClone.Catalog.Infrastructure.Persistence.Queries;
 using SpotifyClone.Catalog.Infrastructure.Persistence.Repositories;
+using SpotifyClone.Catalog.Infrastructure.Providers.LrcLib;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions;
 using SpotifyClone.Shared.BuildingBlocks.Application.Abstractions.Mappers;
 
@@ -44,6 +48,8 @@ public static class CatalogModule
             configuration.GetConnectionString("MainDb"),
             b => b.MigrationsAssembly(typeof(CatalogAppDbContext).Assembly.FullName)));
 
+        services.Configure<LyricsOptions>(configuration.GetSection(LyricsOptions.SectionName));
+
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ICatalogUnitOfWork>());
         services.AddScoped<ICatalogUnitOfWork, CatalogEfCoreUnitOfWork>();
 
@@ -62,6 +68,15 @@ public static class CatalogModule
         services.AddScoped<IArtistReadService, ArtistEfCoreReadService>();
         services.AddScoped<IGenreReadService, GenreEfCoreReadService>();
         services.AddScoped<IMoodReadService, MoodEfCoreReadService>();
+
+        services.AddHttpClient<ILyricsProvider, LrcLibLyricsProvider>((sp, client) =>
+        {
+            LyricsOptions options = sp.GetRequiredService<IOptions<LyricsOptions>>().Value;
+            client.BaseAddress = new Uri($"{options.LrcLibUrl.TrimEnd('/')}/");
+            // LRCLIB asks apps to say who they are.
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("Stopify/1.0 (+https://github.com/deineshh/Stopify)");
+            client.MaxResponseContentBufferSize = 5 * 1024 * 1024;
+        });
 
         services.AddScoped<IDomainExceptionMapper, CatalogDomainExceptionMapper>();
 

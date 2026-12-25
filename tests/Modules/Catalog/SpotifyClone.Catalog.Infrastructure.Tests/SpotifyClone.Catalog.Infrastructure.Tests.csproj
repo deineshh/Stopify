@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="FluentAssertions" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\..\src\Modules\Catalog\SpotifyClone.Catalog.Application\SpotifyClone.Catalog.Application.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Catalog\SpotifyClone.Catalog.Domain\SpotifyClone.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\..\..\src\Modules\Catalog\SpotifyClone.Catalog.Infrastructure\SpotifyClone.Catalog.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

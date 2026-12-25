@@ -58,6 +58,7 @@ internal sealed class UserEfCoreReadService(
                 u.DisplayName,
                 Gender = u.Gender.Value,
                 u.BirthDateUtc,
+                u.SharesListeningActivity,
                 Avatar = u.Avatar == null ? null : new ImageMetadataDetails(
                     u.Avatar.ImageId.Value,
                     u.Avatar.Metadata.Width,
@@ -83,7 +84,8 @@ internal sealed class UserEfCoreReadService(
             userProfileInfo.DisplayName,
             userProfileInfo.Gender,
             userProfileInfo.BirthDateUtc,
-            userProfileInfo.Avatar);
+            userProfileInfo.Avatar,
+            userProfileInfo.SharesListeningActivity);
     }
 
     public async Task<UserProfileDetails?> GetProfileDetailsAsync(
@@ -171,6 +173,29 @@ internal sealed class UserEfCoreReadService(
                     u.Avatar.Metadata.FileType.Value,
                     u.Avatar.Metadata.SizeInBytes)))
             .ToPagedListAsync(pagination, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<UserSummary>> ListSharingActivityAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        var requestedIds = userIds
+            .Select(id => UserId.From(id))
+            .ToList();
+
+        return await _accountsContext.UserProfiles
+            .AsNoTracking()
+            .Where(u => requestedIds.Contains(u.Id) && u.SharesListeningActivity)
+            .Select(u => new UserSummary(
+                u.Id.Value,
+                u.DisplayName,
+                u.Avatar == null ? null : new ImageMetadataDetails(
+                    u.Avatar.ImageId.Value,
+                    u.Avatar.Metadata.Width,
+                    u.Avatar.Metadata.Height,
+                    u.Avatar.Metadata.FileType.Value,
+                    u.Avatar.Metadata.SizeInBytes)))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<IEnumerable<UserSummary>> GetAllAsync(

@@ -43,6 +43,7 @@ A person who has an account in the system and can authenticate.
 - PhoneVerified: Boolean (ASP.NET Identity)
 - DisplayName: String
 - BirthDate: DateTime
+- SharesListeningActivity: Boolean (the people who follow them see what they listen to; off at first)
 - Avatar: AvatarImage? (Value Object):
     - Metadata: ImageMetadata (Value Object [SharedKernel](#shared-kernel))
     - ImageId: ImageId (Value Object [SharedKernel](#shared-kernel))

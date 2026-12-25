@@ -59,6 +59,33 @@ internal sealed class PlaybackHistoryEntryEfCoreReadService(
             g.Max(e => e.PlayedAtUtc)))
         .ToPagedListAsync(pagination, cancellationToken);
 
+    public async Task<IReadOnlyList<UserActivitySummary>> ListLastPlayedAsync(
+        IReadOnlyCollection<UserId> userIds,
+        DateTimeOffset sinceUtc,
+        int limit,
+        CancellationToken cancellationToken = default)
+    {
+        var lastPlays = _context.PlaybackHistoryEntries
+            .Where(e => userIds.Contains(e.UserId) && e.PlayedAtUtc >= sinceUtc)
+            .GroupBy(e => e.UserId)
+            .Select(g => new { UserId = g.Key, PlayedAtUtc = g.Max(e => e.PlayedAtUtc) });
+
+        List<UserActivitySummary> activities = await _context.PlaybackHistoryEntries
+            .AsNoTracking()
+            .Join(
+                lastPlays,
+                e => new { e.UserId, e.PlayedAtUtc },
+                last => new { last.UserId, last.PlayedAtUtc },
+                (e, _) => e)
+            .OrderByDescending(e => e.PlayedAtUtc)
+            .Take(limit)
+            .Select(e => new UserActivitySummary(e.UserId.Value, e.TrackId.Value, e.PlayedAtUtc, false))
+            .ToListAsync(cancellationToken);
+
+        // Two plays at the very same moment would list the user twice.
+        return [.. activities.DistinctBy(a => a.UserId)];
+    }
+
     public async Task<IReadOnlyList<TrackPlaysSummary>> ListMostPlayedTracksAsync(
         IReadOnlyCollection<TrackId>? trackIds,
         DateTimeOffset recentSinceUtc,
